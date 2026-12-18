@@ -52,6 +52,9 @@ export class View {
     this.dynamic.clear();
     this.canvas.dataset.estimate = "";
     this.canvas.dataset.truth = "";
+    this.canvas.dataset.sensors = "0";
+    this.canvas.dataset.cloud = "0";
+    this.canvas.dataset.ellipsoid = "0";
   }
 
   /** Vertical drop line from a point up to the surface: makes depth readable in a 3-D view. */
@@ -64,9 +67,11 @@ export class View {
   show(sensors: Sensor[], truth: V3 | null, res: Result | null) {
     this.clear();
     for (const s of sensors) this.dynamic.add(this.marker(s.position_m, 0x58a6ff, 0.35));
+    this.canvas.dataset.sensors = String(sensors.length);
     if (truth) { this.dynamic.add(this.marker(truth, 0x3fb950, 0.5, true)); this.dropLine(truth, 0x3fb950); this.canvas.dataset.truth = JSON.stringify(truth); }
     if (res?.cloud) {
       const n = res.cloud.points_m.length;
+      this.canvas.dataset.cloud = String(n);
       const pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
       const wmax = Math.max(...res.cloud.weights, 1e-12);
       res.cloud.points_m.forEach((p, i) => {
@@ -89,6 +94,7 @@ export class View {
       ell.matrixAutoUpdate = false;
       ell.matrix.copy(new THREE.Matrix4().setPosition(...toThree(res.estimate_m)).multiply(basis).multiply(new THREE.Matrix4().makeScale(Math.max(a, 0.05), Math.max(b, 0.05), Math.max(c, 0.05))));
       this.dynamic.add(ell);
+      this.canvas.dataset.ellipsoid = "1";
     }
   }
 }

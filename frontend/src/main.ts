@@ -33,7 +33,7 @@ function renderResult(r: Result) {
   }
   if (r.reasons.length) parts.push(`<h3>Why not detected</h3><ul>${r.reasons.map((x) => `<li class="warn">${esc(x)}</li>`).join("")}</ul>`);
   if (r.warnings.length) parts.push(`<h3>Warnings</h3><ul data-testid="warnings">${r.warnings.map((x) => `<li class="warn">${esc(x)}</li>`).join("")}</ul>`);
-  parts.push(`<h3>Channel QC</h3><table><tr><th>ch</th><th>rms</th><th>band PSD ratio dB*</th><th>flags</th></tr>${r.qc.map((q) =>
+  parts.push(`<h3>Channel QC</h3><table data-testid="qc-table"><tr><th>ch</th><th>rms</th><th>band PSD ratio dB*</th><th>flags</th></tr>${r.qc.map((q) =>
     `<tr><td>${q.channel + 1}</td><td>${q.rms.toExponential(2)}</td><td>${fmt(q.band_psd_ratio_db, 1)}</td><td>${esc(q.flags.join(",") || "ok")}</td></tr>`).join("")}</table>
     <div class="mut">*proxy for signal quality, not a true SNR.</div>`);
   const used = r.pair_delays.filter((p) => p.used).length;
@@ -76,7 +76,8 @@ async function guarded(fn: () => Promise<void>) { setBusy(true); try { await fn(
 
 $("run").addEventListener("click", () => guarded(async () => {
   const r = await api.synth({ x_m: num("x"), y_m: num("y"), depth_m: num("depth"), snr_db: num("snr"), noise_type: ($("noise") as HTMLSelectElement).value,
-    seed: num("seed"), noise_only: ($("noiseonly") as HTMLInputElement).checked });
+    seed: num("seed"), noise_only: ($("noiseonly") as HTMLInputElement).checked,
+    coplanar: ($("coplanar") as HTMLInputElement).checked });
   await analyse(r);
 }));
 $("runfile").addEventListener("click", () => guarded(async () => {

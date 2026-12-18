@@ -48,6 +48,7 @@
   <label>noise</label><select id="noise"><option>white</option><option>flood</option><option>generator</option></select>
   <label>seed</label><input id="seed" type="number" value="1" min="0" />
   <label><input id="noiseonly" type="checkbox" style="width:auto" /> empty rubble (noise only)</label>
+  <label><input id="coplanar" data-testid="coplanar" type="checkbox" style="width:auto" /> flat sensor array (depth ambiguity)</label>
   <h3>Analysis assumptions</h3>
   <label>assumed velocity mean (m/s)</label><input id="vmean" type="number" value="3000" />
   <label>velocity std (m/s)</label><input id="vstd" type="number" value="300" />
@@ -65,8 +66,8 @@
   <div id="result"></div>
 </section>
 <section id="bottom">
-  <div><label>channel <select id="chan"></select></label><canvas id="wave" class="plot"></canvas></div>
-  <div><label>spectrum (shaded = analysis band)</label><canvas id="spec" class="plot"></canvas></div>
+  <div><label>channel <select id="chan"></select></label><canvas id="wave" class="plot" data-testid="wave"></canvas></div>
+  <div><label>spectrum (shaded = analysis band)</label><canvas id="spec" class="plot" data-testid="spec"></canvas></div>
 </section>
 <script type="module" src="/src/main.ts"></script>
 </body>

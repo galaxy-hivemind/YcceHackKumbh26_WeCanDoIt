@@ -58,3 +58,19 @@ Noise-only (empty rubble, **no source**, −5 dB reference level): 0 / 100 false
 - Exact recovery test: noise-free case recovers the source within 1 cm (`tests/test_pipeline.py::test_noise_free_recovery_within_1cm`).
 - A bug found while building the evaluation: noise-only rows were being counted in the −5 dB signal cell (detection rate showed 0.33). Fixed in `scripts/eval_localization.py` before any number above was produced.
 - PHAT numerical finding: with a rectangular window, PHAT amplifies spectral leakage outside the source band (0.33-sample error in a noise-free test). A Tukey (α = 0.1) taper fixes it; a Hann taper also fixed it but reduced −10 dB detection (4 of 5 probe cases lost detection at −10 dB), so α = 0.1 was chosen.
+
+### GCC-PHAT delay error vs SNR (acceptance criterion 2)
+Source: `scripts/gcc_snr_curve.py` -> `docs/quality/gcc_phat_error_vs_snr.json` (4 delays x 25 seeds = 100 cases per SNR, fs 4 kHz, source 60-600 Hz, independent white noise; SNR is BROADBAND signal/noise, about 5 dB lower than the in-band SNR).
+
+| SNR (dB) | median error (samples) | p90 (samples) | fraction within 0.1 sample |
+|---|---|---|---|
+| -10 | 0.116 | 0.310 | 0.45 |
+| -5 | 0.057 | 0.145 | 0.79 |
+| 0 | 0.036 | 0.082 | 0.97 |
+| +5 | 0.026 | 0.058 | 1.00 |
+| +10 | 0.022 | 0.050 | 1.00 |
+
+The acceptance bound (within 0.1 sample at SNR >= +10 dB) holds on this synthetic data; at -10 dB fewer than half the cases are within 0.1 sample. `tests/test_qa_gaps.py` pins the +10/+5/0 dB rows.
+
+### Regression guard
+`docs/quality/eval_baseline_iter001.json` (20 cases per row, seeds 70000+) is compared by `tests/test_eval_regression.py` (`-m slow`; median/p90 may grow at most 1.5x + a small margin, detection may fall at most 0.1, no new noise-only false detection). With so few cases it catches large regressions only; regenerate with `scripts/make_eval_baseline.py` deliberately.

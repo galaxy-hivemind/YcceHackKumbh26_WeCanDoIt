@@ -8,14 +8,14 @@ Environment: macOS arm64, Python 3.13.9, NumPy 2.5.5, SciPy 1.18.1, Node 26, Chr
 
 | Command | Result |
 |---|---|
-| `uv run pytest` | 80 passed (synthetic generator, GCC-PHAT, consistency, TDOA, pipeline, negative inputs, API, offline guard, 24 security-hardening regressions), 1 deprecation warning from Starlette's TestClient |
+| `uv run pytest` | 103 passed incl. 4 slow regression-guard tests (synthetic generator, GCC-PHAT, consistency, TDOA, pipeline, negative inputs, API, offline guard, 24 security-hardening regressions), 1 deprecation warning from Starlette's TestClient |
 | `uv run ruff check .` | All checks passed |
 | `npm --prefix frontend run typecheck` / `test` | clean / 4 passed (Vitest) |
-| `npm --prefix frontend run e2e` | 4 passed (Playwright, non-loopback requests aborted and recorded: 0) |
+| `npm --prefix frontend run e2e` | 5 passed (Playwright, non-loopback requests aborted and recorded: 0) |
 | `python3 scripts/validate_workflow.py` | 0 failures |
 | `scripts/eval_localization.py` (held-out) | see ENGINEERING_VALIDATION.md; single analysis takes about 0.25-0.3 s on this laptop when run alone |
 
-QA agent pass (independent): re-ran all suites, same results; mutation checks 4 of 7 caught (survivors: z<0 refinement bound, PSR gate, min_pairs); docs numbers matched the raw JSON. Gaps are QA-001..009 in BUG_TRACKER.md. Not measured: peak memory; behaviour on the other developer's machine; the offline test blocks the browser's non-loopback requests and Python socket connects to non-loopback addresses, but does not prove no other process-level network use; no real (non-synthetic) data was tested. mypy was not run.
+QA agent pass (independent): re-ran all suites, same results; mutation checks 4 of 7 caught (survivors: z<0 refinement bound, PSR gate, min_pairs); docs numbers matched the raw JSON. Gaps are QA-001..009 in BUG_TRACKER.md; QA-001..007 then got tests (103 pytest, 5 e2e) and the 3 surviving mutations plus a causal-filter mutation are now caught (scratch-copy check by me, not by the QA agent). Not measured: peak memory; behaviour on the other developer's machine; the offline test blocks the browser's non-loopback requests and Python socket connects to non-loopback addresses, but does not prove no other process-level network use; no real (non-synthetic) data was tested. mypy was not run.
 Failures during development (kept for honesty): a GCC-PHAT test initially failed with 0.33-sample error (diagnosed and fixed, see ENGINEERING_VALIDATION.md); an e2e canvas check failed until `preserveDrawingBuffer` was enabled; an evaluation script bug (noise-only rows mixed into signal rows) was fixed before reporting numbers.
 
 ## 2026-12-18 — Setup branch `chore/dev-environment-init`

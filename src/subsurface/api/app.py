@@ -22,9 +22,9 @@ from pydantic import BaseModel, Field
 
 from .. import errors as E
 from ..localization.pipeline import LocalizeConfig, localize
-from ..localization.synth import SynthConfig, generate
+from ..localization.synth import SynthConfig, default_sensors, generate
 from ..localization.tdoa import TdoaConfig
-from ..localization.types import MAX_FILE_BYTES, Recording, load_recording_npz
+from ..localization.types import MAX_FILE_BYTES, Recording, Sensor, load_recording_npz
 
 NOTICE = "Decision-support estimate from a prototype. Not a certified safety assessment."
 MAX_RECORDINGS = 32
@@ -63,6 +63,7 @@ class SynthRequest(BaseModel):
     snr_db: float = Field(-5.0, ge=-30, le=60)
     noise_type: Literal["white", "flood", "generator"] = "white"
     noise_only: bool = False
+    coplanar: bool = False  # flatten the sensor array to z = 0 (demonstrates the depth ambiguity warning)
     seed: int = Field(0, ge=0, le=2**31 - 1)
     velocity_m_s: float = Field(3000.0, ge=300, le=8000)
     duration_s: float = Field(4.0, ge=0.5, le=10)
@@ -141,6 +142,10 @@ def health():
     return {"status": "ok", "notice": NOTICE}
 
 
+def _flat(sensors):
+    return [Sensor(s.id, (s.position_m[0], s.position_m[1], 0.0), s.type) for s in sensors]
+
+
 @app.post("/api/synth")
 def synth(req: SynthRequest):
     cfg = SynthConfig(
@@ -152,6 +157,7 @@ def synth(req: SynthRequest):
         duration_s=req.duration_s,
         fs_hz=req.fs_hz,
         noise_only=req.noise_only,
+        sensors=_flat(default_sensors()) if req.coplanar else None,
     )
     rec, truth = generate(cfg)
     if req.noise_only:

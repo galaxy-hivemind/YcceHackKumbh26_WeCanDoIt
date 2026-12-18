@@ -40,6 +40,22 @@ test("generate -> analyse -> estimate shown, equals API result, no external requ
   // the 3D scene received the same estimate
   const sceneEst = JSON.parse((await page.getByTestId("view").getAttribute("data-estimate")) || "null");
   api.estimate_m.forEach((v: number, i: number) => expect(sceneEst[i]).toBeCloseTo(v, 6));
+  // every scene element the spec promises is present: 8 sensors, a probability cloud, the credible ellipsoid
+  const view = page.getByTestId("view");
+  expect(Number(await view.getAttribute("data-sensors"))).toBe(8);
+  expect(api.cloud.points_m.length).toBeGreaterThan(0);
+  expect(Number(await view.getAttribute("data-cloud"))).toBe(api.cloud.points_m.length);
+  expect(await view.getAttribute("data-ellipsoid")).toBe("1");
+  // QC table has one row per channel; waveform and spectrum plots are drawn (not blank)
+  await expect(page.getByTestId("qc-table").locator("tr")).toHaveCount(9); // header + 8
+  for (const id of ["wave", "spec"]) {
+    const ink = await page.getByTestId(id).evaluate((c: HTMLCanvasElement) => {
+      const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; const s = new Set<string>();
+      for (let i = 0; i < d.length; i += 4 * 7) s.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+      return s.size;
+    });
+    expect(ink, `${id} plot must contain drawn pixels`).toBeGreaterThan(2);
+  }
   // canvas actually rendered something other than a flat background
   const distinct = await page.getByTestId("view").evaluate((c: HTMLCanvasElement) => {
     const g = document.createElement("canvas"); g.width = 64; g.height = 64;
@@ -75,4 +91,17 @@ test("malformed upload shows a typed error", async ({ page }) => {
 test("response headers forbid third-party content", async ({ request }) => {
   const r = await request.get("/");
   expect(r.headers()["content-security-policy"]).toContain("default-src 'self'");
+});
+
+test("flat sensor array shows the depth-ambiguity warning and keeps the estimate below the surface", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("coplanar").check();
+  const [resp] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/localize")),
+    page.getByTestId("run").click(),
+  ]);
+  const api = await resp.json();
+  expect(api.warnings.join(" ")).toContain("COPLANAR_ARRAY");
+  await expect(page.getByTestId("warnings")).toContainText("COPLANAR_ARRAY");
+  if (api.estimate_m) expect(api.estimate_m[2]).toBeLessThan(0);
 });
