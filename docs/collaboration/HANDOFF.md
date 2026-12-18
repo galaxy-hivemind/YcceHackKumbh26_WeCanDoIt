@@ -3,6 +3,16 @@
 Newest entry first. Written by `/handoff`. No credentials or personal data.
 
 ---
+## 2026-12-18 (iteration 1) — Developer: unconfirmed — Branch `feat/victim-localization`
+
+- **Completed:** ITERATION_001 implemented after `APPROVE ITERATION_001`: `src/subsurface/` (signal, localization, api), `frontend/` (Vite + TS + Three.js), eval script, tests, docs (CODEBASE_GUIDE, ENGINEERING_VALIDATION, TEST_REPORT, DECISIONS D-006..D-010, SECURITY_AUDIT SEC-001..011).
+- **Status:** VERIFYING, not COMPLETED (see Project_Status "Why not COMPLETED"). Prompt file is still in `docs/prompts/approved/`.
+- **Tests performed:** pytest 69 pass, Vitest 4, Playwright 4, ruff clean, workflow validator 0 failures. Held-out sweep on synthetic data: median error 0.04-0.53 m over −5..−10 dB, 0/300 noise-only false detections, region coverage 66-100 % vs nominal 90 %.
+- **Pending:** independent retest of security fixes; `qa-engineer` run; regression-guard test; decide on DETECTED wording; push (not done, needs developer approval). PR #1 still lacks the PRD commit.
+- **Risks:** all numbers are from our own forward model; the 0.17 covariance factor is tuned on it; real data may differ.
+- **Setup note:** `uv sync`, `npm --prefix frontend install`, `npx playwright install chromium` need network once.
+
+---
 ## 2026-12-18 (later) — Developer: unconfirmed — Branch `chore/dev-environment-init`
 
 - **Completed:** branch pushed; `main` created as an empty root commit; **PR #1 opened (not merged)**; `PRD.md` v0.2 written from handbook pp. 38–40 (77 requirements, traceability matrix, 17 open questions); status docs updated.

@@ -1,15 +1,15 @@
 # Project Status
 
-Last updated: 2026-12-18 · Updated by: initialization session (Developer unconfirmed)
+Last updated: 2026-12-18 · Updated by: ITERATION_001 session (Developer unconfirmed)
 
 | Field | Value |
 |---|---|
-| Phase | 0 — Development environment initialization and PRD (PR #1 open, awaiting review) |
+| Phase | 1 — ITERATION_001 victim localization implemented, status VERIFYING (not COMPLETED) |
 | Milestone | M0: workflow, docs, quality and security infrastructure |
-| Latest completed iteration | none (no product iteration exists) |
-| Latest test result | Workflow validation script only: see [TEST_REPORT.md](../quality/TEST_REPORT.md). No product tests exist. |
-| Offline validation | Not applicable yet (no application code) |
-| Open Critical/High security findings | 0 recorded (no code audited yet) — [SECURITY_AUDIT.md](../quality/SECURITY_AUDIT.md) |
+| Latest completed iteration | none. ITERATION_001 is VERIFYING: implemented and tested, see gaps below |
+| Latest test result | 69 pytest, 4 Vitest, 4 Playwright pass; ruff clean (see [TEST_REPORT.md](../quality/TEST_REPORT.md)). Synthetic data only |
+| Offline validation | Automated: browser non-loopback requests blocked and counted (0), Python non-loopback sockets blocked. Not yet tried with the network physically disabled |
+| Open Critical/High security findings | 0. SEC-001..011 (Medium and below) from the independent review: most fixed, retest pending — [SECURITY_AUDIT.md](../quality/SECURITY_AUDIT.md) |
 | Open functional bugs | 0 recorded — [BUG_TRACKER.md](../quality/BUG_TRACKER.md) |
 
 ## Git state
@@ -22,6 +22,8 @@ Last updated: 2026-12-18 · Updated by: initialization session (Developer unconf
 - `PRD.md` v0.2 written from handbook pp. 38–40 (committed locally, unpushed). Specification only; no requirement is implemented or verified.
 
 ## In progress
+- ITERATION_001 (branch `feat/victim-localization`, local commits, not pushed): synthetic generator, GCC-PHAT, consistency check, TDOA grid + Gauss-Newton, uncertainty, FastAPI, Three.js UI. Measured on synthetic data only ([ENGINEERING_VALIDATION.md](../quality/ENGINEERING_VALIDATION.md)).
+- **Why not COMPLETED:** (1) the fixes for SEC-001..010 have no independent retest; (2) the `qa-engineer` agent was not run; (3) no regression-guard test from the evaluation baseline yet; (4) never run with the network physically off; (5) SEC-004/008 wording decisions (e.g. renaming DETECTED) are for the developers.
 - Review of PR #1 and of PRD open questions (see PRD §24).
 
 ## Pending
@@ -35,5 +37,6 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 - Install scanners on both machines; confirm runtime versions.
 
 ## Next recommended tasks
-1. Review and merge the setup PR.
-2. Run `/feature` for ITERATION_001 (synthetic-data TDOA localization slice, see ROADMAP).
+1. Review and merge the setup PR; decide whether to push `feat/victim-localization`.
+2. Independent retest of the security fixes and a QA pass, then complete ITERATION_001.
+3. `/feature` for ITERATION_002 (generator decoy rejection).

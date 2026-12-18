@@ -4,7 +4,7 @@ Status values: Idea · Drafted (iteration file exists) · Approved · In progres
 
 | ID | Item | Status | Owner | Iteration |
 |---|---|---|---|---|
-| B-001 | S1 Victim localization (synthetic data, GCC-PHAT, TDOA, UI marker) | Idea | unassigned | — |
+| B-001 | S1 Victim localization (synthetic data, GCC-PHAT, TDOA, UI marker) | In progress (VERIFYING; security review pending) | unassigned | ITERATION_001 |
 | B-002 | S2 Generator decoy rejection | Idea | unassigned | — |
 | B-003 | S3 Rubble model viewer + segmentation | Idea | unassigned | — |
 | B-004 | Physics engine spike (custom solver vs library) | Idea | unassigned | — |

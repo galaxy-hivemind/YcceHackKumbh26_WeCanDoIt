@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, commit, commands, results, failures (never omitted), environment.
 
+## 2026-12-18 — ITERATION_001 (branch `feat/victim-localization`, uncommitted at time of writing)
+
+Environment: macOS arm64, Python 3.13.9, NumPy 2.5.5, SciPy 1.18.1, Node 26, Chromium headless shell 161 (SwiftShader WebGL).
+
+| Command | Result |
+|---|---|
+| `uv run pytest` | 69 passed (synthetic generator, GCC-PHAT, consistency, TDOA, pipeline, negative inputs, API, offline guard, 13 security-hardening regressions), 1 deprecation warning from Starlette's TestClient |
+| `uv run ruff check .` | All checks passed |
+| `npm --prefix frontend run typecheck` / `test` | clean / 4 passed (Vitest) |
+| `npm --prefix frontend run e2e` | 4 passed (Playwright, non-loopback requests aborted and recorded: 0) |
+| `python3 scripts/validate_workflow.py` | 0 failures |
+| `scripts/eval_localization.py` (held-out) | see ENGINEERING_VALIDATION.md; single analysis takes about 0.25-0.3 s on this laptop when run alone |
+
+Not measured: peak memory; behaviour on the other developer's machine; the offline test blocks the browser's non-loopback requests and Python socket connects to non-loopback addresses, but does not prove no other process-level network use; no real (non-synthetic) data was tested. mypy was not run.
+Failures during development (kept for honesty): a GCC-PHAT test initially failed with 0.33-sample error (diagnosed and fixed, see ENGINEERING_VALIDATION.md); an e2e canvas check failed until `preserveDrawingBuffer` was enabled; an evaluation script bug (noise-only rows mixed into signal rows) was fixed before reporting numbers.
+
 ## 2026-12-18 — Setup branch `chore/dev-environment-init`
 
 Scope: development workflow only. **No product code exists, so no product test has been run.**

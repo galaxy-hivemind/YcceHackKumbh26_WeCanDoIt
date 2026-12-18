@@ -1,7 +1,7 @@
 ---
 iteration: 001
 title: Victim localization vertical slice (synthetic multi-channel waveforms → GCC-PHAT → 3D TDOA → probability cloud → 3D UI)
-status: REVIEW
+status: VERIFYING
 created: 2026-12-18
 author: unconfirmed
 prd: FR-LOC-001..004, 006..012, 015; FR-UI-001/002/006 (partial); FR-OFF-001 (partial); FR-EVAL-002 (partial)
@@ -86,3 +86,6 @@ A1 Source is a point source emitting an impulsive/burst waveform (PRD Q2 open). 
 
 ## Change log
 - 2026-12-18: initial draft (REVIEW).
+- 2026-12-18: APPROVED by developer (`APPROVE ITERATION_001`, file unchanged since REVIEW). Unanswered questions accepted as defaults: tap/burst synthetic source; Playwright for e2e; baseline + regression guard only. Status -> IMPLEMENTING.
+
+- 2026-12-18: status set to VERIFYING after implementation; package named `subsurface` instead of `src/signal` (D-006); security review fixes applied (SEC-001..010). Not COMPLETED: see Project_Status.
