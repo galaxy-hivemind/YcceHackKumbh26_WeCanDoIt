@@ -1,7 +1,7 @@
 ---
 iteration: 010
 title: CNN perception: infer sheet features from pictures with calibrated confidence
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -50,3 +50,4 @@ Determinism; split leakage check (no image id in two splits); metrics against a 
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_010`.
+- 2026-12-19: APPROVED by the developer (exact command typed); implementation started on branch feat/cnn-perception. Developer answered Q1 (torch may be used; already installed) and Q2 (CODEBRIM may be downloaded; resumed the partial 8.3 GB original-images zip).
