@@ -21,6 +21,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .. import errors as E
+from ..detection import dataset as ds
+from ..detection.analyze import analyze as analyze_recording
+from ..detection.detector import Detector
 from ..localization.pipeline import LocalizeConfig, localize
 from ..localization.synth import SynthConfig, default_sensors, generate
 from ..localization.tdoa import TdoaConfig
@@ -68,6 +71,10 @@ class SynthRequest(BaseModel):
     velocity_m_s: float = Field(3000.0, ge=300, le=8000)
     duration_s: float = Field(4.0, ge=0.5, le=10)
     fs_hz: float = Field(4000.0, ge=1000, le=16000)
+    # ITERATION_002 scenarios (held-out ESC-50 fold 5 audio on the synthetic geometry); "legacy" = ITERATION_001 demo
+    scenario: Literal[
+        "legacy", "knock_synth", "knock_real", "decoy_generator", "decoy_clutter", "noise_only"
+    ] = "legacy"
 
 
 class LocalizeRequest(BaseModel):
@@ -159,6 +166,15 @@ def synth(req: SynthRequest):
         noise_only=req.noise_only,
         sensors=_flat(default_sensors()) if req.coplanar else None,
     )
+    if req.scenario != "legacy":
+        if req.scenario in ("knock_real", "decoy_clutter") and not ds.bank_available():
+            raise E.InputValidationError(
+                "ESC-50 clip bank missing: run scripts/build_clip_bank.py", code=E.MISSING_FIELD
+            )
+        case = ds.make_case(req.scenario, req.seed, "test", snr_db=None if req.scenario == "noise_only" else req.snr_db)
+        rid = uuid.uuid4().hex
+        _put(_recordings, rid, (case.rec, case.truth), MAX_RECORDINGS)
+        return _summary(rid, case.rec, case.truth)
     rec, truth = generate(cfg)
     if req.noise_only:
         truth = {**truth, "source_m": None}
@@ -233,6 +249,43 @@ def _run(req: LocalizeRequest, rec: Recording, truth: dict | None) -> dict:
     out["result_id"] = rid
     out["recording_id"] = req.recording_id
     out["notice"] = NOTICE
+    _put(_results, rid, out, MAX_RESULTS)
+    return out
+
+
+_detector: Detector | None = None
+
+
+def _get_detector() -> Detector | None:
+    global _detector
+    if _detector is None:
+        try:
+            _detector = Detector.load()
+        except (E.SubSurfaceError, OSError):
+            return None
+    return _detector
+
+
+class AnalyzeRequest(LocalizeRequest):
+    mode: Literal["strict", "sensitive", "recall"] = "recall"
+
+
+@app.post("/api/analyze")
+def run_analyze(req: AnalyzeRequest):
+    rec, truth = _get_recording(req.recording_id)
+    if not _localize_slots.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "analysis busy, retry shortly"})
+    try:
+        cfg = LocalizeConfig(
+            band_hz=(req.band_low_hz, req.band_high_hz),
+            tdoa=TdoaConfig(v_prior=(req.velocity_mean_m_s, req.velocity_std_m_s)),
+        )
+        gt = truth["source_m"] if truth and truth.get("source_m") else None
+        out = analyze_recording(rec, _get_detector(), cfg, ground_truth=gt, mode=req.mode)
+    finally:
+        _localize_slots.release()
+    rid = uuid.uuid4().hex
+    out.update(result_id=rid, recording_id=req.recording_id, notice=NOTICE)
     _put(_results, rid, out, MAX_RESULTS)
     return out
 

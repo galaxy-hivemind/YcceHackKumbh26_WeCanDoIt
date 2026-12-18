@@ -35,3 +35,7 @@ data/blind_eval/
 *.npy
 *.npz
 !tests/fixtures/**/*.npz
+
+# ITERATION_002: derived from non-commercial ESC-50 audio; regenerate with scripts/
+data/cache/
+models/*.npz
