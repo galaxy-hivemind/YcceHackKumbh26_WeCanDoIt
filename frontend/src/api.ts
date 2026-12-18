@@ -89,4 +89,15 @@ export interface WhatIf {
   movement_unknown: boolean; margin_ratio: number; already_fallen_at_this_friction: string[]; notice: string;
 }
 export const structAnalyze = (sid: string, p: { runs: number; seed: number }) => post<Analysis>(`/api/structure/${sid}/analyze`, p);
+export interface RouteOut {
+  rank: number; score: number; terms: Record<string, number>; length_m: number; exposure_m: number; max_exposure: number;
+  min_width_m: number; min_height_m: number; retreat_ok: boolean; reason: string; points: number[][];
+  worst_point: { exposure_m: number[]; narrowest_m: number[]; nearest_element: string | null };
+}
+export interface Routes {
+  structure_id: string; routes: RouteOut[]; verdict: "lower_risk_route" | "no_lower_risk_route" | "no_route"; message: string;
+  notice: string; victim_m: number[]; damage_table_status: string; elapsed_s: number;
+  settings: { width_m: number; height_m: number; retreat_width_m: number; zone_radius_m: number; weights: Record<string, number>; exposure_margin_m: number; assumptions: string };
+}
+export const structRoutes = (sid: string, p: { runs: number; seed: number; k: number }) => post<Routes>(`/api/structure/${sid}/routes`, p);
 export const structWhatIf = (sid: string, p: { element_id: string; mu: number }) => post<WhatIf>(`/api/structure/${sid}/whatif`, p);

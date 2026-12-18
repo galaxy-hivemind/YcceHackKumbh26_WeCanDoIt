@@ -70,3 +70,9 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 - Fixed in the 007 generator: the lean-to scene leaned away from the wall and the wall was too thin; recorded in the architecture doc.
 - Offline: Vitest and Playwright pass under the outbound-deny sandbox profile. 354 pytest, 90 Vitest, 18 Playwright (4 skipped screenshot specs).
 - Not verified: pytest under the sandbox, performance on worst-case scenes beyond QA's runs, anything on real rubble. All results come from simulated scenes.
+
+## ITERATION_009 update (2026-12-18, branch `feat/cavity-routes`)
+- Status **IMPLEMENTING -> VERIFYING**: cavity occupancy grid, hand-written A* route search, K distinct ranked routes with reasons, retreat check, `/api/structure/{sid}/routes`, plan view with route lines. See `docs/architecture/STABILITY_ENGINE.md`.
+- Short independent security review (SEC-059..062) and QA pass (QA-048..054) done; High and Medium findings fixed. **Fixes not independently re-reviewed.**
+- Not built: synthetic drone-shot depth images, digging routes by removing blocks, a 3-D route overlay (plan view only). Clearance and score constants are assumptions. Open: QA-050, QA-052.
+- Verified at this commit: 375 pytest, 91 Vitest, 19 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile. pytest not run under the sandbox.

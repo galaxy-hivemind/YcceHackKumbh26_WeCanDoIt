@@ -143,3 +143,7 @@ Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Med
 | SEC-056 | Info | 008: request models | Fixed | `extra="forbid"`, id pattern |
 | SEC-057 | Info | 008: damage factors only lower friction; sheet is validated | No action | |
 | SEC-058 | Info | 008: numbers interpolated into innerHTML unescaped (not exploitable) | Fixed | Wrapped with `esc(String(...))` |
+| SEC-059 | Medium | 009: grid and exposure loops over every cell for every element ignored the 20 s deadline; 500 elements x 400k cells could pin the analysis slot | Fixed | Deadline checked per element in both loops, only the element's bounding box (grown by the margin) is evaluated; tests (timeout code, culled result equals the full computation). Not timed on a worst-case scene |
+| SEC-060 | Low | 009: weights of 1e308 made the sum infinite and every score 0 | Fixed | Each weight limited to 0..1e6, at most 8 keys; test |
+| SEC-061 | Info | 009: a timeout mid-search discards routes already found; timeout status mapping not re-checked | Accepted | Returned as a typed error, no partial result |
+| SEC-062 | Low | 009: "keeps clear of every element that could be a keystone" and UI assumptions wording | Fixed | Reason now says "at least 0.4 m (assumed margin) from elements flagged as possible keystones"; UI states clearance and margin are assumed, voxel rounding, and that rescuer load is not modelled |

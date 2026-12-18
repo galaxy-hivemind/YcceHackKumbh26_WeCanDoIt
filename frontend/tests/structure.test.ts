@@ -104,3 +104,15 @@ describe("ITERATION_008 wording and rows", () => {
     expect(whatIfSummary(w({ already_fallen_at_this_friction: ["s"] }))).toContain("not reliable");
   });
 });
+
+describe("route summary (ITERATION_009)", () => {
+  it("states length, narrowest point and whether a rescuer can back out", async () => {
+    const { routeSummary } = await import("../src/structure");
+    const ok = routeSummary({ rank: 1, length_m: 1.74, max_exposure: 0, min_width_m: 2, retreat_ok: true, reason: "r." });
+    expect(ok).toContain("#1: 1.7 m");
+    expect(ok).toContain("can back out");
+    const bad = routeSummary({ rank: 2, length_m: 3, max_exposure: 0.6, min_width_m: 0.7, retreat_ok: false, reason: "r." });
+    expect(bad).toContain("cannot back out with a casualty");
+    expect(bad).not.toMatch(/\bsafe\b/i);
+  });
+});
