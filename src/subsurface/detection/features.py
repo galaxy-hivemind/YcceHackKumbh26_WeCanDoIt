@@ -55,7 +55,9 @@ def comb_score(psd: np.ndarray, f: np.ndarray, band: tuple[float, float]) -> tup
 
 def beam_features(b: np.ndarray, fs: float, band: tuple[float, float]) -> np.ndarray:
     """Character-only features (no strength features such as PSR or coherence: those encode SNR, not source type)."""
-    x = np.asarray(b, float) - float(np.mean(b))
+    b = np.asarray(b, float)
+    amp = float(np.max(np.abs(b)))
+    x = (b / amp if amp > 0 else b) - float(np.mean(b / amp if amp > 0 else b))  # scale-invariant (no underflow)
     rms = float(np.sqrt(np.mean(x**2))) + 1e-300
     kurt = float(np.mean(x**4)) / rms**4
     crest = float(np.max(np.abs(x))) / rms
@@ -104,7 +106,10 @@ FEATURE_NAMES_V2 = FEATURE_NAMES + [
 def character_features(b: np.ndarray, fs: float, band: tuple[float, float]) -> np.ndarray:
     """Base character features plus event-shape, event-timing and spectral-balance features."""
     base = beam_features(b, fs, band)
-    x = np.asarray(b, float) - float(np.mean(b))
+    b = np.asarray(b, float)
+    amp = float(np.max(np.abs(b)))
+    b = b / amp if amp > 0 else b
+    x = b - float(np.mean(b))
     fr, hp = 50, 25  # 12.5 ms frames
     e = frame_energy(x, fr, hp)
     med = float(np.median(e)) + 1e-300

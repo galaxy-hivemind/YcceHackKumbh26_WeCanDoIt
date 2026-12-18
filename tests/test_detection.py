@@ -182,3 +182,112 @@ def test_api_buried_knock_scenario_end_to_end():
     a = client.post("/api/analyze", json={"recording_id": r.json()["recording_id"], "mode": "sensitive"}).json()
     assert a["detector"] is not None and 0 <= a["detector"]["score"] <= 1
     assert any(t["name"] == "impulsive_intermittent_source" for t in a["tests"])
+
+
+# ---- regression tests for the ITERATION_002 security review (SEC-018, 019, 021, 022, 023) ----
+import json  # noqa: E402
+
+from subsurface.detection import cache as dcache  # noqa: E402
+from subsurface.detection.analyze import _json_safe  # noqa: E402
+from subsurface.localization.pipeline import LocalizeConfig  # noqa: E402
+
+
+def test_sec018_other_band_is_out_of_domain_and_never_a_candidate():
+    rec, _ = generate(SynthConfig(snr_db=20.0, seed=3))
+    out = analyze(rec, None, LocalizeConfig(band_hz=(100.0, 1500.0)), mode="recall")
+    assert out["verdict"] == "INSUFFICIENT_DATA" and "validated domain" in out["headline"]
+    t = next(t for t in out["tests"] if t["name"] == "inside_training_domain")
+    assert t["decisive"] and not t["passed"]
+
+
+def test_sec018_other_sample_rate_is_resampled_and_flagged():
+    rec, _ = generate(SynthConfig(snr_db=15.0, seed=4, fs_hz=8000.0))
+    out = analyze(rec, None, mode="recall")
+    t = next(t for t in out["tests"] if t["name"] == "inside_training_domain")
+    assert "resampled from 8000 Hz" in t["detail"] and not t["decisive"]
+    assert out["localization"]["status"] == "DETECTED"  # localization still works after the resample
+
+
+def test_sec018_too_low_sample_rate_is_not_scored():
+    rec, _ = generate(
+        SynthConfig(snr_db=15.0, seed=4, fs_hz=2500.0, band_hz=(40.0, 800.0), source_band_hz=(60.0, 600.0))
+    )
+    rec.fs_hz = 1500.0
+    assert analyze(rec, None)["verdict"] != "CANDIDATE"
+
+
+def test_sec019_negative_verdicts_carry_the_absence_caveat():
+    out = analyze(ds.make_case("noise_only", 5, "test").rec, None, mode="recall") if ds.bank_available() else None
+    rec, _ = generate(SynthConfig(seed=9, noise_only=True))
+    out = analyze(rec, None, mode="recall")
+    assert out["verdict"] == "NO_SURVIVOR_SIGNAL" and "not evidence that nobody is there" in out["headline"]
+
+
+@pytest.mark.parametrize("scale", [1e-100, 1e-200, 1e-300])
+def test_sec022_tiny_amplitudes_do_not_crash_and_output_is_valid_json(scale):
+    rec, _ = generate(SynthConfig(snr_db=20.0, seed=3))
+    rec.data = rec.data * scale
+    out = analyze(rec, None, mode="recall")
+    json.dumps(out, allow_nan=False)  # raises if any NaN/inf escaped
+    assert out["verdict"] != "CANDIDATE"
+
+
+def test_sec022_json_safe_maps_nan_and_inf_to_none():
+    assert _json_safe({"a": float("nan"), "b": [float("inf"), 1.0], "c": {"d": -float("inf")}}) == {
+        "a": None,
+        "b": [None, 1.0],
+        "c": {"d": None},
+    }
+
+
+def test_sec022_features_are_scale_invariant():
+    x = np.random.default_rng(0).standard_normal(16000)
+    a = character_features(x, FS, BAND)
+    assert np.allclose(a, character_features(x * 1e-150, FS, BAND), rtol=1e-6, atol=1e-9)
+    assert np.all(np.isfinite(a))
+
+
+def _bank_file(path, drop_fold=None):
+    n = 10
+    folds = np.tile(np.arange(1, 6), 2)
+    role = np.array(["knock"] * 5 + ["clutter"] * 5)
+    keep = np.ones(n, bool) if drop_fold is None else folds != drop_fold
+    np.savez(
+        path,
+        clips=np.zeros((n, 20000), np.float32)[keep],
+        category=np.array(["x"] * n)[keep],
+        fold=folds[keep],
+        role=role[keep],
+        fs=np.float64(4000),
+    )
+
+
+def test_sec023_bank_is_validated(tmp_path, monkeypatch):
+    monkeypatch.setattr(ds, "_bank", None)
+    p = tmp_path / "bank.npz"
+    monkeypatch.setattr(ds, "BANK_PATH", p)
+    p.write_bytes(b"junk")
+    with pytest.raises(E.InputValidationError):
+        ds.load_bank()
+    _bank_file(p, drop_fold=5)
+    monkeypatch.setattr(ds, "_bank", None)
+    with pytest.raises(E.InputValidationError, match="fold 5"):
+        ds.load_bank()
+
+
+def test_sec021_cache_roundtrip_and_refusals(tmp_path, monkeypatch):
+    rows = [
+        (1, "knock_synth", "DETECTED", np.arange(16, dtype=np.float32), -5.0, "synthetic_taps", 0.3),
+        (0, "noise_only", "NO_DETECTION", None, None, None, None),
+    ]
+    p = tmp_path / "c.npz"
+    dcache.save_cases(p, rows, rows)
+    tr, tu = dcache.load_cases(p, 2, 2)
+    assert (
+        tr[0][3].tolist() == list(range(16)) and tr[1][3] is None and tr[1][6] is None and tu[0][5] == "synthetic_taps"
+    )
+    with pytest.raises(ValueError, match="different n-train"):
+        dcache.load_cases(p, 3, 2)
+    monkeypatch.setattr(dcache, "code_fingerprint", lambda: "other")
+    with pytest.raises(ValueError, match="different code"):
+        dcache.load_cases(p, 2, 2)

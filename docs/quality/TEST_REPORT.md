@@ -36,7 +36,7 @@ Environment: macOS arm64, Python 3.13.9.
 ## ITERATION_002 (knock detector + clutter rejection) - run 2026-12-18 on branch `feat/knock-detector`
 | Check | Result |
 |---|---|
-| `pytest` (all) | 128 passed (115 from ITERATION_001 + 13 new in `tests/test_detection.py`), 1 Starlette deprecation warning |
+| `pytest` (all) | 139 passed after the security-review fixes (115 from ITERATION_001 + 24 in `tests/test_detection.py`), 1 Starlette deprecation warning |
 | `ruff check .` | clean |
 | `npm run typecheck`, `npm run build`, `npm test` (Vitest) | pass / pass / 4 passed |
 | Playwright e2e (network requests blocked) | 6 passed (5 existing run with the classic scenario + 1 new: knock -> CANDIDATE, generator decoy and clutter -> NO_SURVIVOR_SIGNAL, UI equals API) |

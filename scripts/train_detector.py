@@ -20,8 +20,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from subsurface.detection.analyze import extract  # noqa: E402
+from subsurface.detection.cache import load_cases, save_cases  # noqa: E402
 from subsurface.detection.dataset import make_case  # noqa: E402
-from subsurface.detection.detector import fit_logreg  # noqa: E402
+from subsurface.detection.detector import MODEL_PATH, fit_logreg  # noqa: E402
 from subsurface.detection.features import character_features  # noqa: E402
 
 MIX = [
@@ -66,20 +67,20 @@ def main() -> int:
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--l2", type=float, default=10.0)
     ap.add_argument("--cache-only", action="store_true")
+    ap.add_argument("--cache", default=str(ROOT / "data/cache/beams_iter002.npz"))
+    ap.add_argument("--model-out", default=str(MODEL_PATH))
     ap.add_argument(
         "--reuse-cache", action="store_true", help="reuse data/cache/beams_iter002.pkl (same n-train/n-tune)"
     )
     a = ap.parse_args()
-    import pickle  # local cache of our own beams (git-ignored data/cache); never loaded from outside the project
-
-    cache = ROOT / "data/cache/beams_iter002.pkl"
+    # Cache of our own extracted beams: plain arrays (no pickle), keyed to sizes and code version (SEC-021).
+    cache = Path(a.cache)
     t0 = time.time()
     if a.reuse_cache and cache.is_file():
-        tr, tu = pickle.load(open(cache, "rb"))
+        tr, tu = load_cases(cache, a.n_train, a.n_tune)
     else:
         tr, tu = build("train", a.n_train, a.workers), build("tune", a.n_tune, a.workers)
-        cache.parent.mkdir(exist_ok=True)
-        pickle.dump((tr, tu), open(cache, "wb"))
+        save_cases(cache, tr, tu)
     print(f"cases ready in {time.time() - t0:.0f} s")
     if a.cache_only:
         return 0
@@ -103,7 +104,9 @@ def main() -> int:
     bin_of = lambda c: int(np.searchsorted(edges, c, side="right"))  # noqa: E731
     bs, bv, br = [], [], []
     for k in range(len(edges) + 1):
-        nk = np.sort([s for r, s, c in zip(tu, sc_tu, c_tu, strict=True) if r[0] == 0 and s is not None and bin_of(c) == k])[::-1]
+        nk = np.sort(
+            [s for r, s, c in zip(tu, sc_tu, c_tu, strict=True) if r[0] == 0 and s is not None and bin_of(c) == k]
+        )[::-1]
         if len(nk) < 10:
             bs.append(det.threshold)
             bv.append(det.threshold_sensitive)
@@ -120,15 +123,19 @@ def main() -> int:
     det.bin_edges, det.bin_strict, det.bin_sensitive, det.bin_recall = edges, np.array(bs), np.array(bv), np.array(br)
     for mode in ("strict", "sensitive", "recall"):
         rec_ = sum(
-            1 for r, s, c in zip(tu, sc_tu, c_tu, strict=True) if r[0] == 1 and s is not None and s >= det.threshold_for(mode, c)
+            1
+            for r, s, c in zip(tu, sc_tu, c_tu, strict=True)
+            if r[0] == 1 and s is not None and s >= det.threshold_for(mode, c)
         )
         fa = sum(
-            1 for r, s, c in zip(tu, sc_tu, c_tu, strict=True) if r[0] == 0 and s is not None and s >= det.threshold_for(mode, c)
+            1
+            for r, s, c in zip(tu, sc_tu, c_tu, strict=True)
+            if r[0] == 0 and s is not None and s >= det.threshold_for(mode, c)
         )
         print(f"{mode:9s}: tune recall {rec_}/{n_pos} = {rec_ / n_pos:.3f}; decoy false alarms {fa}/{n_dec}")
     det.meta.update({"n_tune_decoys": int(n_dec), "trained": time.strftime("%Y-%m-%d"), "l2": a.l2})
-    det.save()
-    print("saved models/knock_detector_v1.npz")
+    det.save(Path(a.model_out))
+    print(f"saved {a.model_out}")
     return 0
 
 

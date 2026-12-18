@@ -17,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import errors as E
 from ..localization.synth import _bandlimited_noise, _tap_envelope, default_sensors
 from ..localization.types import Recording, Sensor
 from ..signal.filters import band_power
@@ -35,11 +36,36 @@ def bank_available() -> bool:
     return BANK_PATH.is_file()
 
 
+MAX_BANK_BYTES = 256 * 1024 * 1024
+
+
 def load_bank() -> dict:
+    """Load and validate the clip bank (SEC-023): size cap, shapes, and every (role, fold) must be non-empty."""
     global _bank
     if _bank is None:
-        z = np.load(BANK_PATH, allow_pickle=False)
-        _bank = {k: z[k] for k in ("clips", "category", "fold", "role")}
+        try:
+            if BANK_PATH.stat().st_size > MAX_BANK_BYTES:
+                raise E.InputValidationError("clip bank too large", code=E.FILE_TOO_LARGE)
+            z = np.load(BANK_PATH, allow_pickle=False)
+            bank = {k: z[k] for k in ("clips", "category", "fold", "role")}
+        except E.SubSurfaceError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise E.InputValidationError("could not read the ESC-50 clip bank", code=E.BAD_FILE_FORMAT) from exc
+        n = len(bank["clips"])
+        if (
+            bank["clips"].ndim != 2
+            or bank["clips"].shape[1] < 16000 + 400
+            or not all(len(bank[k]) == n for k in ("category", "fold", "role"))
+        ):
+            raise E.InputValidationError("clip bank has inconsistent shapes", code=E.BAD_FILE_FORMAT)
+        for role in ("knock", "clutter"):
+            for fold in (1, 2, 3, 4, 5):
+                if not np.any((bank["role"] == role) & (bank["fold"] == fold)):
+                    raise E.InputValidationError(
+                        f"clip bank has no {role} clips for fold {fold}", code=E.BAD_FILE_FORMAT
+                    )
+        _bank = bank
     return _bank
 
 

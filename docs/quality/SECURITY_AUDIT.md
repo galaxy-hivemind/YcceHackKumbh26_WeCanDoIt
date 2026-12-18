@@ -76,3 +76,22 @@ No Critical, High or Medium. Verified: SEC-012, 013, 014 (zip edge cases, header
 | SEC-017 | Info | Grid-budget rejection raised instead of returning `INVALID_INPUT`; 32-channel cap advertised but a realistic 32-channel array is always over the voxel-x-pair budget | Partly fixed: `localize` now returns `INVALID_INPUT` with `GRID_TOO_LARGE`. Effective channel limit (about 13 channels at realistic extent) is not yet documented; no wall-clock cap on `localize` (2 concurrent runs max) |
 
 Open after retest 2: SEC-004 (DETECTED wording, synthetic-only calibration), SEC-008 (matched-model demo, no downgrade outside 2-8 m), SEC-009 (`style-src 'unsafe-inline'`), SEC-011 (`or` assertion in `test_api.py`), SEC-017 remainder. SEC-001 and SEC-003 are now closed apart from the measurements nobody has taken (peak RSS/time for a 13-channel x 300k upload) and the absent wall-clock cap. Nothing was executed by the reviewer.
+
+---
+
+## Findings — ITERATION_002 (independent `security-auditor` review, static, read-only; 2026-12-18; commits 9a9c947..cb11219)
+
+No Critical or High. No regression of SEC-001..017 reported. Statuses below are after our fixes; **none has been independently retested** (Fixed, not Verified). The reviewer executed nothing.
+
+| ID | Sev. | Title | Status | Change / evidence |
+|---|---|---|---|---|
+| SEC-018 | Medium | Detector applied outside its validated domain with no warning (fs, band, length, array) | Fixed (retest pending) | New `inside_training_domain` test. A band other than 40-800 Hz, or fs below 2 kHz, gives `INSUFFICIENT_DATA` and no verdict. Other sample rates are resampled to 4 kHz and flagged. Length outside 2-10 s and a sensor layout different from the training array are warnings only (not blocking). **Reproduced before the fix:** a 100-1500 Hz band override on a clean recording returned CANDIDATE. UI option text no longer says "~95%". |
+| SEC-019 | Medium | Negative verdict name and recall default can mislead (absence read as "nobody there") | Partly fixed | Every negative headline now ends "Absence of a candidate is not evidence that nobody is there."; rejected-source coordinates are shown as a warning line. **Open, developer decision:** rename `NO_SURVIVOR_SIGNAL` (reviewer suggests `NO_CANDIDATE`/`NOT_CONFIRMED`) and whether the default mode stays `recall` (D-012). |
+| SEC-020 | Low | Decoys drawn with a "true source" marker; typed x/y/depth silently ignored in scenario mode | Fixed | Decoy ground truth is not drawn; position/noise/array inputs are disabled in scenario mode with a note (e2e asserts it). |
+| SEC-021 | Low | `pickle` cache in `train_detector.py`; stale cache could train on old-pipeline beams | Fixed | Replaced by `detection/cache.py`: plain arrays (`allow_pickle=False`), header with n-train/n-tune and a code fingerprint; mismatches are refused (unit tests + CLI check). Old pickle files deleted. `rg pickle scripts src` finds only comments. |
+| SEC-022 | Low | Possible unhandled numeric edge cases (underflow, NaN/inf in JSON) | Fixed (hardening) | Features are scale-invariant; a degenerate beam gives `INSUFFICIENT_DATA`; `_json_safe` maps NaN/inf to null. **Not reproduced:** scaling data by 1e-100..1e-300 already returned `INSUFFICIENT_DATA` before the fix; reachability of the reviewer's ZeroDivisionError remains unconfirmed. |
+| SEC-023 | Low | ESC-50 bank not validated (size, shape, empty selection) | Fixed | `load_bank` caps size, checks shapes and that every role/fold is non-empty, raises typed errors (tests with junk and missing-fold banks). |
+| SEC-024 | Info | Uploads used the legacy path (no clutter tests) when "Classic" was selected | Fixed | Uploaded files always go through `/api/analyze`. |
+| SEC-025 | Info | New inline `style=` relied on `'unsafe-inline'`; missing model/bank needs ESC-50 on a fresh clone | Partly fixed | Inline style in `renderVerdict` moved to a CSS class. SEC-009 (inline styles in `index.html`) stays open. The ESC-50 dependency is documented (D-013, README). |
+
+Not verified by the reviewer or by us: runtime/peak memory of `/api/analyze`, dependency advisories, behaviour with the network physically off.

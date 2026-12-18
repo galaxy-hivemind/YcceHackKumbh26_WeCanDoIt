@@ -10,14 +10,18 @@ NO_SURVIVOR_SIGNAL (no coherent source, or a coherent source that is not knock-l
 
 from __future__ import annotations
 
+import math
 from dataclasses import asdict, dataclass, field
+from fractions import Fraction
 
 import numpy as np
 from scipy import signal as sps
 from scipy.ndimage import median_filter
+from scipy.signal import resample_poly
 
 from .. import errors as E
 from ..localization.pipeline import LocalizeConfig, localize
+from ..localization.synth import default_sensors
 from ..localization.types import LocalizationResult, Recording, Sensor, validate_recording
 from ..signal.filters import bandpass_zero_phase
 from .detector import Detector
@@ -26,6 +30,11 @@ from .features import FRAME, HOP, character_features, comb_score, frame_energy
 
 LINE_RATIO = 8.0  # narrow spectral line = PSD above this multiple of the local median
 LINE_HALF_WIDTH_HZ = 1.5
+# Domain the detector was trained and evaluated in (SEC-018). Outside it the knock score has no validated meaning.
+TRAIN_FS = 4000.0
+TRAIN_BAND = (40.0, 800.0)
+TRAIN_DURATION_S = (2.0, 10.0)
+CAVEAT = " Absence of a candidate is not evidence that nobody is there."
 
 
 @dataclass
@@ -39,6 +48,9 @@ class Extraction:
     error: str | None = None
     extras: dict = field(default_factory=dict)
     beam: np.ndarray | None = None
+    domain_issue: str | None = None  # decisive: no verdict is given
+    domain_notes: list[str] = field(default_factory=list)  # non-decisive warnings
+    degenerate: bool = False
 
 
 def suppress_lines(data: np.ndarray, fs: float) -> tuple[np.ndarray, list[float]]:
@@ -73,18 +85,45 @@ def extract(rec: Recording, cfg: LocalizeConfig | None = None, ground_truth: lis
         validate_recording(rec)
     except E.SubSurfaceError as exc:
         return Extraction(localize(rec, cfg), error=f"{exc.code}: {exc.message}")
-    data, lines = suppress_lines(rec.data, rec.fs_hz)
-    rec2 = Recording(rec.fs_hz, rec.sensors, data, rec.units, rec.meta)
+    issue, notes = None, []
+    if tuple(float(v) for v in cfg.band_hz) != TRAIN_BAND:
+        issue = f"analysis band {cfg.band_hz[0]:g}-{cfg.band_hz[1]:g} Hz differs from the trained band 40-800 Hz"
+    fs = float(rec.fs_hz)
+    data = rec.data
+    if abs(fs - TRAIN_FS) > 1e-6:
+        if fs < 2000.0:
+            issue = issue or f"sample rate {fs:g} Hz is below the 2 kHz needed for the 40-800 Hz band"
+        else:
+            fr = Fraction(TRAIN_FS / fs).limit_denominator(1000)
+            fs_eff = fs * fr.numerator / fr.denominator
+            if abs(fs_eff - TRAIN_FS) > 0.01 * TRAIN_FS:
+                issue = issue or f"sample rate {fs:g} Hz cannot be resampled to 4 kHz accurately"
+            else:
+                data = resample_poly(rec.data, fr.numerator, fr.denominator, axis=1)
+                notes.append(f"resampled from {fs:g} Hz to {fs_eff:g} Hz before analysis")
+                fs = fs_eff
+    dur = data.shape[1] / fs
+    if not TRAIN_DURATION_S[0] <= dur <= TRAIN_DURATION_S[1]:
+        notes.append(f"recording length {dur:.1f} s is outside the 2-10 s range the detector was evaluated on")
+    default_pos = np.array([sn.position_m for sn in default_sensors()])
+    pos_now = rec.positions()
+    if pos_now.shape != default_pos.shape or not np.allclose(pos_now, default_pos):
+        notes.append("sensor layout differs from the 8-sensor array used for training and evaluation")
+    data, lines = suppress_lines(data, fs)
+    rec2 = Recording(fs, rec.sensors, data, rec.units, rec.meta)
     res = localize(rec2, cfg, ground_truth=ground_truth)
-    ex = Extraction(res, lines_hz=lines)
+    ex = Extraction(res, lines_hz=lines, domain_issue=issue, domain_notes=notes)
     if res.status != "DETECTED" or res.estimate_m is None:
         return ex
     usable = [q["channel"] for q in res.qc if q["usable"]]
     pos = rec2.positions()[usable]
-    xb = bandpass_zero_phase(data[usable], rec.fs_hz, *cfg.band_hz)
+    xb = bandpass_zero_phase(data[usable], fs, *cfg.band_hz)
     est = np.array(res.estimate_m)
     v = float(res.velocity_m_s or cfg.tdoa.v_prior[0])
-    beam = beamform(xb, pos, est, v, rec.fs_hz)
+    beam = beamform(xb, pos, est, v, fs)
+    if not np.all(np.isfinite(beam)) or float(np.max(np.abs(beam))) < 1e-100:
+        ex.degenerate = True  # amplitude so small that the features are meaningless (SEC-022)
+        return ex
     p_beam = float(np.mean(beam**2))
     p_ch = float(np.mean(xb**2))
     coh = min(1.0, p_beam / max(p_ch, 1e-300))
@@ -92,21 +131,36 @@ def extract(rec: Recording, cfg: LocalizeConfig | None = None, ground_truth: lis
     psr_med = float(np.median([d.psr for d in used])) if used else 1.0
     frac = len(used) / max(len(res.pair_delays), 1)
     ex.beam = beam
-    ex.features = character_features(beam, rec.fs_hz, cfg.band_hz)
+    ex.features = character_features(beam, fs, cfg.band_hz)
     ex.extras = {"coherence_fraction": coh, "median_psr": psr_med, "frac_pairs_used": frac}
-    f, psd = sps.welch(beam, rec.fs_hz, nperseg=min(4096, len(beam)), noverlap=min(4096, len(beam)) // 2)
+    f, psd = sps.welch(beam, fs, nperseg=min(4096, len(beam)), noverlap=min(4096, len(beam)) // 2)
     ex.comb = comb_score(psd, f, cfg.band_hz)[0]
     e = frame_energy(beam - beam.mean())
-    t = (np.arange(len(e)) * HOP + FRAME / 2) / rec.fs_hz
+    t = (np.arange(len(e)) * HOP + FRAME / 2) / fs
     med = float(np.median(e)) + 1e-300
-    pk, _ = sps.find_peaks(e, height=3.0 * med, distance=max(1, int(0.15 * rec.fs_hz / HOP)))
+    pk, _ = sps.find_peaks(e, height=3.0 * med, distance=max(1, int(0.15 * fs / HOP)))
     ex.events = [{"t_s": float(t[i]), "strength": float(e[i] / med)} for i in pk[np.argsort(-e[pk])][:10]]
     step = max(1, len(e) // 400)
     ex.timeline = {"t_s": t[::step].tolist(), "energy": (e[::step] / (e.max() + 1e-300)).tolist()}
     return ex
 
 
+def _json_safe(o):
+    """Replace NaN/inf (not valid JSON) by None, recursively (SEC-022)."""
+    if isinstance(o, float):
+        return o if math.isfinite(o) else None
+    if isinstance(o, dict):
+        return {k: _json_safe(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_json_safe(v) for v in o]
+    return o
+
+
 def decide(ex: Extraction, det: Detector | None, mode: str = "strict") -> dict:
+    return _json_safe(_decide(ex, det, mode))
+
+
+def _decide(ex: Extraction, det: Detector | None, mode: str) -> dict:
     res = ex.localization
     tests: list[dict] = []
     out: dict = {
@@ -136,6 +190,24 @@ def decide(ex: Extraction, det: Detector | None, mode: str = "strict") -> dict:
     if res.status in ("INSUFFICIENT_DATA", "INVALID_INPUT"):
         out.update(verdict=res.status, headline="; ".join(res.reasons))
         return out
+    tests.append(
+        {
+            "name": "inside_training_domain",
+            "decisive": ex.domain_issue is not None,
+            "passed": ex.domain_issue is None and not ex.domain_notes,
+            "detail": ex.domain_issue
+            or ("; ".join(ex.domain_notes) or "4 kHz, 40-800 Hz band, 2-10 s, training array"),
+        }
+    )
+    if ex.domain_issue:
+        out.update(
+            verdict="INSUFFICIENT_DATA",
+            headline=f"Outside the detector's validated domain ({ex.domain_issue}): no verdict is given.",
+        )
+        return out
+    if ex.degenerate:
+        out.update(verdict="INSUFFICIENT_DATA", headline="Signal amplitude too small or degenerate to classify.")
+        return out
     if res.status != "DETECTED" or ex.features is None:
         tests.append(
             {
@@ -145,7 +217,7 @@ def decide(ex: Extraction, det: Detector | None, mode: str = "strict") -> dict:
                 "detail": "no coherent point source: " + "; ".join(res.reasons),
             }
         )
-        out.update(verdict="NO_SURVIVOR_SIGNAL", headline="No coherent impulsive source across the sensors.")
+        out.update(verdict="NO_SURVIVOR_SIGNAL", headline="No coherent impulsive source across the sensors." + CAVEAT)
         return out
     tests.append(
         {
@@ -208,7 +280,8 @@ def decide(ex: Extraction, det: Detector | None, mode: str = "strict") -> dict:
     else:
         out.update(
             verdict="NO_SURVIVOR_SIGNAL",
-            headline="A coherent source exists but it is not knock-like (stationary/periodic clutter or generator).",
+            headline="A coherent source exists but it is not knock-like (stationary/periodic clutter or generator)."
+            + CAVEAT,
         )
     return out
 

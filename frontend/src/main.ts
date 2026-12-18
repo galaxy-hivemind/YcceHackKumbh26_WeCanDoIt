@@ -1,6 +1,7 @@
 import * as api from "./api";
 import type { Channel, RecordingSummary, Result } from "./api";
 import { dist, fmt } from "./geometry";
+import type { V3 } from "./geometry";
 import { View } from "./scene";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -67,7 +68,7 @@ function renderVerdict(a: api.AnalyzeResult) {
   const parts = [`<div class="badge ${cls}" data-testid="verdict-badge">${a.verdict === "CANDIDATE" ? "● " : "▲ "}${cls}</div>`,
     `<p data-testid="verdict-headline">${esc(a.headline)}</p>`];
   if (a.detector) parts.push(`<div class="mut" data-testid="detector-score">knock score ${a.detector.score.toFixed(2)} vs ${esc(a.detector.mode)} threshold ${a.detector.threshold.toFixed(2)} <i>(model output on synthetic + ESC-50 data, not a probability)</i></div>`);
-  parts.push(`<h3>Decoy / clutter tests</h3><ul data-testid="tests" style="list-style:none;padding:0;margin:0">${a.tests.map((t) =>
+  parts.push(`<h3>Decoy / clutter tests</h3><ul data-testid="tests" class="nolist">${a.tests.map((t) =>
     `<li><span class="${t.passed ? "pass" : "fail"}">${t.passed ? "✔" : "✖"}</span> <b>${esc(t.name)}</b>${t.decisive ? "" : " <span class=mut>(info)</span>"}<div class="mut">${esc(t.detail)}</div></li>`).join("")}</ul>`);
   if (a.events.length) parts.push(`<div class="mut" data-testid="events">knock times (s): ${a.events.map((e) => e.t_s.toFixed(2)).join(", ")}</div>`);
   parts.push(`<canvas id="timeline" class="tl" data-testid="timeline"></canvas>`);
@@ -81,19 +82,20 @@ function renderVerdict(a: api.AnalyzeResult) {
   }
 }
 
-async function analyse(r: RecordingSummary) {
+async function analyse(r: RecordingSummary, forceNew = false) {
   rec = r;
   $("chan").innerHTML = r.sensors.map((s, i) => `<option value="${i}">${esc(s.id)}</option>`).join("");
-  const truth = r.ground_truth?.source_m ?? null;
+  const gt = r.ground_truth as { source_m: V3 | null; label?: number } | null;
+  const truth = gt && gt.label === 0 ? null : gt?.source_m ?? null; // decoys have no buried person: no "true source" marker
   const req = { recording_id: r.recording_id, band_low_hz: BAND[0], band_high_hz: BAND[1], velocity_mean_m_s: num("vmean"), velocity_std_m_s: num("vstd") };
-  if (($("scenario") as HTMLSelectElement).value !== "legacy") {
+  if (forceNew || ($("scenario") as HTMLSelectElement).value !== "legacy") {
     const a = await api.analyze({ ...req, mode: ($("mode") as HTMLSelectElement).value });
     renderVerdict(a);
     const loc = a.localization;
     res = a.verdict === "CANDIDATE" ? loc : { ...loc, estimate_m: null, credible_region: null, cloud: null, covariance_m2: null };
     view.show(r.sensors, truth, res);
     renderResult(res);
-    $("status").innerHTML = a.verdict !== "CANDIDATE" && loc.estimate_m ? `<div class="mut" data-testid="rejected-source">coherent source at (${loc.estimate_m.map((v) => v.toFixed(1)).join(", ")}) m was rejected: not knock-like</div>` : "";
+    $("status").innerHTML = a.verdict !== "CANDIDATE" && loc.estimate_m ? `<div class="warn" data-testid="rejected-source">coherent source at (${loc.estimate_m.map((v) => v.toFixed(1)).join(", ")}) m was rejected: not knock-like</div>` : "";
     await showChannel();
     return;
   }
@@ -115,6 +117,15 @@ $("run").addEventListener("click", () => guarded(async () => {
 $("runfile").addEventListener("click", () => guarded(async () => {
   const f = ($("file") as HTMLInputElement).files?.[0];
   if (!f) throw new api.ApiError("NO_FILE", "choose a .npz recording first");
-  await analyse(await api.upload(f));
+  await analyse(await api.upload(f), true); // uploaded files always get the clutter tests
 }));
 $("chan").addEventListener("change", () => showChannel().catch(fail));
+
+// Scenario scenarios ignore the ground-truth source fields: say so and disable them (only SNR and seed apply).
+function syncScenario() {
+  const legacy = ($("scenario") as HTMLSelectElement).value === "legacy";
+  for (const id of ["x", "y", "depth", "noise", "noiseonly", "coplanar"]) ($(id) as HTMLInputElement).disabled = !legacy;
+  $("scn-note").textContent = legacy ? "" : "Scenario mode: only SNR and seed apply; position, noise and array options are used by the classic scenario.";
+}
+$("scenario").addEventListener("change", syncScenario);
+syncScenario();

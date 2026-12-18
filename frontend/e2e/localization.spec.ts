@@ -129,6 +129,8 @@ test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> N
   await page.goto("/");
 
   let api = await runScenario(page, "knock_synth", 3, -5, "recall");
+  await expect(page.locator("#x")).toBeDisabled(); // scenario mode ignores the classic source fields
+  await expect(page.getByTestId("scn-note")).toContainText("only SNR and seed apply");
   expect(api.verdict).toBe("CANDIDATE");
   await expect(page.getByTestId("verdict-badge")).toHaveText(/CANDIDATE/);
   await expect(page.getByTestId("tests").locator("li")).toHaveCount(api.tests.length);
@@ -147,6 +149,7 @@ test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> N
   api = await runScenario(page, "decoy_generator", 0, 5, "recall");
   expect(api.verdict).toBe("NO_SURVIVOR_SIGNAL");
   await expect(page.getByTestId("verdict-badge")).toHaveText(/NO_SURVIVOR_SIGNAL/);
+  await expect(page.getByTestId("verdict-headline")).toContainText("not evidence that nobody is there");
   expect(await page.getByTestId("view").getAttribute("data-estimate")).toMatch(/^(null)?$/);
 
   api = await runScenario(page, "decoy_clutter", 0, 5, "recall");
