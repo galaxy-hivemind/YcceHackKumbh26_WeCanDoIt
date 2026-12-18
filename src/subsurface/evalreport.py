@@ -16,6 +16,8 @@ SOURCES = {
     "loc": "docs/quality/eval_iter001_heldout.json",
     "knock": "docs/quality/eval_iter002_test.json",
     "partb": "docs/quality/eval_partb.json",
+    "perc": "docs/quality/eval_perception.json",
+    "img": "docs/quality/eval_perception_images.json",
 }
 HEADLINE_CELLS = ("-5.0dB/white", "-7.5dB/white", "-10.0dB/white", "-10.0dB/flood")
 MODES = ("strict", "sensitive", "recall")
@@ -222,6 +224,141 @@ def build_report(root: Path) -> tuple[str, list[dict]]:
     )
     w("")
 
+    # ---- 5b. perception -------------------------------------------------------------------------------------------
+    pc = data["perc"]["json"]
+    cb = pc["test"]["codebrim"]
+    w("## 5b. Photo perception (ITERATION_010)")
+    w("")
+    w(
+        f"Patch classifier (32 x 32 tiles of a photo scaled to 480 px) trained on {f.val('perc', ['n_train'], str(pc['n_train']))} "
+        "patches: our own simulated patches and CODEBRIM concrete-bridge defect photos (non-commercial dataset, not in the "
+        "repository). Splits are by source photo. Held-out CODEBRIM test: "
+        f"{f.val('perc', ['test', 'codebrim', 'clean', 'n_patches'], str(cb['clean']['n_patches']))} patches from "
+        f"{f.val('perc', ['test', 'codebrim', 'clean', 'n_source_images'], str(cb['clean']['n_source_images']))} photos."
+    )
+    w("")
+    w("| Defect | TP | FP | FN | TN | Accuracy | Precision | Recall |")
+    w("|---|---|---|---|---|---|---|---|")
+    for name, r in cb["clean"]["defects"].items():
+        p = ["test", "codebrim", "clean", "defects", name]
+        prec = "-" if r["precision"] is None else f.val("perc", p + ["precision"], _num(r["precision"]))
+        row = [name] + [f.val("perc", p + [k], str(r[k])) for k in ("tp", "fp", "fn", "tn")]
+        row += [
+            f.val("perc", p + ["accuracy"], _num(r["accuracy"])),
+            prec,
+            f.val("perc", p + ["recall"], _num(r["recall"])),
+        ]
+        w("| " + " | ".join(row) + " |")
+    w("")
+    w(
+        "Defect tiles were over-sampled in this test set, so precision here is higher than it would be on whole photos. Accuracy should be read against the rate of always answering 'no defect'."
+    )
+    w("")
+    w("Tile-level precision of 'defect present' when the calibrated tile confidence is at least 0.7:")
+    w("")
+    w("| Defect | Predicted present | Correct |")
+    w("|---|---|---|")
+    for name in ("spalling", "exposed_rebar", "corrosion_stain"):
+        p = ["test", "codebrim_presence_by_threshold", name, "0.7"]
+        row = [
+            name,
+            f.val(
+                "perc", p + ["predicted"], str(pc["test"]["codebrim_presence_by_threshold"][name]["0.7"]["predicted"])
+            ),
+            f.val("perc", p + ["correct"], str(pc["test"]["codebrim_presence_by_threshold"][name]["0.7"]["correct"])),
+        ]
+        w("| " + " | ".join(row) + " |")
+    w("")
+    im = data["img"]["json"]
+    w(
+        "Whole-photo rule (what the sheet uses): a defect counts as present when at least K tiles of the photo reach tile confidence 0.7. K was chosen on the tuning photos (smallest K with photo-level precision of at least 0.70); the held-out test photos were then scored once. The confidence shown to the user is this measured test precision."
+    )
+    w("")
+    w("| Defect | K | Test photos | TP | FP | FN | TN | Precision (95% interval) | Recall |")
+    w("|---|---|---|---|---|---|---|---|---|")
+    for name, e in im["classes"].items():
+        if e["chosen_k"] is None:
+            w(
+                f"| {name} | none reached 0.70 precision | {im['n_photos']['test']} | - | - | - | - | never suggested from a photo | - |"
+            )
+            continue
+        p = ["classes", name, "test"]
+        t = e["test"]
+        lo, hi = t["precision_ci95"]
+        row = [
+            name,
+            f.val("img", ["classes", name, "chosen_k"], str(e["chosen_k"])),
+            f.val("img", p + ["n"], str(t["n"])),
+        ]
+        row += [f.val("img", p + [k], str(t[k])) for k in ("tp", "fp", "fn", "tn")]
+        row += [
+            f"{f.val('img', p + ['precision'], _num(t['precision']))} ({lo:.2f} to {hi:.2f})",
+            f.val("img", p + ["recall"], _num(t["recall"])),
+        ]
+        w("| " + " | ".join(row) + " |")
+    w("")
+    w(
+        "Photo truth = at least one annotated box of that class; annotation may be incomplete, so some false positives may be missed defects."
+    )
+    w("")
+    cr = cb["clean"]["defects"]["crack"]
+    w(
+        f"Cracks: recall {f.val('perc', ['test', 'codebrim', 'clean', 'defects', 'crack', 'recall'], _num(cr['recall']))} "
+        "on real photos, i.e. no useful crack detection (thin lines are lost in a 32-pixel tile). Crack pattern and width "
+        "are never filled."
+    )
+    w("")
+    w("Degraded copies of the same real test patches (blur, dust, low light), accuracy per defect:")
+    w("")
+    w("| Variant | " + " | ".join(cb["clean"]["defects"]) + " | Calibration error |")
+    w("|---|" + "---|" * (len(cb["clean"]["defects"]) + 1))
+    for kind in ("clean", "blur", "dust", "dark"):
+        row = [kind]
+        for name in cb[kind]["defects"]:
+            row.append(
+                f.val(
+                    "perc",
+                    ["test", "codebrim", kind, "defects", name, "accuracy"],
+                    _num(cb[kind]["defects"][name]["accuracy"]),
+                )
+            )
+        row.append(f.val("perc", ["test", "codebrim", kind, "defects_ece"], _num(cb[kind]["defects_ece"], 3)))
+        w("| " + " | ".join(row) + " |")
+    w("")
+    mh = pc["test"]["codebrim_material_head"]
+    w(
+        "Material head (trained on simulated patches only), applied to real concrete photos: it answered concrete for "
+        f"{f.val('perc', ['test', 'codebrim_material_head', 'share_predicted', 'concrete'], _pct(mh['share_predicted']['concrete']))} "
+        f"and steel for {f.val('perc', ['test', 'codebrim_material_head', 'share_predicted', 'steel'], _pct(mh['share_predicted']['steel']))} "
+        f"of patches, with mean confidence {f.val('perc', ['test', 'codebrim_material_head', 'mean_top_confidence'], _num(mh['mean_top_confidence']))}. "
+        "It is therefore never used to fill the sheet."
+    )
+    w("")
+    t = pc["tune"]
+    w(
+        "Calibration (temperature scaling, tuning split): defect expected calibration error "
+        f"{f.val('perc', ['tune', 'defects_ece_before'], _num(t['defects_ece_before'], 4))} before and "
+        f"{f.val('perc', ['tune', 'defects_ece_after'], _num(t['defects_ece_after'], 4))} after scaling ({'lower' if t['defects_ece_after'] < t['defects_ece_before'] else 'not lower: already close to calibrated'}); material head "
+        f"{f.val('perc', ['tune', 'material_ece_before'], _num(t['material_ece_before'], 4))} to "
+        f"{f.val('perc', ['tune', 'material_ece_after'], _num(t['material_ece_after'], 4))}."
+    )
+    w("")
+    g = pc["quality_gate_codebrim_test"]
+    w(
+        "Quality gate on the real test photos (share accepted): clean "
+        f"{f.val('perc', ['quality_gate_codebrim_test', 'clean', 'usable_rate'], _pct(g['clean']['usable_rate']))}, blurred "
+        f"{f.val('perc', ['quality_gate_codebrim_test', 'blur', 'usable_rate'], _pct(g['blur']['usable_rate']))}, low light "
+        f"{f.val('perc', ['quality_gate_codebrim_test', 'dark', 'usable_rate'], _pct(g['dark']['usable_rate']))}, dusty "
+        f"{f.val('perc', ['quality_gate_codebrim_test', 'dust', 'usable_rate'], _pct(g['dust']['usable_rate']))} "
+        "(dust and haze are mostly not caught)."
+    )
+    w("")
+    w(
+        "Not validated: collapsed buildings, brick, steel or timber photos, whole-photo (rather than tile) accuracy. "
+        "Simulated-patch accuracy is not shown here: it measures our own renderer."
+    )
+    w("")
+
     # ---- 6. targets and not measured ----------------------------------------------------------------------
     w("## 6. Targets (not claims)")
     w("")
@@ -237,7 +374,7 @@ def build_report(root: Path) -> tuple[str, list[dict]]:
         "Wall stability, connections and ground under a shored beam.",
         "Keystone removal displacement with a dynamic or non-rigid model (only a static rigid-block model was used).",
         "Accuracy of the damage factors, material strengths and prop capacity (unreviewed assumptions).",
-        "Perception (CNN) accuracy: ITERATION_010 is not implemented; the feature sheet is filled by hand.",
+        "Photo model accuracy on collapsed buildings, on brick, steel or timber surfaces and on whole photos.",
         "Pilot readability with first-time viewers: not run.",
     ):
         w(f"- {item}")

@@ -88,3 +88,8 @@ Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REP
 | QA-065 | 013: scene without beam or slab showed "Waiting" forever | Low | Fixed | Explicit message |
 | QA-066 | 013: double-click guard untested | Low | Fixed | e2e double-click test: one run only |
 | QA-067 | 013: demo test does not itself enforce a network-deny sandbox | Info | Documented | Test fails on any non-local request; the sandbox profile run is done separately |
+| QA-068 | Medium | 010: pure noise passed the quality gate and produced a corrosion suggestion (corrosion rule needs one tile) | Fixed | Gate rejects noise (neighbour-difference ratio over 0.9; real tiles median 0.42, 99.9th percentile 0.95); tests incl. real-tile check |
+| QA-069 | Low | 010: transparent PNG/WebP areas read as black | Fixed | Canvas filled neutral grey before drawing |
+| QA-070 | Low | 010: 100-megapixel guard runs after decode | Open | Client-side only; header-size pre-check or resized decode not done |
+| QA-071 | Info | 010: no accuracy measured separately for 75 to 149 or 151 to 192 tile photos; precision only measured near 150 tiles | Open | Documented; rule outside 75 to 192 tiles refuses |
+| QA-072 | Info | 010: retraining determinism not re-run; split-leakage tests added (skip if CODEBRIM patches are absent) | Open | Recorded model checksum matches the evaluation JSON |

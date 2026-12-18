@@ -179,3 +179,40 @@ describe("commander text (ITERATION_013)", () => {
     expect(line.toLowerCase()).not.toMatch(/\bsafe\b/);
   });
 });
+
+describe("photo patches (ITERATION_010)", () => {
+  it("tiles RGBA pixels into 32x32 RGB patches in reading order and drops alpha", async () => {
+    const { tilePatches } = await import("../src/photo");
+    const w = 64, h = 64, px = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; px[i] = x; px[i + 1] = y; px[i + 2] = (x >> 5) + 2 * (y >> 5); px[i + 3] = 255; }
+    const { n, bytes } = tilePatches(px, w, h);
+    expect(n).toBe(4);
+    expect(bytes.length).toBe(4 * 32 * 32 * 3);
+    expect([bytes[0], bytes[1], bytes[2]]).toEqual([0, 0, 0]);
+    const t1 = 1 * 32 * 32 * 3; // second tile starts at x=32, y=0
+    expect([bytes[t1], bytes[t1 + 1], bytes[t1 + 2]]).toEqual([32, 0, 1]);
+    const t2 = 2 * 32 * 32 * 3 + (5 * 32 + 7) * 3; // third tile, row 5, col 7 -> source x=7, y=37
+    expect([bytes[t2], bytes[t2 + 1], bytes[t2 + 2]]).toEqual([7, 37, 2]);
+  });
+  it("limits the number of patches evenly and refuses photos that are too small", async () => {
+    const { tilePatches, scaledSize } = await import("../src/photo");
+    const w = 320, h = 320;
+    expect(tilePatches(new Uint8Array(w * h * 4), w, h, 20).n).toBe(20);
+    expect(tilePatches(new Uint8Array(w * h * 4), w, h).n).toBe(100);
+    expect(() => tilePatches(new Uint8Array(40 * 40 * 4), 40, 40)).toThrow(/too small/);
+    expect(() => tilePatches(new Uint8Array(10), 64, 64)).toThrow(/does not match/);
+    expect(scaledSize(4000, 3000)).toEqual({ w: 480, h: 360 });
+    expect(scaledSize(10, 10)).toEqual({ w: 32, h: 32 });
+    expect(() => scaledSize(0, 5)).toThrow();
+  });
+  it("encodes base64 the same way the server decodes it and never shows a value for a low-confidence suggestion", async () => {
+    const { toBase64, suggestionText } = await import("../src/photo");
+    expect(toBase64(new Uint8Array([0, 1, 2, 253, 254, 255]))).toBe("AAEC/f7/");
+    const low = suggestionText({ field: "exposed_rebar", value: null, confidence: 0.61, band: "low", status: "ask_the_soldier", note: "not detected with enough confidence" });
+    expect(low).toContain("ask the soldier");
+    expect(low).not.toContain("null");
+    const ok = suggestionText({ field: "crack_pattern", value: "none", confidence: 0.9, band: "high", status: "suggested", note: "no crack seen" });
+    expect(ok).toContain("crack pattern: none");
+    expect(ok).toContain("high confidence 0.90");
+  });
+});

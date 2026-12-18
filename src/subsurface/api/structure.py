@@ -17,6 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, Stri
 
 from .. import errors as E
 from ..limitations import DECISION_SUPPORT, LIMITATIONS
+from ..perception import model as PM
+from ..perception import service as PS
 from ..structure import features as F
 from ..structure import removal as R
 from ..structure import routes as RT
@@ -29,6 +31,7 @@ MAX_STRUCTURES = 16
 _lock = threading.Lock()
 _store: OrderedDict[str, dict] = OrderedDict()
 _analysis_slot = threading.BoundedSemaphore(1)  # a full analysis is minutes of LP work at worst: one at a time
+_perceive_slot = threading.BoundedSemaphore(2)  # photo reading: at most two at once
 _slots = threading.BoundedSemaphore(2)  # scene validation runs optimisation problems: at most two at once
 _SID = re.compile(r"^[0-9a-f]{32}$")
 NOTICE = "Decision support only. Scenes here are simulated or entered; nothing is an engineering approval."
@@ -53,6 +56,26 @@ class SheetEdit(BaseModel):
     source: Literal["manual", "ai"] = "manual"
     confidence: StrictFloat | StrictInt | None = None
     updated_by: str = Field("operator", max_length=64)
+
+
+class PerceiveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    n_patches: StrictInt = Field(ge=PS.MIN_PATCHES, le=PS.MAX_PATCHES)
+    size: StrictInt = PS.PATCH
+    patches_b64: StrictStr = Field(max_length=PS.MAX_PATCHES * PS.PATCH * PS.PATCH * 4 + 64)
+    threshold: StrictFloat | StrictInt = PS.DEFAULT_THRESHOLD
+
+
+_perceiver = None
+_perceiver_lock = threading.Lock()
+
+
+def _model():
+    global _perceiver
+    with _perceiver_lock:
+        if _perceiver is None:
+            _perceiver = PM.load()
+        return _perceiver
 
 
 class AnalyzeRequest(BaseModel):
@@ -206,6 +229,21 @@ def import_sheet(sid: str, body: SheetImport):
     with _lock:
         item["sheet"].replace_all(new)
         return item["sheet"].view()
+
+
+@router.post("/{sid}/perceive")
+def perceive_photo(sid: str, req: PerceiveRequest):
+    """Suggest feature-sheet values from photo patches. Suggestions only: nothing is written to the sheet here."""
+    _get(sid)
+    if not _perceive_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "server busy, try again"})
+    try:
+        patches = PS.decode_patches(req.patches_b64, req.n_patches, req.size)
+        out = PS.perceive(_model(), patches, float(req.threshold))
+    finally:
+        _perceive_slot.release()
+    out["structure_id"] = sid
+    return out
 
 
 @router.post("/{sid}/analyze")

@@ -321,3 +321,60 @@ test("commander: a failure mid-run is labelled partial, and a double click does 
   await expect(page.getByTestId("cmd-removal-row").first()).toBeVisible();
   expect(analyzeCalls).toBe(2); // one run: preliminary ok, refine failed
 });
+
+async function attachCanvasPhoto(page: Page, kind: "textured" | "dark") {
+  await page.evaluate(async (k) => {
+    const cv = document.createElement("canvas"); cv.width = 480; cv.height = 320;
+    const g = cv.getContext("2d")!, im = g.createImageData(480, 320);
+    let seed = 12345;
+    const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const cell = new Float32Array(120 * 80).map(() => rnd());
+    for (let y = 0; y < 320; y++) for (let x = 0; x < 480; x++) {
+      const i = (y * 480 + x) * 4, c = cell[(y >> 2) * 120 + (x >> 2)];
+      const v = k === "dark" ? 8 + c * 6 : 100 + c * 90;
+      im.data[i] = v; im.data[i + 1] = v * 0.95; im.data[i + 2] = v * 0.9; im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    const blob: Blob = await new Promise((r) => cv.toBlob((b) => r(b!), "image/png"));
+    const dt = new DataTransfer(); dt.items.add(new File([blob], "wall.png", { type: "image/png" }));
+    (document.getElementById("st-photo-file") as HTMLInputElement).files = dt.files;
+  }, kind);
+}
+
+test("photo: a usable photo gives suggestions that need a click to accept; a dark photo fills nothing", async ({ page }) => {
+  const external: string[] = [];
+  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1")) external.push(r.url()); });
+  await page.goto("/");
+  await page.getByTestId("tab-struct").click();
+  await page.getByTestId("st-make").click();
+  await expect(page.getByTestId("st-summary")).toContainText("elements");
+  await attachCanvasPhoto(page, "textured");
+  await page.getByTestId("st-photo-run").click();
+  const out = page.getByTestId("st-photo-msg");
+  await expect(out).not.toHaveText("", { timeout: 30000 });
+  if ((await out.innerText()).includes("model file is missing")) test.skip(true, "perception model not trained on this machine");
+  await expect(page.getByTestId("photo-suggestion").first()).toBeVisible();
+  await expect(page.getByTestId("st-photo-note")).toContainText("not validated on collapsed buildings");
+  // nothing is written to the sheet until a person accepts
+  await expect(page.getByTestId("f-exposed_rebar")).toHaveValue("");
+  const accept = page.getByTestId("photo-accept");
+  if (await accept.count()) {
+    await accept.first().click();
+    await expect(page.getByTestId("st-sheet").locator(".src.ai").first()).toBeVisible();
+  }
+  await attachCanvasPhoto(page, "dark");
+  await page.getByTestId("st-photo-run").click();
+  await expect(page.getByTestId("st-photo-msg")).toContainText("not usable");
+  await expect(page.getByTestId("photo-suggestion")).toHaveCount(0);
+  expect(external).toEqual([]);
+});
+
+test("photo: a file that is not an image is refused with a message", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("tab-struct").click();
+  await page.getByTestId("st-make").click();
+  await expect(page.getByTestId("st-summary")).toContainText("elements");
+  await page.getByTestId("st-photo-file").setInputFiles({ name: "x.png", mimeType: "image/png", buffer: Buffer.from("not an image at all") });
+  await page.getByTestId("st-photo-run").click();
+  await expect(page.getByTestId("st-error")).toContainText("could not be read as an image");
+});

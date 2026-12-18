@@ -110,3 +110,5 @@ export interface Shore {
 export const structShore = (sid: string, p: { element_id: string; rescuer_kg: number; aftershock_pct: number; target_fos: number }) => post<Shore>(`/api/structure/${sid}/shore`, p);
 export const structWhatIf = (sid: string, p: { element_id: string; mu: number }) => post<WhatIf>(`/api/structure/${sid}/whatif`, p);
 export const structLimitations = () => fetch("/api/structure/limitations").then((r) => parse<{ decision_support: string; limitations: { id: string; title: string; text: string }[] }>(r));
+export const structPerceive = (sid: string, p: { n_patches: number; patches_b64: string; threshold: number }) =>
+  post<import("./photo").Perceived>(`/api/structure/${sid}/perceive`, { ...p, size: 32 });

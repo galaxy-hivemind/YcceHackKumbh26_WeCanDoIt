@@ -4,6 +4,7 @@ import type { Analysis, FieldDef, Routes, Shore, SheetView, StructPayload } from
 import { fitBounds, makeProjector, niceStep } from "./layout";
 import { MATERIAL_FILL, ROUTE_COLOURS, hull2d, routeSummary, shoreSummary, STATUS_COLOUR, confidenceBand, fieldEditPayload, pct, rankingRow, sideOutlines, sourceLabel, whatIfSummary } from "./structure";
 import { esc } from "./text";
+import { MAX_PHOTO_BYTES, scaledSize, suggestionText, tilePatches, toBase64, type Perceived } from "./photo";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const MAX_SCENE_FILE = 2 * 1024 * 1024;
@@ -150,9 +151,19 @@ function renderScene(p: StructPayload) {
   for (const id of ["st-rank", "st-sens", "st-damage", "st-whatif-out", "st-status"]) $(id).innerHTML = "";
   ($("st-sh-el") as HTMLSelectElement).innerHTML = p.scene.elements.filter((e) => e.kind !== "block" || e.id.includes("slab") || e.id.includes("lintel")).concat(p.scene.elements.filter((e) => e.kind === "block" && !(e.id.includes("slab") || e.id.includes("lintel")))).map((e) => `<option value="${esc(e.id)}">${esc(e.id)}</option>`).join("");
   ($("st-wi-el") as HTMLSelectElement).innerHTML = p.scene.elements.map((e) => `<option value="${esc(e.id)}">${esc(e.id)}</option>`).join("");
-  for (const id of ["st-analyze", "st-routes", "st-shore", "st-sh-el", "st-wi", "st-wi-el"]) ($(id) as HTMLButtonElement).disabled = false;
+  for (const id of ["st-analyze", "st-routes", "st-shore", "st-sh-el", "st-wi", "st-wi-el", "st-photo-run"]) ($(id) as HTMLButtonElement).disabled = false;
+  $("st-photo-msg").textContent = ""; $("st-photo-list").innerHTML = ""; $("st-photo-note").textContent = "";
   redrawStructure();
   renderSheet(p.sheet);
+}
+
+function renderPerceived(sid: string, r: Perceived) {
+  $("st-photo-msg").textContent = r.message + (r.quality.usable ? "" : ` (brightness ${r.quality.metrics.mean_luma}, contrast ${r.quality.metrics.contrast_std}, sharpness ${r.quality.metrics.sharpness})`);
+  $("st-photo-list").innerHTML = r.suggestions.map((s) => `<li data-testid="photo-suggestion" data-status="${esc(s.status)}" data-field="${esc(s.field)}">${esc(suggestionText(s))} `
+    + (s.status === "suggested" ? `<button class="secondary" style="width:auto;padding:2px 8px;margin:0" data-testid="photo-accept" data-accept="${esc(s.field)}" data-value="${esc(JSON.stringify(s.value))}" data-conf="${esc(String(s.confidence))}">accept as AI value</button>` : "") + "</li>").join("")
+    + r.observations.map((o) => `<li data-testid="photo-observation">${esc(o.text)}</li>`).join("");
+  $("st-photo-note").textContent = r.notice;
+  void sid;
 }
 
 function renderAnalysis(a: Analysis) {
@@ -238,6 +249,38 @@ export async function initStructure() {
     const sid = current.structure_id, view = await api.structImport(sid, sheet);
     if (current?.structure_id === sid) renderSheet(view);
   }));
+  $("st-photo-run").addEventListener("click", () => guard(async () => {
+    if (!current) return;
+    const f = ($("st-photo-file") as HTMLInputElement).files?.[0];
+    if (!f) throw new api.ApiError("NO_FILE", "choose a photo first");
+    if (f.size > MAX_PHOTO_BYTES) throw new api.ApiError("FILE_TOO_LARGE", "photo is larger than 15 MB");
+    if (!["image/png", "image/jpeg", "image/webp"].includes(f.type)) throw new api.ApiError("BAD_IMAGE", "use a PNG, JPEG or WebP photo");
+    const thr = Number(($("st-photo-thr") as HTMLInputElement).value);
+    if (!Number.isFinite(thr) || thr < 0.55 || thr > 0.99) throw new api.ApiError("BAD_PARAMETER", "minimum measured precision must be between 0.55 and 0.99");
+    let bmp: ImageBitmap;
+    try { bmp = await createImageBitmap(f); } catch { throw new api.ApiError("BAD_IMAGE", "that file could not be read as an image"); }
+    if (bmp.width * bmp.height > 100e6) { bmp.close(); throw new api.ApiError("BAD_IMAGE", "that image is too large (over 100 megapixels)"); }
+    const { w, h } = scaledSize(bmp.width, bmp.height);
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const g = cv.getContext("2d", { willReadFrequently: true })!; g.fillStyle = "#808080"; g.fillRect(0, 0, w, h); /* transparent areas become neutral grey, not black */ g.drawImage(bmp, 0, 0, w, h); bmp.close();
+    let tiles: { n: number; bytes: Uint8Array };
+    try { tiles = tilePatches(g.getImageData(0, 0, w, h).data, w, h); } catch (e) { throw new api.ApiError("BAD_IMAGE", (e as Error).message); }
+    const sid = current.structure_id, btn = $("st-photo-run") as HTMLButtonElement;
+    btn.disabled = true; $("st-photo-msg").textContent = "Reading the photo ...";
+    try {
+      const r = await api.structPerceive(sid, { n_patches: tiles.n, patches_b64: toBase64(tiles.bytes), threshold: thr });
+      if (current?.structure_id === sid) renderPerceived(sid, r);
+    } finally { btn.disabled = false; }
+  }));
+  $("st-photo-list").addEventListener("click", (ev) => {
+    const b = (ev.target as HTMLElement).closest("button[data-accept]") as HTMLButtonElement | null;
+    if (!b || !current) return;
+    void guard(async () => {
+      const sid = current!.structure_id;
+      const view = await api.structEdit(sid, { field: b.dataset.accept, value: JSON.parse(b.dataset.value ?? "null"), source: "ai", confidence: Number(b.dataset.conf), updated_by: "photo model" });
+      if (current?.structure_id === sid) { renderSheet(view); b.disabled = true; b.textContent = "accepted"; }
+    });
+  });
   $("st-analyze").addEventListener("click", () => guard(async () => {
     if (!current) return;
     const sid = current.structure_id, btn = $("st-analyze") as HTMLButtonElement;

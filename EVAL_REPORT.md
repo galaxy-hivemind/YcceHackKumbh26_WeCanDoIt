@@ -79,6 +79,59 @@ Generated reinforced-concrete elements are already far above 2.0 without props, 
 
 Keystone analysis: 0.59 s with 20 runs (Commander preliminary stage), 0.59 s with 200 runs (refined stage). The solver cost is dominated by the removal solves, not the number of runs, so the staging shows an earlier screen, not a cheaper answer.
 
+## 5b. Photo perception (ITERATION_010)
+
+Patch classifier (32 x 32 tiles of a photo scaled to 480 px) trained on 23186 patches: our own simulated patches and CODEBRIM concrete-bridge defect photos (non-commercial dataset, not in the repository). Splits are by source photo. Held-out CODEBRIM test: 3042 patches from 149 photos.
+
+| Defect | TP | FP | FN | TN | Accuracy | Precision | Recall |
+|---|---|---|---|---|---|---|---|
+| crack | 13 | 3 | 926 | 2100 | 0.69 | 0.81 | 0.01 |
+| spalling | 474 | 186 | 504 | 1878 | 0.77 | 0.72 | 0.48 |
+| exposed_rebar | 276 | 92 | 498 | 2176 | 0.81 | 0.75 | 0.36 |
+| corrosion_stain | 343 | 124 | 592 | 1983 | 0.76 | 0.73 | 0.37 |
+| efflorescence | 18 | 28 | 569 | 2427 | 0.80 | 0.39 | 0.03 |
+
+Defect tiles were over-sampled in this test set, so precision here is higher than it would be on whole photos. Accuracy should be read against the rate of always answering 'no defect'.
+
+Tile-level precision of 'defect present' when the calibrated tile confidence is at least 0.7:
+
+| Defect | Predicted present | Correct |
+|---|---|---|
+| spalling | 372 | 311 |
+| exposed_rebar | 234 | 202 |
+| corrosion_stain | 270 | 211 |
+
+Whole-photo rule (what the sheet uses): a defect counts as present when at least K tiles of the photo reach tile confidence 0.7. K was chosen on the tuning photos (smallest K with photo-level precision of at least 0.70); the held-out test photos were then scored once. The confidence shown to the user is this measured test precision.
+
+| Defect | K | Test photos | TP | FP | FN | TN | Precision (95% interval) | Recall |
+|---|---|---|---|---|---|---|---|---|
+| crack | none reached 0.70 precision | 149 | - | - | - | - | never suggested from a photo | - |
+| spalling | 5 | 149 | 56 | 18 | 22 | 53 | 0.76 (0.65 to 0.84) | 0.72 |
+| exposed_rebar | 5 | 149 | 37 | 9 | 21 | 82 | 0.80 (0.67 to 0.89) | 0.64 |
+| corrosion_stain | 1 | 149 | 74 | 21 | 14 | 40 | 0.78 (0.69 to 0.85) | 0.84 |
+| efflorescence | none reached 0.70 precision | 149 | - | - | - | - | never suggested from a photo | - |
+
+Photo truth = at least one annotated box of that class; annotation may be incomplete, so some false positives may be missed defects.
+
+Cracks: recall 0.01 on real photos, i.e. no useful crack detection (thin lines are lost in a 32-pixel tile). Crack pattern and width are never filled.
+
+Degraded copies of the same real test patches (blur, dust, low light), accuracy per defect:
+
+| Variant | crack | spalling | exposed_rebar | corrosion_stain | efflorescence | Calibration error |
+|---|---|---|---|---|---|---|
+| clean | 0.69 | 0.77 | 0.81 | 0.76 | 0.80 | 0.029 |
+| blur | 0.69 | 0.72 | 0.79 | 0.74 | 0.81 | 0.086 |
+| dust | 0.69 | 0.74 | 0.78 | 0.74 | 0.81 | 0.079 |
+| dark | 0.69 | 0.69 | 0.75 | 0.70 | 0.81 | 0.148 |
+
+Material head (trained on simulated patches only), applied to real concrete photos: it answered concrete for 67.5% and steel for 25.4% of patches, with mean confidence 1.00. It is therefore never used to fill the sheet.
+
+Calibration (temperature scaling, tuning split): defect expected calibration error 0.0066 before and 0.0067 after scaling (not lower: already close to calibrated); material head 0.0002 to 0.0000.
+
+Quality gate on the real test photos (share accepted): clean 94.6%, blurred 5.4%, low light 0.0%, dusty 89.3% (dust and haze are mostly not caught).
+
+Not validated: collapsed buildings, brick, steel or timber photos, whole-photo (rather than tile) accuracy. Simulated-patch accuracy is not shown here: it measures our own renderer.
+
 ## 6. Targets (not claims)
 
 - Target: Localize at 2-8 m depth, x and y within +/-8 m.
@@ -95,7 +148,7 @@ Keystone analysis: 0.59 s with 20 runs (Commander preliminary stage), 0.59 s wit
 - Wall stability, connections and ground under a shored beam.
 - Keystone removal displacement with a dynamic or non-rigid model (only a static rigid-block model was used).
 - Accuracy of the damage factors, material strengths and prop capacity (unreviewed assumptions).
-- Perception (CNN) accuracy: ITERATION_010 is not implemented; the feature sheet is filled by hand.
+- Photo model accuracy on collapsed buildings, on brick, steel or timber surfaces and on whole photos.
 - Pilot readability with first-time viewers: not run.
 
 ## 8. Limitations
@@ -107,6 +160,7 @@ Keystone analysis: 0.59 s with 20 runs (Commander preliminary stage), 0.59 s wit
 - **Beam only.** The Factor of Safety checks one beam or slab strip. Wall stability, connections, the ground, dynamics and load from further up are not checked.
 - **Rigid blocks, static analysis.** Keystones come from a static rigid-block model with dry friction, no cohesion or tension, no dynamics. Real rubble moves, settles and shifts after the first removal.
 - **Routes use assumed clearances.** Route width, height and the exposure margin are assumed, not taken from a rescue protocol. A route is 'lower risk' compared with the others, never 'safe'.
+- **The photo model is weak on real photos.** On held-out concrete-bridge photos it is right about 3 in 4 times when it reports spalling, rebar or corrosion, misses some, and detects no cracks. It is not validated on collapsed buildings. A missed defect is not evidence of none, and material is never filled from a photo.
 - **Generator and solver share simplifications.** The test scenes and the analysis use the same rigid-block ideas, so agreement with the designated truth is a best case, not field performance.
 
 ## 9. Source files
@@ -118,3 +172,5 @@ Keystone analysis: 0.59 s with 20 runs (Commander preliminary stage), 0.59 s wit
 | `docs/quality/eval_iter001_heldout.json` | `7e1a4b6386dd0745e56e94dbfd750f292ad991cd26cd0c02dd5124e3be6a7efe` |
 | `docs/quality/eval_iter002_test.json` | `7ac5e76175cd321e5db8543e337a803aaad9e0f8824dfa3a19baedad57cc3f3a` |
 | `docs/quality/eval_partb.json` | `7e6b9a30ab32608d9c5b4b67c8bf82b2f42ab38b33c8dfb458ef91c01be727e6` |
+| `docs/quality/eval_perception.json` | `54fd44212fe5528b906253892e54f654b1e85a6a62c66da5b0767196cdc329ed` |
+| `docs/quality/eval_perception_images.json` | `4159f83ddf6c1c1e45cc915950795c44f3bd4a968000d2fbc84078fbd884ffed` |

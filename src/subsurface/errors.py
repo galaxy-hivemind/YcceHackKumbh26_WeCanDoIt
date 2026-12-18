@@ -40,6 +40,8 @@ GRID_TOO_LARGE = "GRID_TOO_LARGE"
 NUMERIC_RANGE = "NUMERIC_RANGE"
 BUSY = "BUSY"
 BANK_MISSING = "BANK_MISSING"  # ESC-50 clip bank not built (QA-017)
+MODEL_MISSING = "MODEL_MISSING"  # perception model not trained (ITERATION_010)
+BAD_IMAGE = "BAD_IMAGE"
 
 # ITERATION_007 (Part B scene model and feature sheet)
 BAD_SCENE = "BAD_SCENE"

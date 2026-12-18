@@ -63,7 +63,7 @@ test("demo script runs end to end", async ({ page }) => {
   await page.getByTestId("cmd-run").click();
   await expect(page.getByTestId("cmd-stage")).toContainText("PRELIMINARY", { timeout: 60000 });
   await expect(page.getByTestId("cmd-stage")).toContainText("REFINED", { timeout: 120000 });
-  await expect(page.getByTestId("cmd-limit")).toHaveCount(8);
+  await expect(page.getByTestId("cmd-limit")).toHaveCount(9);
 
   // wording over every screen visited
   const all = (await page.locator("body").innerText()).toLowerCase();
