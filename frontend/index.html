@@ -48,6 +48,7 @@
   .warn { color:var(--warn); } .err { color:var(--bad); } .mut { color:var(--mut); } code { font-size:12px; }
   #structure { flex:1; min-height:0; overflow:auto; padding:8px 12px; }
   #st-top { display:grid; grid-template-columns:230px 1fr; gap:10px; }
+  #st-plan { width:100%; height:260px; border:1px solid var(--line); border-radius:4px; background:#0e141b; margin-top:8px; }
   #st-canvas { width:100%; height:230px; border:1px solid var(--line); border-radius:4px; background:#0e141b; }
   #st-summary { font-size:12px; color:var(--mut); margin-bottom:4px; }
   #st-warnings { margin:4px 0; padding-left:18px; font-size:12px; color:var(--warn); }
@@ -143,6 +144,7 @@
       <div class="row">
         <label style="margin:0">runs <input id="st-runs" type="number" min="10" max="1000" value="100" data-testid="st-runs" /></label>
         <button id="st-analyze" data-testid="st-analyze" disabled>Analyse (can take up to a minute)</button>
+        <button id="st-routes" class="secondary" data-testid="st-routes" disabled>Find routes to the victim</button>
         <label style="margin:0">what if we remove <select id="st-wi-el" data-testid="st-wi-el" disabled></select></label>
         <button id="st-wi" class="secondary" data-testid="st-wi" disabled>Show what happens</button>
       </div>
@@ -152,6 +154,9 @@
       <div id="st-whatif-out" data-testid="st-whatif-out"></div>
       <div id="st-rank" data-testid="st-rank"></div>
       <div id="st-sens" data-testid="st-sens"></div>
+      <canvas id="st-plan" data-testid="st-plan" class="hidden" aria-label="Plan view of routes to the victim"></canvas>
+      <div id="st-routes-out" class="mut" data-testid="st-routes-out" role="status"></div>
+      <div id="st-routes-list" data-testid="st-routes-list"></div>
       <div id="st-damage" data-testid="st-damage"></div>
     </div>
     <h3>Feature sheet: what is in front of you</h3>

@@ -18,6 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, Stri
 from .. import errors as E
 from ..structure import features as F
 from ..structure import removal as R
+from ..structure import routes as RT
 from ..structure.generator import CASES, generate
 from ..structure.scene import Scene
 
@@ -62,6 +63,20 @@ class WhatIfRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     element_id: str = Field(max_length=64, pattern=r"^[A-Za-z0-9_.\-]{1,64}$")
     mu: StrictFloat | StrictInt = Field(0.6, ge=0.05, le=R.WHATIF_MU_MAX)
+
+
+class RoutesRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    runs: StrictInt = Field(100, ge=10, le=R.MAX_RUNS)
+    seed: StrictInt = Field(0, ge=0, le=2**31 - 1)
+    k: StrictInt = Field(5, ge=1, le=RT.MAX_ROUTES)
+    voxel_m: StrictFloat | StrictInt = Field(RT.DEFAULT_VOXEL_M, ge=RT.MIN_VOXEL_M, le=RT.MAX_VOXEL_M)
+    width_m: StrictFloat | StrictInt = Field(RT.DEFAULT_WIDTH_M, ge=0.2, le=2.0)
+    height_m: StrictFloat | StrictInt = Field(RT.DEFAULT_HEIGHT_M, ge=0.2, le=2.0)
+    retreat_width_m: StrictFloat | StrictInt = Field(RT.DEFAULT_RETREAT_WIDTH_M, ge=0.2, le=3.0)
+    zone_radius_m: StrictFloat | StrictInt = Field(0.5, ge=0.1, le=5.0)
+    victim_m: list[StrictFloat | StrictInt] | None = Field(None, min_length=3, max_length=3)
+    weights: dict[str, StrictFloat | StrictInt] | None = None
 
 
 class SheetImport(BaseModel):
@@ -210,3 +225,44 @@ def whatif_structure(sid: str, req: WhatIfRequest):
     finally:
         _analysis_slot.release()
     return {"structure_id": sid, **result}
+
+
+@router.post("/{sid}/routes")
+def route_structure(sid: str, req: RoutesRequest | None = None):
+    """Ranked routes from an open entry of the cavity to the victim zone (screening estimate, decision support only)."""
+    req = req or RoutesRequest()
+    item = _get(sid)
+    if not _analysis_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "an analysis is already running"})
+    try:
+        with _lock:
+            fields = {k: dict(v) for k, v in item["sheet"].fields.items()}
+        key = (json.dumps(fields, sort_keys=True), req.runs, req.seed)
+        cached = item.get("analysis_cache")
+        if cached and cached[0] == key:
+            an = cached[1]
+        else:
+            an = R.analyze(item["scene"], fields, runs=req.runs, seed=req.seed)
+            item["analysis_cache"] = (key, an)
+        risk = {e["id"]: float(e["p_keystone"]) for e in an["elements"]}
+        result = RT.find_routes(
+            item["scene"],
+            risk,
+            low_confidence=bool(an["low_confidence_inputs"]),
+            victim=tuple(float(c) for c in req.victim_m) if req.victim_m else None,
+            zone_radius_m=float(req.zone_radius_m),
+            k=req.k,
+            vox=float(req.voxel_m),
+            width=float(req.width_m),
+            height=float(req.height_m),
+            retreat_width=float(req.retreat_width_m),
+            weights={a: float(b) for a, b in req.weights.items()} if req.weights else None,
+        )
+    finally:
+        _analysis_slot.release()
+    return {
+        "structure_id": sid,
+        **result,
+        "keystone_notice": an["notice"],
+        "damage_table_status": an["damage_table_status"],
+    }

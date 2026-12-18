@@ -1,8 +1,8 @@
 // ITERATION_007: the "Structure (Part B)" tab: create or load a scene, preview it, edit the feature sheet.
 import * as api from "./api";
-import type { Analysis, FieldDef, SheetView, StructPayload } from "./api";
+import type { Analysis, FieldDef, Routes, SheetView, StructPayload } from "./api";
 import { fitBounds, makeProjector, niceStep } from "./layout";
-import { MATERIAL_FILL, STATUS_COLOUR, confidenceBand, fieldEditPayload, pct, rankingRow, sideOutlines, sourceLabel, whatIfSummary } from "./structure";
+import { MATERIAL_FILL, ROUTE_COLOURS, hull2d, routeSummary, STATUS_COLOUR, confidenceBand, fieldEditPayload, pct, rankingRow, sideOutlines, sourceLabel, whatIfSummary } from "./structure";
 import { esc } from "./text";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -11,6 +11,34 @@ let current: StructPayload | null = null;
 let defs: FieldDef[] = [];
 let analysis: Analysis | null = null;
 let highlight: Set<string> = new Set();
+let routes: Routes | null = null;
+
+export function drawPlan(cv: HTMLCanvasElement, p: StructPayload, rt: Routes | null): void {
+  const dpr = window.devicePixelRatio || 1, w = Math.max(cv.clientWidth, 60), h = Math.max(cv.clientHeight, 60);
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const g = cv.getContext("2d")!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const feet = p.scene.elements.map((e) => ({ id: e.id, hull: hull2d(e.vertices.map((v) => [v[0], v[1]] as [number, number])), material: e.material }));
+  const pts: [number, number][] = feet.flatMap((f) => f.hull);
+  if (p.scene.cavity) pts.push([p.scene.cavity.min[0], p.scene.cavity.min[1]], [p.scene.cavity.max[0], p.scene.cavity.max[1]]);
+  const b = fitBounds(pts, 0.1, 4), pr = makeProjector(b, w, h, { l: 14, r: 14, t: 26, b: 26 });
+  g.font = "12px system-ui, sans-serif"; g.textBaseline = "middle"; g.fillStyle = "#e6edf3";
+  g.fillText("PLAN VIEW: north ↑, east → (simulated scene). Lines = candidate routes, entry to victim", 8, 11);
+  for (const f of feet) {
+    g.beginPath(); f.hull.forEach(([x, y], i) => { const [px, py] = pr.toPx(x, y); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.closePath();
+    g.fillStyle = MATERIAL_FILL[f.material] ?? "#8a94a0"; g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; g.strokeStyle = "#0b0e12"; g.lineWidth = 1; g.stroke();
+  }
+  if (p.scene.cavity) { const [x0, y0] = pr.toPx(p.scene.cavity.min[0], p.scene.cavity.max[1]), [x1, y1] = pr.toPx(p.scene.cavity.max[0], p.scene.cavity.min[1]); g.setLineDash([6, 4]); g.strokeStyle = "#f4a261"; g.lineWidth = 2; g.strokeRect(x0, y0, x1 - x0, y1 - y0); g.setLineDash([]); }
+  if (rt) {
+    [...rt.routes].reverse().forEach((r) => {
+      g.strokeStyle = ROUTE_COLOURS[(r.rank - 1) % ROUTE_COLOURS.length]; g.lineWidth = r.rank === 1 ? 4 : 2; g.globalAlpha = r.rank === 1 ? 1 : 0.8;
+      g.beginPath(); r.points.forEach((q, i) => { const [px, py] = pr.toPx(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.globalAlpha = 1;
+      const e = r.points[0]; const [ex, ey] = pr.toPx(e[0], e[1]); g.fillStyle = g.strokeStyle; g.fillText(`${r.rank}`, ex + 4, ey);
+    });
+    const v = rt.victim_m; const [vx, vy] = pr.toPx(v[0], v[1]);
+    g.strokeStyle = "#ff4d6d"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(vx - 7, vy - 7); g.lineTo(vx + 7, vy + 7); g.moveTo(vx + 7, vy - 7); g.lineTo(vx - 7, vy + 7); g.stroke();
+  }
+  cv.dataset.routes = String(rt?.routes.length ?? 0);
+}
 
 export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTruth: boolean, an: Analysis | null = null, hl: Set<string> = new Set()): void {
   const dpr = window.devicePixelRatio || 1, w = Math.max(cv.clientWidth, 60), h = Math.max(cv.clientHeight, 60);
@@ -108,10 +136,11 @@ function renderScene(p: StructPayload) {
   $("st-summary").textContent = `${s.name}${s.case ? ` (case ${s.case}, seed ${String(s.seed)})` : ""}: ${s.n_elements} elements, ${Math.round(s.total_mass_kg)} kg, ${s.n_contacts} contacts, hash ${s.hash.slice(0, 10)}`;
   $("st-warnings").innerHTML = p.warnings.map((w) => `<li>${esc(w)}</li>`).join("");
   showError("");
-  analysis = null; highlight = new Set();
+  analysis = null; highlight = new Set(); routes = null;
+  $("st-plan").classList.add("hidden"); $("st-routes-out").textContent = ""; $("st-routes-list").innerHTML = "";
   for (const id of ["st-rank", "st-sens", "st-damage", "st-whatif-out", "st-status"]) $(id).innerHTML = "";
   ($("st-wi-el") as HTMLSelectElement).innerHTML = p.scene.elements.map((e) => `<option value="${esc(e.id)}">${esc(e.id)}</option>`).join("");
-  for (const id of ["st-analyze", "st-wi", "st-wi-el"]) ($(id) as HTMLButtonElement).disabled = false;
+  for (const id of ["st-analyze", "st-routes", "st-wi", "st-wi-el"]) ($(id) as HTMLButtonElement).disabled = false;
   redrawStructure();
   renderSheet(p.sheet);
 }
@@ -210,6 +239,24 @@ export async function initStructure() {
       if (current?.structure_id === sid) renderAnalysis(a);
     } finally { btn.disabled = false; }
   }));
+  $("st-routes").addEventListener("click", () => guard(async () => {
+    if (!current) return;
+    const sid = current.structure_id, btn = $("st-routes") as HTMLButtonElement;
+    const runs = Math.round(Number(($("st-runs") as HTMLInputElement).value));
+    if (!Number.isFinite(runs) || runs < 10 || runs > 1000) throw new api.ApiError("BAD_PARAMETER", "runs must be a whole number from 10 to 1000");
+    btn.disabled = true; $("st-routes-out").textContent = "Finding routes ... (the keystone analysis runs first)";
+    try {
+      const r = await api.structRoutes(sid, { runs, seed: 0, k: 5 });
+      if (current?.structure_id !== sid) return;
+      routes = r;
+      $("st-plan").classList.remove("hidden");
+      $("st-routes-out").textContent = `${r.message} ${r.notice} Clearance ${r.settings.width_m} m wide x ${r.settings.height_m} m high (assumption, adjustable in the API).`;
+      $("st-routes-list").innerHTML = r.routes.length
+        ? "<ol>" + r.routes.map((x) => `<li data-testid="route-row" data-rank="${esc(String(x.rank))}" style="color:${ROUTE_COLOURS[(x.rank - 1) % ROUTE_COLOURS.length]}"><span style="color:var(--fg)">${esc(routeSummary(x))} score ${esc(x.score.toFixed(3))} (lower is better)</span></li>`).join("") + "</ol>"
+        : "<div data-testid=\"no-route\">No route found.</div>";
+      redrawStructure();
+    } finally { btn.disabled = false; }
+  }));
   $("st-wi").addEventListener("click", () => guard(async () => {
     if (!current) return;
     const sid = current.structure_id, id = ($("st-wi-el") as HTMLSelectElement).value;
@@ -224,4 +271,5 @@ export async function initStructure() {
 
 export function redrawStructure() {
   if (current) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked, analysis, highlight);
+  if (current && routes) drawPlan($("st-plan") as HTMLCanvasElement, current, routes);
 }

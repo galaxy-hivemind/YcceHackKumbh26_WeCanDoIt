@@ -71,6 +71,12 @@ export function rankingRow(e: RankedElement) {
   };
 }
 
+export const ROUTE_COLOURS = ["#2dd4bf", "#60a5fa", "#c084fc", "#f472b6", "#fbbf24"];
+
+export function routeSummary(r: { rank: number; length_m: number; max_exposure: number; min_width_m: number; retreat_ok: boolean; reason: string }): string {
+  return `#${r.rank}: ${r.length_m.toFixed(1)} m, narrowest ${r.min_width_m.toFixed(2)} m, ${r.retreat_ok ? "can back out" : "cannot back out with a casualty"}. ${r.reason}`;
+}
+
 export function whatIfSummary(w: WhatIf): string {
   const head = `Removing ${w.removed} at friction ${w.mu.toFixed(2)}:`;
   if (w.already_fallen_at_this_friction.length) return `${head} the intact scene already loses ${w.already_fallen_at_this_friction.join(", ")} at this friction, so this result is not reliable.`;
