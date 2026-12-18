@@ -67,7 +67,7 @@ function renderVerdict(a: api.AnalyzeResult) {
   const cls = esc(a.verdict);
   const parts = [`<div class="badge ${cls}" data-testid="verdict-badge">${a.verdict === "CANDIDATE" ? "● " : "▲ "}${cls}</div>`,
     `<p data-testid="verdict-headline">${esc(a.headline)}</p>`];
-  if (a.detector) parts.push(`<div class="mut" data-testid="detector-score">knock score ${a.detector.score.toFixed(2)} vs ${esc(a.detector.mode)} threshold ${a.detector.threshold.toFixed(2)} <i>(model output on synthetic + ESC-50 data, not a probability)</i></div>`);
+  if (a.detector) parts.push(`<div class="mut" data-testid="detector-score">knock score ${fmt(a.detector.score, 2)} vs ${esc(a.detector.mode)} threshold ${a.detector.threshold.toFixed(2)} <i>(model output on synthetic + ESC-50 data, not a probability)</i></div>`);
   parts.push(`<h3>Decoy / clutter tests</h3><ul data-testid="tests" class="nolist">${a.tests.map((t) =>
     `<li><span class="${t.passed ? "pass" : "fail"}">${t.passed ? "✔" : "✖"}</span> <b>${esc(t.name)}</b>${t.decisive ? "" : " <span class=mut>(info)</span>"}<div class="mut">${esc(t.detail)}</div></li>`).join("")}</ul>`);
   if (a.events.length) parts.push(`<div class="mut" data-testid="events">knock times (s): ${a.events.map((e) => e.t_s.toFixed(2)).join(", ")}</div>`);

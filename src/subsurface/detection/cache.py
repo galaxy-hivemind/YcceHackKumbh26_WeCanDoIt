@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 
 PKG = Path(__file__).resolve().parents[1]
+BANK_FILE = PKG.parents[1] / "data" / "cache" / "esc50_4k.npz"
 FIELDS = ("label", "kind", "status", "snr", "cls", "coh")
 
 
@@ -18,6 +19,11 @@ def code_fingerprint() -> str:
         for f in sorted((PKG / sub).glob("*.py")):
             h.update(f.name.encode())
             h.update(f.read_bytes())
+    if BANK_FILE.is_file():  # a rebuilt bank must invalidate old beams
+        with BANK_FILE.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+    h.update(f"numpy={np.__version__}".encode())
     return h.hexdigest()
 
 

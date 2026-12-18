@@ -95,3 +95,19 @@ No Critical or High. No regression of SEC-001..017 reported. Statuses below are 
 | SEC-025 | Info | New inline `style=` relied on `'unsafe-inline'`; missing model/bank needs ESC-50 on a fresh clone | Partly fixed | Inline style in `renderVerdict` moved to a CSS class. SEC-009 (inline styles in `index.html`) stays open. The ESC-50 dependency is documented (D-013, README). |
 
 Not verified by the reviewer or by us: runtime/peak memory of `/api/analyze`, dependency advisories, behaviour with the network physically off.
+
+### Re-test of SEC-018..025 (independent `security-auditor`, static, read-only; 2026-12-18; HEAD 3f4490a)
+
+No Critical, High or Medium. SEC-018, 019, 021, 022, 023, 024: **Verified** (code and test). SEC-020: verified in code; the missing decoy-marker assertion was added (e2e now checks `data-truth` is empty on a decoy). SEC-025: still partly fixed, SEC-009 (inline styles, CSP `'unsafe-inline'`) remains open. The auditor could not run git: we checked ourselves that no data, model or audio file is tracked (`git ls-files data models '*.wav' '*.npz' '*.pkl'` is empty) and that `src/subsurface/localization` and `signal` have no diff against the ITERATION_001 base.
+
+| ID | Sev. | Title | Status | Change / note |
+|---|---|---|---|---|
+| SEC-026 | Low | Missing ESC-50 bank gave `BAD_FILE_FORMAT` for some `knock_synth` seeds | Fixed (retest pending) | `load_bank` raises `BANK_MISSING` with the build instruction for any scenario; `test_sec026_*` |
+| SEC-027 | Low | Verdict still given for unusual wave speed, layout or length with only a note | Fixed (retest pending) | Wave speed outside 2500-3500 m/s is now a domain note; any note is appended to the headline as "Caution: outside the evaluated conditions". Still not decisive by design |
+| SEC-028 | Info | Resampling: 1% rate tolerance silently accepted; very long inputs could exceed the sample cap after upsampling | Accepted | Resource use bounded (no DoS found). Realistic 44.1/48 kHz now tested. Tolerance is stated in the note; not changed |
+| SEC-029 | Info | Cache unauthenticated; fingerprint did not cover the clip bank | Partly fixed | Fingerprint now includes the bank file hash and numpy version. Still a trusted-local file with no size caps (documented) |
+| SEC-030 | Info | Bank size cap is on file size, not decompressed size | Accepted | Local, git-ignored, built by our own script (uncompressed) |
+| SEC-031 | Info | `_json_safe` ignored numpy float32/arrays; UI `toFixed` on null score | Fixed | numpy branches added and tested; UI uses `fmt()` |
+| SEC-032 | Low | Test gaps (decoy marker, 44.1/48 kHz, model-skipped test) and UI hides the ~33% clutter cost of `recall` | Partly fixed | Tests added (marker, 44.1/48 kHz). **Open:** the UI option text still does not state the clutter false-alarm cost (a wording decision, D-015) and no UI test covers the upload switch |
+
+Not verified by the auditor or by us: runtime memory/time of the resample path, a network-physically-off run, dependency advisories.

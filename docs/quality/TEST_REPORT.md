@@ -47,3 +47,6 @@ Not done: independent security review of the new code, independent QA pass, thir
 
 ### ITERATION_002 QA pass (2026-12-18)
 Independent qa-engineer run: 139 passed, 0 skipped at HEAD 9f0e5b5; training re-run in a scratch copy reproduced the committed model to 1.5e-15 (deterministic to floating-point rounding, not bit-identical). Mutation testing: 6 of 11 breakages survived. After the fixes: 167 passed, ruff clean; our own mutation run (scratch copy) catches threshold-bin, table swap, line suppression, `_json_safe`, degenerate guard, fold separation, L2 and short-recording breakages. Playwright (6) and Vitest (4) were last run after the verdict rename, before these Python-only changes.
+
+### After the security re-test (2026-12-18)
+174 pytest passed, ruff clean, typecheck/build ok, 4 Vitest, 6 Playwright passed (network blocked in the e2e run).

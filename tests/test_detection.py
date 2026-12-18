@@ -479,3 +479,68 @@ def test_qa013_knock_real_scenario_over_the_api():
     assert r.status_code == 200 and r.json()["ground_truth"]["source_m"] is not None
     body = client.post("/api/analyze", json={"recording_id": r.json()["recording_id"], "mode": "recall"}).json()
     assert body["verdict"] in ("CANDIDATE", "NO_CANDIDATE") and body["detector"]["mode"] == "recall"
+
+
+# ---- regression tests for the ITERATION_002 security re-test (SEC-026..031) ----
+@pytest.mark.parametrize("fs", [44100.0, 48000.0])
+def test_sec028_realistic_sample_rates_are_resampled_to_4khz(fs):
+    rec, _ = generate(SynthConfig(snr_db=15.0, seed=4))
+    n = int(round(rec.data.shape[1] * fs / rec.fs_hz))
+    t_old = np.arange(rec.data.shape[1]) / rec.fs_hz
+    t_new = np.arange(n) / fs
+    data = np.array([np.interp(t_new, t_old, ch) for ch in rec.data])
+    rec2 = type(rec)(fs, rec.sensors, data, rec.units, rec.meta)
+    out = analyze(rec2, None, mode="recall")
+    t = next(t for t in out["tests"] if t["name"] == "inside_training_domain")
+    assert f"resampled from {fs:g} Hz" in t["detail"] and not t["decisive"]
+    assert out["localization"]["status"] == "DETECTED"
+
+
+def test_sec026_missing_bank_gives_bank_missing_for_every_scenario(monkeypatch, tmp_path):
+    monkeypatch.setattr(ds, "_bank", None)
+    monkeypatch.setattr(ds, "BANK_PATH", tmp_path / "absent.npz")
+    for seed in range(8):  # knock_synth only needs the bank for some seeds: all must be typed, never a bare crash
+        r = client.post("/api/synth", json={"scenario": "knock_synth", "seed": seed})
+        assert r.status_code == 200 or r.json()["code"] == E.BANK_MISSING, (seed, r.text[:120])
+
+
+def test_sec027_unusual_wave_speed_is_named_in_the_headline():
+    from subsurface.localization.tdoa import TdoaConfig
+
+    rec, _ = generate(SynthConfig(snr_db=15.0, seed=3))
+    out = analyze(rec, None, LocalizeConfig(tdoa=TdoaConfig(v_prior=(7000.0, 300.0))), mode="recall")
+    row = next(t for t in out["tests"] if t["name"] == "inside_training_domain")
+    assert "wave speed 7000 m/s" in row["detail"] and not row["passed"] and not row["decisive"]
+
+
+@needs_model
+def test_sec027_headline_carries_the_caution_when_a_verdict_is_given_outside_the_evaluated_conditions():
+    from subsurface.localization.tdoa import TdoaConfig
+
+    c = ds.make_case("knock_synth", 3, "test", snr_db=0.0, background=False)
+    cfg = LocalizeConfig(tdoa=TdoaConfig(v_prior=(3400.0, 300.0)))  # inside the range: no caution
+    assert "Caution" not in analyze(c.rec, Detector.load(), cfg, mode="recall")["headline"]
+    cfg = LocalizeConfig(tdoa=TdoaConfig(v_prior=(2800.0, 300.0)))
+    rec = c.rec
+    rec.sensors = rec.sensors[:]  # unchanged layout; force a note via a short record instead
+    rec.data = rec.data[:, : int(1.5 * rec.fs_hz)]  # 1.5 s: allowed but outside the 2-10 s range
+    out = analyze(rec, Detector.load(), cfg, mode="recall")
+    if out["verdict"] in ("CANDIDATE", "NO_CANDIDATE"):
+        assert "Caution: outside the evaluated conditions" in out["headline"]
+
+
+def test_sec031_json_safe_handles_numpy_values():
+    out = _json_safe({"a": np.float32(1.5), "b": np.array([1.0, np.nan]), "c": np.float64("inf"), "d": np.int64(3)})
+    assert out == {"a": 1.5, "b": [1.0, None], "c": None, "d": 3}
+    json.dumps(out, allow_nan=False)
+
+
+def test_sec029_cache_fingerprint_changes_when_the_clip_bank_changes(monkeypatch, tmp_path):
+    bank = tmp_path / "bank.npz"
+    monkeypatch.setattr(dcache, "BANK_FILE", bank)
+    absent = dcache.code_fingerprint()
+    bank.write_bytes(b"clips v1")
+    v1 = dcache.code_fingerprint()
+    assert v1 == dcache.code_fingerprint() and v1 != absent  # stable, and sensitive to the bank
+    bank.write_bytes(b"clips v2")
+    assert dcache.code_fingerprint() != v1

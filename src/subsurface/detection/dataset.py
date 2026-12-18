@@ -43,6 +43,10 @@ def load_bank() -> dict:
     """Load and validate the clip bank (SEC-023): size cap, shapes, and every (role, fold) must be non-empty."""
     global _bank
     if _bank is None:
+        if not BANK_PATH.is_file():
+            raise E.InputValidationError(
+                "ESC-50 clip bank missing: run scripts/build_clip_bank.py", code=E.BANK_MISSING
+            )
         try:
             if BANK_PATH.stat().st_size > MAX_BANK_BYTES:
                 raise E.InputValidationError("clip bank too large", code=E.FILE_TOO_LARGE)

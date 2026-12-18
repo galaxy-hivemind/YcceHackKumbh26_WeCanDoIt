@@ -122,6 +122,9 @@ def extract(rec: Recording, cfg: LocalizeConfig | None = None, ground_truth: lis
         issue = issue or f"recording is only {dur:.2f} s long; at least {MIN_DURATION_S:g} s is needed"
     if not TRAIN_DURATION_S[0] <= dur <= TRAIN_DURATION_S[1]:
         notes.append(f"recording length {dur:.1f} s is outside the 2-10 s range the detector was evaluated on")
+    v0 = float(cfg.tdoa.v_prior[0])
+    if not 2500.0 <= v0 <= 3500.0:
+        notes.append(f"assumed wave speed {v0:g} m/s is outside the 2500-3500 m/s the detector was evaluated with")
     default_pos = np.array([sn.position_m for sn in default_sensors()])
     pos_now = rec.positions()
     if pos_now.shape != default_pos.shape or not np.allclose(pos_now, default_pos):
@@ -163,7 +166,11 @@ def extract(rec: Recording, cfg: LocalizeConfig | None = None, ground_truth: lis
 
 
 def _json_safe(o):
-    """Replace NaN/inf (not valid JSON) by None, recursively (SEC-022)."""
+    """Replace NaN/inf (not valid JSON) by None, recursively; convert numpy scalars/arrays (SEC-022, SEC-031)."""
+    if isinstance(o, np.ndarray):
+        return _json_safe(o.tolist())
+    if isinstance(o, np.generic):
+        return _json_safe(o.item())
     if isinstance(o, float):
         return o if math.isfinite(o) else None
     if isinstance(o, dict):
@@ -292,6 +299,7 @@ def _decide(ex: Extraction, det: Detector | None, mode: str) -> dict:
             "detail": f"estimated depth {-res.estimate_m[2]:.1f} m (validated 2-8 m)" if res.estimate_m else "",
         }
     )
+    out["domain_notes"] = list(ex.domain_notes)
     if knocklike:
         out.update(
             verdict="CANDIDATE", headline="Knock-like coherent source found: candidate for rescuer verification."
@@ -302,6 +310,8 @@ def _decide(ex: Extraction, det: Detector | None, mode: str) -> dict:
             headline="A coherent source exists but it is not knock-like (stationary/periodic clutter or generator)."
             + CAVEAT,
         )
+    if ex.domain_notes:  # SEC-027: a verdict outside the evaluated conditions says so in the headline itself
+        out["headline"] += " Caution: outside the evaluated conditions (" + "; ".join(ex.domain_notes) + ")."
     return out
 
 

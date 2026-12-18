@@ -151,6 +151,7 @@ test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> N
   await expect(page.getByTestId("verdict-badge")).toHaveText(/NO_CANDIDATE/);
   await expect(page.getByTestId("verdict-headline")).toContainText("not evidence that nobody is there");
   expect(await page.getByTestId("view").getAttribute("data-estimate")).toMatch(/^(null)?$/);
+  expect(await page.getByTestId("view").getAttribute("data-truth")).toBe(""); // decoys have no "true source" marker (SEC-020)
 
   api = await runScenario(page, "decoy_clutter", 0, 5, "recall");
   expect(api.verdict).toBe("NO_CANDIDATE");
