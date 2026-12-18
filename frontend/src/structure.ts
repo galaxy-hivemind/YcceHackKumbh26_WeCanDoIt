@@ -1,5 +1,5 @@
 // ITERATION_007: pure helpers for the Part B screen (unit-tested; no DOM here).
-import type { FieldDef, RankedElement, Source, Status, StructElement, WhatIf } from "./api";
+import type { Analysis, FieldDef, RankedElement, Routes, Shore, Source, Status, StructElement, WhatIf } from "./api";
 
 type P2 = [number, number];
 
@@ -89,4 +89,48 @@ export function whatIfSummary(w: WhatIf): string {
   if (!w.fallen.length) return `${head} nothing loses support; load reserve stays at ${pct(w.margin_ratio)} of before.`;
   const mv = w.movement_potential_m === null ? "movement not bounded (treated as 5 cm or more)" : `free drop up to ${w.movement_potential_m.toFixed(2)} m`;
   return `${head} ${w.fallen.length} element(s) lose support (${w.fallen.join(", ")}; ${Math.round(w.fallen_mass_kg)} kg); ${mv}.${w.keystone ? " Screening result: keystone." : ""}`;
+}
+
+// ---- ITERATION_013: Commander screen text. Every result carries its own evidence (confidence) beside it. -----------
+export interface CmdRemovalRow { rank: number; id: string; status: Status; label: string; evidence: string }
+/** Removal ranking for the commander: best (lowest-risk) first. Colour is always paired with a text label. */
+export function removalRows(a: Analysis, n = 5): CmdRemovalRow[] {
+  const stable = new Map<string, number>();
+  for (const [i, v] of Object.entries(a.sensitivity.top3_share)) { const e = a.elements[Number(i)]; if (e) stable.set(e.id, v); }
+  return a.ranking.slice(0, n).map((e) => ({
+    rank: e.rank, id: e.id, status: e.status, label: statusLabel(e.status),
+    evidence: `keystone in ${pct(e.p_keystone)} of ${a.settings.runs} runs`
+      + (stable.has(e.id) ? `; stays in the top three in ${pct(stable.get(e.id) as number)} of other assumptions` : "")
+      + (e.low_confidence_inputs.length ? "; uses low-confidence AI inputs" : ""),
+  }));
+}
+
+export interface CmdRouteRow { rank: number; text: string; evidence: string; colour: string }
+export function routeRows(r: Routes, n = 3): CmdRouteRow[] {
+  return r.routes.slice(0, n).map((x) => ({
+    rank: x.rank, colour: ROUTE_COLOURS[(x.rank - 1) % ROUTE_COLOURS.length],
+    text: `Route ${x.rank}: ${x.length_m.toFixed(1)} m, narrowest ${x.min_width_m.toFixed(2)} m, ${x.retreat_ok ? "can back out" : "cannot back out with a casualty"}`,
+    evidence: `worst keystone exposure ${pct(x.max_exposure)} of runs; clearance and margin are assumed, not from a protocol`,
+  }));
+}
+
+export function victimText(v: number[] | null): string {
+  return v ? `Victim position (given by the scene, not measured): east ${v[0].toFixed(1)} m, north ${v[1].toFixed(1)} m, height ${v[2].toFixed(1)} m.` : "No victim position in this scene.";
+}
+
+export function shoreLine(s: Shore): string {
+  const b = s.before, a = s.after;
+  return `${s.element_id}: FoS ${b.fos.toFixed(1)} (${b.governing}) before, ${a.fos.toFixed(1)} after ${s.props.length} prop line(s); target ${s.target} ${s.reached_target ? "reached for the beam only" : "NOT reached"}; beam-strength sensitivity ${a.range.low.toFixed(1)} to ${a.range.high.toFixed(1)}.`;
+}
+
+export type Stage = "idle" | "scene" | "preliminary" | "refining" | "refined" | "failed";
+export function stageBadge(stage: Stage, runs: number): string {
+  switch (stage) {
+    case "idle": return "NOT RUN";
+    case "scene": return "SCENE ONLY";
+    case "preliminary": return `PRELIMINARY (${runs} runs) - refining`;
+    case "refining": return "REFINING";
+    case "refined": return `REFINED (${runs} runs)`;
+    default: return "FAILED";
+  }
 }

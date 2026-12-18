@@ -83,3 +83,8 @@ Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REP
 | QA-060 | 011: single support taken as fixed, not shown | Low | Fixed | Refused |
 | QA-061 | 011: greedy search may not find the fewest props (3 cases checked against brute force: equal in 2, none reached in the third) | Info | Open | Not proven optimal |
 | QA-062 | 011: the demo case where shoring matters needs a light long beam (timber, steel); generated cases have strong reinforced slabs (Factor 2.4 to 17 unshored) | Info | Documented | Tests build their own scenes |
+| QA-063 | 013: fast mode gives no speed benefit; refined (200-run) timing not measured | Medium | Fixed (honesty) | Timing now 20 vs 200 runs in `eval_partb.json` and the report; staging is described as an earlier screen, not a cheaper answer (D-023). Prompt's "about one minute" is not met or needed: measured analysis is under a second on the staged scene |
+| QA-064 | 013: a failure mid-run left partial data next to a plain FAILED badge | Low-Medium | Fixed | Badge says what is shown is partial or preliminary; e2e test forces a 500 on the refine call |
+| QA-065 | 013: scene without beam or slab showed "Waiting" forever | Low | Fixed | Explicit message |
+| QA-066 | 013: double-click guard untested | Low | Fixed | e2e double-click test: one run only |
+| QA-067 | 013: demo test does not itself enforce a network-deny sandbox | Info | Documented | Test fails on any non-local request; the sandbox profile run is done separately |

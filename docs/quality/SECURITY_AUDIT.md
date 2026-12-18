@@ -157,3 +157,9 @@ Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Med
 | SEC-070 | Low | 011: mesh refusal message misleading; solve count not timed on a worst case | Partly fixed | Clear message; deadline checked before every solve; **not timed** on a hostile scene |
 | SEC-071 | Low | 011: target 1.0 allowed (zero margin) | Fixed | Target 1.2 to 5; the rescuer mass is shown with the result |
 | SEC-072 | Info | 011: XSS, slot reuse | No action | `textContent`; shared analysis slot |
+| SEC-073 | Medium | 013: "shoring cannot be modelled" message overwritten by "Waiting for the Factor of Safety" | Fixed | `shoreMsg` state; message shown after REFINED |
+| SEC-074 | Low | 013: stale replies could write to the DOM in a catch before the `live()` check | Fixed | Writes after the await are guarded by `live()` |
+| SEC-075 | Low | 013: repeated heavy analysis from the UI | No action | Analyze, routes and shore share a one-at-a-time slot (busy answer); API bound to 127.0.0.1 |
+| SEC-076 | Low | 013: seed input not clamped client-side | Fixed | truncated and clamped to 0..2^31-1 |
+| SEC-077 | Info | 013: result JSON not signed (hand-edited file would pass the hash table) | Partly fixed | JSON records script, seeds and runs and the report prints them; no signature, accepted for a prototype |
+| SEC-078 | Info | 013: `--out`, `--seeds`, `--runs` of the developer script unbounded | Accepted | Developer CLI, no user input reaches it |

@@ -16,6 +16,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 
 from .. import errors as E
+from ..limitations import DECISION_SUPPORT, LIMITATIONS
 from ..structure import features as F
 from ..structure import removal as R
 from ..structure import routes as RT
@@ -133,6 +134,11 @@ def _payload(sid: str, item: dict) -> dict:
 @router.get("/cases")
 def cases():
     return {"cases": [{"name": k, "description": v} for k, v in CASES.items()], "notice": NOTICE}
+
+
+@router.get("/limitations")
+def limitations():
+    return {"decision_support": DECISION_SUPPORT, "limitations": LIMITATIONS}
 
 
 @router.get("/schema")

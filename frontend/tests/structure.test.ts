@@ -133,3 +133,49 @@ describe("shoring summary (ITERATION_011)", () => {
     expect(miss).not.toMatch(/\bsafe\b/i);
   });
 });
+
+describe("commander text (ITERATION_013)", () => {
+  const el = (id: string, rank: number, status: "red" | "amber" | "green", p: number, low: string[] = []) => ({
+    id, status, p_keystone: p, rank, risk: 0, fallen: [], fallen_mass_kg: 0, movement_potential_m: null, movement_unknown: false,
+    margin_ratio: 1, mass_kg: 10, reason: "", low_confidence_inputs: low, intact_standing: true,
+  });
+  const an = (): any => {
+    const elements = [el("a", 3, "red", 1), el("b", 1, "green", 0), el("c", 2, "amber", 0.1, ["tilt_deg"])];
+    return { elements, ranking: [elements[1], elements[2], elements[0]], sensitivity: { variants: 6, top3_share: { "1": 0.83 } }, settings: { runs: 20 } };
+  };
+
+  it("pairs every colour with a text label and shows the evidence beside it, lowest risk first", async () => {
+    const { removalRows } = await import("../src/structure");
+    const rows = removalRows(an(), 5);
+    expect(rows.map((r) => r.id)).toEqual(["b", "c", "a"]);
+    expect(rows.map((r) => r.label)).toEqual(["lower risk", "WATCH", "KEYSTONE: avoid"]);
+    expect(rows[0].evidence).toContain("keystone in 0% of 20 runs");
+    expect(rows[0].evidence).toContain("83%");
+    expect(rows[1].evidence).toContain("low-confidence AI inputs");
+    expect(removalRows(an(), 2)).toHaveLength(2);
+  });
+
+  it("says when a route cannot back out and that clearances are assumed", async () => {
+    const { routeRows } = await import("../src/structure");
+    const r: any = { routes: [{ rank: 1, length_m: 4.2, min_width_m: 0.71, retreat_ok: false, max_exposure: 0.15 }, { rank: 2, length_m: 5, min_width_m: 0.9, retreat_ok: true, max_exposure: 0 }] };
+    const rows = routeRows(r, 3);
+    expect(rows[0].text).toContain("cannot back out with a casualty");
+    expect(rows[1].text).toContain("can back out");
+    expect(rows[0].evidence).toContain("15%");
+    expect(rows[0].evidence).toContain("assumed");
+  });
+
+  it("labels the stage so a preliminary answer is never shown as final", async () => {
+    const { stageBadge, victimText, shoreLine } = await import("../src/structure");
+    expect(stageBadge("preliminary", 20)).toMatch(/PRELIMINARY \(20 runs\)/);
+    expect(stageBadge("refined", 200)).toBe("REFINED (200 runs)");
+    expect(stageBadge("idle", 0)).toBe("NOT RUN");
+    expect(victimText([1, 2.5, 0.3])).toContain("given by the scene, not measured");
+    expect(victimText(null)).toContain("No victim");
+    const ev = (fos: number) => ({ fos, governing: "shear", range: { low: fos * 0.8, high: fos * 1.2 }, max_deflection_m: 0 });
+    const s: any = { element_id: "roof", before: ev(17.4), after: ev(17.4), props: [], target: 2, reached_target: true };
+    const line = shoreLine(s);
+    expect(line).toContain("reached for the beam only");
+    expect(line.toLowerCase()).not.toMatch(/\bsafe\b/);
+  });
+});

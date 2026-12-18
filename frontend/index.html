@@ -46,6 +46,11 @@
   canvas.tl { width:100%; height:64px; background:#0b0e12; border:1px solid var(--line); margin-top:6px; }
   table { border-collapse:collapse; width:100%; font-size:12px; } td, th { padding:2px 4px; border-bottom:1px solid var(--line); text-align:left; }
   .warn { color:var(--warn); } .err { color:var(--bad); } .mut { color:var(--mut); } code { font-size:12px; }
+  #commander { flex:1; min-height:0; overflow:auto; padding:8px 12px; }
+  #cmd-bar { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin:6px 0; } #cmd-bar button { width:auto; margin:0; padding:6px 12px; } #cmd-bar input[type=number] { width:80px; }
+  #cmd-stage { font-weight:700; padding:2px 8px; border:1px solid var(--line); border-radius:3px; } #cmd-stage[data-stage=preliminary], #cmd-stage[data-stage=refining] { color:var(--warn); } #cmd-stage[data-stage=refined] { color:#3fb950; }
+  #cmd-grid { display:grid; grid-template-columns:minmax(300px,1.1fr) minmax(280px,1fr); gap:12px; } #cmd-grid h3 { font-size:13px; margin:10px 0 4px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); }
+  #cmd-side, #cmd-plan { width:100%; height:240px; border:1px solid var(--line); border-radius:4px; background:#0e141b; margin-top:6px; } #cmd-text ol, #cmd-text ul { padding-left:20px; font-size:13px; margin:0; } #cmd-text li { margin:4px 0; }
   #structure { flex:1; min-height:0; overflow:auto; padding:8px 12px; }
   #st-top { display:grid; grid-template-columns:230px 1fr; gap:10px; }
   #st-plan { width:100%; height:260px; border:1px solid var(--line); border-radius:4px; background:#0e141b; margin-top:8px; }
@@ -116,12 +121,41 @@
     <button id="tab-map" role="tab" aria-selected="true" data-testid="tab-map">Map + depth</button>
     <button id="tab-3d" role="tab" aria-selected="false" data-testid="tab-3d">3D view</button>
     <button id="tab-struct" role="tab" aria-selected="false" data-testid="tab-struct">Structure (Part B)</button>
+    <button id="tab-cmd" role="tab" aria-selected="false" data-testid="tab-cmd">Commander</button>
   </div>
   <div id="maps">
     <figure><canvas id="plan" data-testid="plan" aria-label="Top-down map of sensors and survivor candidate"></canvas><figcaption>Map: red target = estimated spot on the ground; orange ellipse = 90% uncertainty (model-based, calibrated on synthetic data only); sensor colour and "+ms" = modelled arrival time computed from the estimate, not measured.</figcaption></figure>
     <figure><canvas id="side" data-testid="side" aria-label="Side view showing estimated depth below ground"></canvas><figcaption>Side view: how far below ground; the orange bar is the depth uncertainty.</figcaption></figure>
   </div>
   <div id="view3d" class="hidden"><canvas id="view" data-testid="view"></canvas></div>
+  <div id="commander" class="hidden" data-testid="commander">
+    <div id="cmd-banner" class="warn" data-testid="cmd-banner" role="note"></div>
+    <div id="cmd-bar">
+      <label>rubble case (simulated) <select id="cmd-case" data-testid="cmd-case"></select></label>
+      <label>seed <input id="cmd-seed" type="number" min="0" max="2147483647" value="0" data-testid="cmd-seed" /></label>
+      <button id="cmd-run" data-testid="cmd-run">Run commander view</button>
+      <span id="cmd-stage" data-testid="cmd-stage" data-stage="idle">NOT RUN</span>
+    </div>
+    <div id="cmd-status" class="mut" data-testid="cmd-status" role="status"></div>
+    <div id="cmd-error" class="err" data-testid="cmd-error" role="alert"></div>
+    <div id="cmd-grid">
+      <div id="cmd-visual">
+        <div id="cmd-summary" class="mut" data-testid="cmd-summary"></div>
+        <canvas id="cmd-side" data-testid="cmd-side" aria-label="Side view of the scene with keystone colours"></canvas>
+        <div id="cmd-legend" class="legend" data-testid="cmd-legend"></div>
+        <canvas id="cmd-plan" class="hidden" data-testid="cmd-plan" aria-label="Plan view of routes to the victim"></canvas>
+      </div>
+      <div id="cmd-text">
+        <h3>Removal order (lowest risk first)</h3><ol id="cmd-removal" data-testid="cmd-removal"></ol>
+        <h3>Routes to the victim</h3><ol id="cmd-routes" data-testid="cmd-routes"></ol>
+        <div id="cmd-route-msg" class="mut" data-testid="cmd-route-msg"></div>
+        <div id="cmd-victim" data-testid="cmd-victim"></div>
+        <h3>Factor of Safety (beam only)</h3>
+        <div id="cmd-fos" data-testid="cmd-fos"></div><div id="cmd-fos-note" class="warn" data-testid="cmd-fos-note"></div>
+        <details open data-testid="cmd-limits-box"><summary>Limitations</summary><ul id="cmd-limits" data-testid="cmd-limits"></ul></details>
+      </div>
+    </div>
+  </div>
   <div id="structure" class="hidden" data-testid="structure">
     <div id="st-top">
       <div id="st-controls">
