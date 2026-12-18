@@ -1,7 +1,7 @@
 ---
 iteration: 009
 title: Cavity map and ranked safe routes to the victim
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -43,3 +43,10 @@ A* on hand-made grids with known shortest paths (exact length), clearance rule (
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_009`.
+- 2026-12-18: developer typed `APPROVE ITERATION_009`; file unchanged since 498149b. Status IMPLEMENTING.
+
+## Amendment 2026-12-18 (append-only, recorded at implementation)
+- Endpoint is `POST /api/structure/{sid}/routes` (runs the keystone analysis first, or reuses the cached one).
+- **Deferred:** the synthetic drone-shot images with a depth buffer (FR-1 demo part) and the "elements that must be removed" term of FR-4: routes use existing void only. The map is built from the scene model; the UI and notice say so.
+- Exposure verdict is strict: any exposure above 0 means no lower-risk route (QA-048). Victim inside a block gives `no_route` (QA-049).
+- Q1 default clearance 0.6 m x 0.5 m (retreat 0.8 m) used; Q2 no demo images yet; Q3 wording rules applied.

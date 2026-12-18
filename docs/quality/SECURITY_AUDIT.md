@@ -118,3 +118,56 @@ No Critical, High or Medium. SEC-018, 019, 021, 022, 023, 024: **Verified** (cod
 | SEC-039 | Info | Plan/side grid loops unbounded for ~1e15 coordinates | Fixed | Hard cap of 60 grid lines; unit tests draw with 1e15, 1e6 and 1e-4 extents |
 
 Not verified by the auditor or by us: runtime memory/time of the resample path, a network-physically-off run, dependency advisories.
+
+## ITERATION_007 (Part B scene model and feature sheet), independent review 2026-12-18
+Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Medium, 5 Low, 3 Info). Fixes below were applied by the main session; **not independently re-reviewed**. Not run by the auditor: timings, TypeError and RecursionError paths (we reproduced the huge-integer and unhashable cases in tests).
+
+| ID | Sev | Finding | Status | Evidence / note |
+|---|---|---|---|---|
+| SEC-040 | Medium | Scene check could cost minutes of CPU (up to 20 000 near pairs, LP per pair, run 2-3 times, no time limit) | Fixed (not retested) | Validation runs once and is cached; 20 s wall-clock budget (`VALIDATE_BUDGET_S`) returns `SCENE_TOO_LARGE`; early exit after 6 overlaps. Tests: cached-once, budget, pair cap. **Open:** near-pair scan is still a Python double loop and each LP is ~ms; a crafted scene can still hold one of 2 slots for up to 20 s |
+| SEC-041 | Medium | An uploaded scene could carry its own `truth` and the UI drew it as "designated test truth" | Fixed (not retested) | `Scene.from_dict(allow_truth=False)` refuses `truth` in files; only the generator sets it. UI label says "built-in simulated cases only"; notice says loaded files are not verified. Pytest, API and Playwright tests |
+| SEC-042 | Low | Unhashable JSON values (list/dict) in material, kind or keystone gave HTTP 500 | Fixed | `isinstance(str)` checks; tests for each |
+| SEC-043 | Low | `truth.assumptions` unvalidated (size, depth); `json.dumps` round trip on import | Fixed | Flat dict, at most 10 entries, short names, scalar values; import passes the dict directly. Tests |
+| SEC-044 | Low | Import replaces the sheet, bypasses the AI-protection rule, cannot be undone; provenance is self-asserted | Partly fixed | Import is now one undoable log step. **Accepted:** an imported file may assert any `source`/`updated_by` (local single-user tool); the UI shows provenance as recorded, not as verified |
+| SEC-045 | Low | Busy returned 422 (Part A returns 503) | Fixed | 503 with code `BUSY`; test |
+| SEC-046 | Low | A late reply could show the previous scene's sheet in the new scene | Fixed | Replies are ignored unless the scene id still matches (edit, undo, import). Not covered by an automated test (timing race) |
+| SEC-047 | Info | `_SID` regex matched a trailing newline | Fixed | `fullmatch`; test |
+| SEC-048 | Info | Unknown-key names echoed in errors; bidi characters in names; LRU eviction mid-edit | Accepted | Rendered with `textContent`; bounded store |
+| SEC-049 | Info | Wording | No action | Notices present; "victim (given)" is honest |
+| SEC-050 | Medium | 008: the 90 s analysis budget was checked only between solves; HiGHS had no time limit; contact building unbounded; timeout returned `SCENE_TOO_LARGE` | Fixed | `time_limit` passed to every `linprog` (status 1 = timeout), deadline checked per contact pair, `MAX_LP_COLUMNS = 20000` cap, new code `ANALYSIS_TIMEOUT`; 4 tests. Not measured against a worst-case hostile scene beyond QA's 60-block runs (refused cleanly at about 92 s, 200-350 MB) |
+| SEC-051 | Medium | 008: one analysis slot, no cancellation, any local client can hold it; GIL behaviour during a solve not verified | Partly fixed | Identical repeat requests are served from a per-structure cache; the slot and the 90 s cap remain. **Open:** no per-client limit, a worker thread cannot be cancelled, and whether `/api/health` stays responsive during a solve is not measured. Loopback only |
+| SEC-052 | Medium | 008: unknown or zero reserve read as "no loss" (ratio 1.0; solver failure became 0.0) | Fixed | Zero reserve before removal gives ratio 0; a non-optimal margin solve raises an error; tests with a mocked solver |
+| SEC-053 | Low | 008: an element already unstable at typical friction could read as low risk | Fixed | Forced red, p = 1, reason "Already unstable"; test |
+| SEC-054 | Low | 008: what-if friction accepted up to 1.5, far outside the sampled range | Fixed | Limited to 0.8; response echoes `mu_in_sampled_range` and `damage_table_status`; tests |
+| SEC-055 | Low | 008: friction range and model limits not disclosed in the UI | Fixed | `st-assumptions` line and damage-table status always shown; Playwright assertion |
+| SEC-056 | Info | 008: request models | Fixed | `extra="forbid"`, id pattern |
+| SEC-057 | Info | 008: damage factors only lower friction; sheet is validated | No action | |
+| SEC-058 | Info | 008: numbers interpolated into innerHTML unescaped (not exploitable) | Fixed | Wrapped with `esc(String(...))` |
+| SEC-059 | Medium | 009: grid and exposure loops over every cell for every element ignored the 20 s deadline; 500 elements x 400k cells could pin the analysis slot | Fixed | Deadline checked per element in both loops, only the element's bounding box (grown by the margin) is evaluated; tests (timeout code, culled result equals the full computation). Not timed on a worst-case scene |
+| SEC-060 | Low | 009: weights of 1e308 made the sum infinite and every score 0 | Fixed | Each weight limited to 0..1e6, at most 8 keys; test |
+| SEC-061 | Info | 009: a timeout mid-search discards routes already found; timeout status mapping not re-checked | Accepted | Returned as a typed error, no partial result |
+| SEC-062 | Low | 009: "keeps clear of every element that could be a keystone" and UI assumptions wording | Fixed | Reason now says "at least 0.4 m (assumed margin) from elements flagged as possible keystones"; UI states clearance and margin are assumed, voxel rounding, and that rescuer load is not modelled |
+| SEC-063 | High | 011: the 200 kg rescuer load was spread over the full element width, so on a wide slab the result was effectively the self-weight Factor | Fixed | Analysis is a 1 m wide strip (`STRIP_WIDTH_M`): dead load scaled to the strip, the whole 200 kg on it; props one per strip; test (a 6 m wide slab gives the same Factor as a 1 m one) |
+| SEC-064 | High | 011: props carried dead load they would not carry in practice, overstating the benefit of shoring | Fixed | Two-stage OpenSees analysis: dead load on the supports, props installed snug at their current deflection, then rescuer and aftershock loads. Props cannot relieve existing overstress; warning if the beam is below 1 unshored; tests (snug prop takes the whole later load, dead-load moment unchanged) |
+| SEC-065 | High | 011: supports and walls assumed sound; "target reached" could read high while walls fail | Partly fixed | Summary starts "Beam only" and says walls are not checked; bearing check under each support (assumed strengths); warning if a support is flagged as a keystone by a cached stability analysis. **Open:** wall stability, connections and ground are not checked |
+| SEC-066 | Medium | 011: a single support was taken as built in | Fixed | Refused: "needs at least two supports" |
+| SEC-067 | Medium | 011: uplift accepted; load from upper storeys beyond the first level omitted | Fixed | Unilateral contact (a prop or wall that would pull the beam down is left out and re-solved; fewer than two supports left = failing); load from elements resting on elements is counted transitively; tests |
+| SEC-068 | Medium | 011: "+-20 %" range understated the uncertainty | Fixed | Renamed "beam-strength sensitivity only" in the API and UI, one decimal |
+| SEC-069 | Medium | 011: NaN or non-converged results unchecked | Fixed | Non-finite results raise a typed error; test with a patched solver |
+| SEC-070 | Low | 011: mesh refusal message misleading; solve count not timed on a worst case | Partly fixed | Clear message; deadline checked before every solve; **not timed** on a hostile scene |
+| SEC-071 | Low | 011: target 1.0 allowed (zero margin) | Fixed | Target 1.2 to 5; the rescuer mass is shown with the result |
+| SEC-072 | Info | 011: XSS, slot reuse | No action | `textContent`; shared analysis slot |
+| SEC-073 | Medium | 013: "shoring cannot be modelled" message overwritten by "Waiting for the Factor of Safety" | Fixed | `shoreMsg` state; message shown after REFINED |
+| SEC-074 | Low | 013: stale replies could write to the DOM in a catch before the `live()` check | Fixed | Writes after the await are guarded by `live()` |
+| SEC-075 | Low | 013: repeated heavy analysis from the UI | No action | Analyze, routes and shore share a one-at-a-time slot (busy answer); API bound to 127.0.0.1 |
+| SEC-076 | Low | 013: seed input not clamped client-side | Fixed | truncated and clamped to 0..2^31-1 |
+| SEC-077 | Info | 013: result JSON not signed (hand-edited file would pass the hash table) | Partly fixed | JSON records script, seeds and runs and the report prints them; no signature, accepted for a prototype |
+| SEC-078 | Info | 013: `--out`, `--seeds`, `--runs` of the developer script unbounded | Accepted | Developer CLI, no user input reaches it |
+| SEC-079 | Medium | 010: measured precision reported for photos far outside the measured tile count (4 to 30 tiles) | Fixed | Suggestions only for 75 to 192 tiles; otherwise "ask the soldier" with an explanation; test |
+| SEC-080 | Medium | 010: point precision shown as "confidence" without its interval or prevalence caveat | Fixed | Note shows the 95% interval; DOMAIN_GAP states the prevalence caveat; band stays "medium" at most |
+| SEC-081 | Low | 010: threshold slider compared with a constant, suggesting tuning that does not exist | Fixed | Relabelled "minimum measured precision" |
+| SEC-082 | Low | 010: minor/light chosen from a small area share can under-call local damage | Partly fixed | Note says a small area can hide severe damage, confirm it; 25% cut-off remains an assumption |
+| SEC-083 | Low | 010: /perceive had no concurrency limit | Fixed | At most two at once, else 503 BUSY; test |
+| SEC-084 | Low | 010: browser decodes a huge-dimension image before checking size | Fixed | Rejected above 100 megapixels after decode (client-side only; the decode itself is not avoided) |
+| SEC-085 | Info | 010: `source:"ai"` is client-asserted on PATCH /sheet | Accepted | Local single-user tool; the label is a convention, not integrity |
+| SEC-086 | Info | 010: weights absent on fresh clone (non-commercial data), checksum is corruption check only; explicit allow_pickle in eval script | Fixed / documented | `MODEL_MISSING` typed error; D-025; `allow_pickle=False` explicit |

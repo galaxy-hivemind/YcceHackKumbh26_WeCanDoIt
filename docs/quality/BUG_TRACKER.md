@@ -47,3 +47,49 @@ QA-008 (error body shapes) and QA-009 (timing/memory measurement) remain Open. Q
 | QA-030 | ITERATION_004: test gaps found by mutation testing (29 of 66 `layout.ts` mutants survived) | Medium | Fixed | New boundary, tilted-axis, fail-safe and wording tests; the 15 named mutations were re-run and all are now caught (see TEST_REPORT) |
 
 Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REPORT.md), the network-physically-off run, and whether fold-5 numbers influenced the choice of the three modes and the bin edges (design was iterative; the developers should state this when presenting).
+
+## ITERATION_007 QA pass (2026-12-18, commit 101622b)
+| ID | Finding | Sev | Status | Note |
+|---|---|---|---|---|
+| QA-031 | Integer beyond float range (10**400) in a vertex or a sheet value gave HTTP 500 | Medium | Fixed | `OverflowError` handled in `_num`, `check_value`, confidence check; tests |
+| QA-032 | Sheet import could not be undone | Low | Fixed | One undoable log step; tests |
+| QA-033 | API `confidence: true` coerced to 1.0 | Low | Fixed | Strict types; test |
+| QA-034 | `/api/structure/scene` request-shape errors (both case and scene, bad seed) return pydantic's raw `detail` list, not `{code, message}` | Low | Open | Same behaviour as the Part A endpoints; not changed |
+| QA-035 | `validate()` ran twice | Info | Fixed | Cached |
+| QA-036 | `truth.assumptions` unvalidated | Info | Fixed | See SEC-043 |
+| QA-037 | 11 of 31 mutations survived (R1 5 to 6, overlap tolerance 10x, seed ignored, hash ignores truth, AI over `edited`, lean-to angle, extent check, name check, ...) | Medium | Fixed | New tests; the four named mutations (R1 threshold, overlap tolerance, seed ignored, AI over edited) were re-run and are now caught. The other survivors have tests but were not re-mutated |
+| QA-038 | Criterion 3 wording: is a first manual entry "edited"? | Info | Decided | `edited` = a person changed an AI value or an already-edited value; first entry and manual-over-manual stay `manual`. Pinned by test. **Developer may overrule** |
+| QA-039 | Arch truth ("every voussoir critical") is not independently verified; flat-case truth and tests share `rest_model_falls` (partly circular) | Medium | Open | Needs the ITERATION_008 solver; QA hand-checked lintel, pancake, staged cavity and lean-to by moment arguments and a 30-seed comparison |
+| QA-040 | 008: a block overlapping a neighbour's corner by less than 2 cm tolerances took the first accepted face normal (a side face), giving a spurious horizontal contact; a falling block was reported standing, status green (seeds 59 and 470 of the two-layer oracle piles) | High | Fixed | Contact normal is now the flattest accepted plane; regression tests. Remaining oracle misses 5 of 556 removals (120 piles), all within contact tolerance (QA-041) |
+| QA-041 | 008: contact patches are grown by 2 cm, so overhang thresholds are non-conservative (0.519 m instead of 0.5 m on a 1 m block; ladder angle 1.4 to 2.1 degrees low; stack margin 0.24 against 0.2) | Medium | Open (documented limit) | Converges to the closed form as the tolerance goes to 0 (QA checked). Error scale about 2 cm per contact; matters most for blocks under 20 cm. To tune or shrink the patch with a civil engineer |
+| QA-042 | 008: `risk` score not monotone in damage or confidence when the nominal friction is already below the intact-failure threshold (fallen mass is measured against an already-failing state) | Medium | Open | Status and p_keystone are monotone (0 violations in QA's runs); only the absolute risk value moved on the arch; rank effect not demonstrated. Already-unstable pieces are now forced red (SEC-053), which covers part of it |
+| QA-043 | 008: reason text could say "Keystone in 100% of runs. No element loses support at typical friction" | Low | Open | p comes from runs where the intact scene fails |
+| QA-044 | 008: the 60-element cap is not usable in time: 60 touching blocks are refused after about 90 s; a 24-block pile took about 69 s under load | Medium | Open (documented) | Refusal is clean. Practical scenes are 10 to 30 elements; a faster margin step or a lower cap is future work |
+| QA-045 | 008: standing set is not monotone in friction on sliver scenes | Low | Open | Follows from QA-041 |
+| QA-046 | 008: F1 = 1.0 is weak evidence: the trivial baselines "all red" and "supports something" score 0.74 and 0.80; the arch truth assumes friction up to 0.3 while evaluation samples 0.45 to 0.75 | Info | Documented | Treat as a smoke test; the closed-form tests carry the evidence |
+| QA-047 | 008 mutation survivors: N_GEN, `_attached` ground, margin -x/-y directions, patch planarity tolerance, 5 cm boundary equality, grid lookup direction, a damage-table value | Medium | Open | Tests proposed by QA, not yet written |
+| QA-048 | 009: a route about 0.25 m from a certain keystone was called `lower_risk_route` ("keeps clear") because the verdict only failed at exposure 0.5 | High | Fixed | Verdict is `lower_risk_route` only when exposure is 0 (every point at least 0.4 m from flagged elements); otherwise `no_lower_risk_route` with an exposure reason; test with a squeezed corridor |
+| QA-049 | 009: a victim inside a block, or behind a thin wall, still got a route (zone radius ignored solids) | Medium | Fixed | Victim inside a block: `no_route`, "blocks would have to be removed"; zone cells need line of sight to the victim; tests |
+| QA-050 | 009: voxel rounding is not conservative: a 0.57 to 0.59 m corridor passes a 0.6 m limit at 0.1 m voxels (up to one voxel optimistic) | Low | Open (documented) | UI says so; use 0.05 m voxels for tight gaps (costs time) |
+| QA-051 | 009: weak tests (`assert narrow`, trivially true exposure comparison, ordering by construction) | Low | Fixed | Replaced with exposure x1.25 check, squeezed-corridor, steering and limit tests |
+| QA-052 | 009: ranks 1 and 2 on the staged cavity are mirror routes with equal score (tie broken by order) | Low | Open | Acceptance "second is worse" holds only as "not better" on this scene; rank 1 is strictly better than rank 5 |
+| QA-053 | 009: retreat check is a static width and height test, not a reverse-path search | Info | Documented | Cells are symmetric so the reverse path exists whenever the forward one does |
+| QA-054 | 009: removal of blocks to dig a route and the synthetic drone-shot depth images were not built | Info | Deferred | See amendment to the approved prompt |
+| QA-055 | 011: span axis chosen by the longer extent, so the staged roof (on walls 2.5 m apart along x) was modelled as a 4.4 m double cantilever | High | Fixed | Axis follows the spread of the supports; staged roof now spans wall to wall; test, hand strip check |
+| QA-056 | 011: rescuer worst position not searched well (not above props or beside supports); shear and prop factors overstated up to 2x | High | Fixed | Positions include supports, props, +-0.15 m beside them, quarter points; each check is taken at its own worst position; brute-force comparison test |
+| QA-057 | 011: uplift not flagged, a prop counted as taking tension | Medium | Fixed | See SEC-067 |
+| QA-058 | 011: walls under the span not checked or warned about | Medium | Partly fixed | See SEC-065 |
+| QA-059 | 011: adding a prop can lower the governing Factor (prop attracts load) and shear can fall when a prop adds a rescuer position | Low | Documented | Greedy accepts only improvements; the "never lowers" test covers bending only |
+| QA-060 | 011: single support taken as fixed, not shown | Low | Fixed | Refused |
+| QA-061 | 011: greedy search may not find the fewest props (3 cases checked against brute force: equal in 2, none reached in the third) | Info | Open | Not proven optimal |
+| QA-062 | 011: the demo case where shoring matters needs a light long beam (timber, steel); generated cases have strong reinforced slabs (Factor 2.4 to 17 unshored) | Info | Documented | Tests build their own scenes |
+| QA-063 | 013: fast mode gives no speed benefit; refined (200-run) timing not measured | Medium | Fixed (honesty) | Timing now 20 vs 200 runs in `eval_partb.json` and the report; staging is described as an earlier screen, not a cheaper answer (D-023). Prompt's "about one minute" is not met or needed: measured analysis is under a second on the staged scene |
+| QA-064 | 013: a failure mid-run left partial data next to a plain FAILED badge | Low-Medium | Fixed | Badge says what is shown is partial or preliminary; e2e test forces a 500 on the refine call |
+| QA-065 | 013: scene without beam or slab showed "Waiting" forever | Low | Fixed | Explicit message |
+| QA-066 | 013: double-click guard untested | Low | Fixed | e2e double-click test: one run only |
+| QA-067 | 013: demo test does not itself enforce a network-deny sandbox | Info | Documented | Test fails on any non-local request; the sandbox profile run is done separately |
+| QA-068 | Medium | 010: pure noise passed the quality gate and produced a corrosion suggestion (corrosion rule needs one tile) | Fixed | Gate rejects noise (neighbour-difference ratio over 0.9; real tiles median 0.42, 99.9th percentile 0.95); tests incl. real-tile check |
+| QA-069 | Low | 010: transparent PNG/WebP areas read as black | Fixed | Canvas filled neutral grey before drawing |
+| QA-070 | Low | 010: 100-megapixel guard runs after decode | Open | Client-side only; header-size pre-check or resized decode not done |
+| QA-071 | Info | 010: no accuracy measured separately for 75 to 149 or 151 to 192 tile photos; precision only measured near 150 tiles | Open | Documented; rule outside 75 to 192 tiles refuses |
+| QA-072 | Info | 010: retraining determinism not re-run; split-leakage tests added (skip if CODEBRIM patches are absent) | Open | Recorded model checksum matches the evaluation JSON |

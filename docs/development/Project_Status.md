@@ -55,3 +55,39 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 - **ITERATION_002 COMPLETED** (2026-12-18, on the developer's instruction). Prompt moved to `docs/prompts/completed/`. Caveats are listed in its closing amendment. Next features need a `/feature` draft and an exact `APPROVE ITERATION_NNN`; candidates: P2P LAN squad sync and EVAL_REPORT.md.
 - ITERATION_004 (judge-readable position view) implemented: answer banner, top-down map, side view with depth bar and "dig here", 3D kept as a tab, depth-uncertainty warning. Checks so far: 174 pytest, ruff, typecheck, build, 22 Vitest, 9 Playwright (+3 screenshot tests) pass. Not yet done: independent security and QA reviews, offline run, developer check that a first-time viewer can read the screen.
 - ITERATION_004 review fixes applied on `fix/iter004-review-findings` (SEC-033..039, QA-021..030): modelled-arrival labelling, maps cleared on error, label placement that avoids marker/sensors, 12 px text floor, fail-safe depth rule, bounded loops. 174 pytest, ruff, typecheck, build, 74 Vitest, 10 Playwright pass, also under the network-deny sandbox. **Still open for ITERATION_004:** independent re-review of the fixes, informal first-viewer readability check, QA-028 (sensors on the side view not snapped to ground) and QA-029 (cosmetic). Status stays IMPLEMENTING until those are done.
+
+
+## ITERATION_007 update (2026-12-18, branch `feat/structure-scene-sheet`, pushed after this entry, no PR)
+- Status **IMPLEMENTING -> VERIFYING**: scene model, six seeded rubble cases with designated truth, editable feature sheet (provenance, 7 consistency rules, undo, export/import), `/api/structure/*`, and the "Structure (Part B)" tab are built and tested (280 pytest, 85 Vitest, 16 Playwright; also under the network-deny sandbox).
+- Independent security review (SEC-040..049: 2 Medium, 5 Low, 3 Info) and QA pass (QA-031..039) done; fixes applied and tested. **Not independently re-reviewed.** Open: QA-034 (raw pydantic shape on bad request bodies), QA-039 (arch truth unverified until ITERATION_008), SEC-040 residual (a crafted scene can hold a slot up to 20 s), SEC-044 accepted limit.
+- No stability or keystone computation exists yet (ITERATION_008). Everything Part B shows is simulated or entered by hand.
+- Decision for the developers: criterion 3 reading (QA-038): first manual entry stays `manual`; only a person changing an AI or already-edited value becomes `edited`.
+
+## ITERATION_008 update (2026-12-18, branch `feat/stability-engine`, stacked on `feat/structure-scene-sheet`)
+- Status **IMPLEMENTING -> VERIFYING**. Built: rigid-block limit-equilibrium solver, keystone map, removal ranking, what-if, Monte Carlo over friction with an unreviewed damage table, analyse and what-if API, UI panel. See `docs/architecture/STABILITY_ENGINE.md` and decisions D-018 to D-020.
+- Independent security review (SEC-050..058) and QA pass (QA-040..047) done; Medium and High findings fixed except those listed open. **Fixes not independently re-reviewed.**
+- Open: QA-041 (2 cm contact tolerance is non-conservative), QA-042 to 044, QA-047 (mutation survivor tests), SEC-051 residual. Practical limit about 24 to 30 elements (QA-044).
+- Fixed in the 007 generator: the lean-to scene leaned away from the wall and the wall was too thin; recorded in the architecture doc.
+- Offline: Vitest and Playwright pass under the outbound-deny sandbox profile. 354 pytest, 90 Vitest, 18 Playwright (4 skipped screenshot specs).
+- Not verified: pytest under the sandbox, performance on worst-case scenes beyond QA's runs, anything on real rubble. All results come from simulated scenes.
+
+## ITERATION_009 update (2026-12-18, branch `feat/cavity-routes`)
+- Status **IMPLEMENTING -> VERIFYING**: cavity occupancy grid, hand-written A* route search, K distinct ranked routes with reasons, retreat check, `/api/structure/{sid}/routes`, plan view with route lines. See `docs/architecture/STABILITY_ENGINE.md`.
+- Short independent security review (SEC-059..062) and QA pass (QA-048..054) done; High and Medium findings fixed. **Fixes not independently re-reviewed.**
+- Not built: synthetic drone-shot depth images, digging routes by removing blocks, a 3-D route overlay (plan view only). Clearance and score constants are assumptions. Open: QA-050, QA-052.
+- Verified at this commit: 375 pytest, 91 Vitest, 19 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile. pytest not run under the sandbox.
+
+## ITERATION_011 update (2026-12-18, branch `feat/shoring-fos`)
+- Status **IMPLEMENTING -> VERIFYING**: OpenSeesPy beam model, Factor of Safety (bending, shear, prop, bearing), greedy prop search, `/api/structure/{sid}/shore`, UI button and prop overlay. See `docs/architecture/STABILITY_ENGINE.md`.
+- Short independent security review (SEC-063..072) and QA pass (QA-055..062) done; the High findings were design errors (wrong span axis, rescuer worst position, props credited with dead load, rescuer spread over the width) and are fixed. **Fixes not independently re-reviewed.**
+- Honest state: the generated cases have strong reinforced elements, so the staged roof needs no props (shear governs, large Factor). Shoring matters only for light long beams; the live test scenario is unknown. Walls, connections and ground are not checked; strengths and prop values are unreviewed. Open: SEC-065 (partly), QA-061.
+- Verified at this commit: 408 pytest, 92 Vitest, 20 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile. pytest not run under the sandbox.
+
+## ITERATION_013 update (2026-12-18, branch `feat/tactical-ui-eval-report`)
+- Status **VERIFYING**: Commander tab (staged PRELIMINARY then REFINED, evidence beside each result, limitations list from one shared source), `EVAL_REPORT.md` generated from result files (`scripts/eval_part_b.py`, `scripts/make_eval_report.py`), `DEMO_SCRIPT.md` with an end-to-end Playwright test.
+- Short security (SEC-073..078) and QA (QA-063..067) passes done; fixes applied, **not re-reviewed**.
+- Honest state: keystone F1 = 1.0 (n = 218 elements, 25 scenes) is agreement with the generator's own truth, not field performance. Fast mode is staged, not faster. Victim position is the scene's, not Part A's estimate. First-viewer readability check not run. CNN (010) and sentinel (012) not built.
+- Verified at this commit: 416 pytest, 95 Vitest, 23 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile (pytest not run under it).
+
+## ITERATION_010 update (2026-12-19, branch `feat/cnn-perception`)
+Photo to suggested feature-sheet values, in the Structure tab. NumPy CNN (trained with torch on CODEBRIM concrete-bridge photos plus simulated patches), quality gate, whole-photo presence rule, `/api/structure/{sid}/perceive`, accept buttons that write an AI-tagged value through the existing sheet route. Measured on 149 held-out CODEBRIM photos: spalling precision 0.76, exposed rebar 0.80, corrosion 0.78 (recall 0.72, 0.64, 0.84). Cracks and efflorescence are never suggested (cracks: tile recall 0.01); "not seen" is never turned into "none"; material is never filled (the simulated-only material head called real concrete steel 25% of the time). Not validated on collapsed buildings. Calibration did not lower the defect head's error (already about 0.007). Branch pushed; **no PR opened; not marked COMPLETED** (review fixes not independently re-reviewed). Weights and data are git-ignored (non-commercial licence): regenerate with `scripts/extract_codebrim.py` and `scripts/train_perception.py`.

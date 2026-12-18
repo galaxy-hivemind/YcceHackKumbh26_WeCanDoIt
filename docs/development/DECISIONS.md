@@ -58,3 +58,35 @@ Reasoning, stated so it can be challenged:
 
 ## D-017 — Part B vision packages installed: torch and Pillow, training only, optional group `vision` (2026-12-18) — Accepted (developer gave permission to install)
 Used by ITERATION_010 (CNN perception). The inference path stays free of an image library (the browser decodes photos and sends pixel patches). They are an **optional** dependency group, so the Part A demo and the server still run without them. CODEBRIM is **not** downloaded: its earlier download failed its checksum and re-downloading remains undecided; the CNN starts on synthetic renders. Packages are installed from the public index by the developer's permission; this is not an offline step (the demo machine needs them only if it retrains).
+
+## D-018 — Static limit equilibrium without cohesion or tension (2026-12-18) — Accepted for ITERATION_008 (developer review pending)
+Blocks are rigid and convex, contacts are dry Coulomb friction, no tension. Conservative for loose rubble, pessimistic for mortared masonry (it can call a mortared arch unstable). Cohesion was in the draft's wording ("tensile/shear capacity reduced by damage") but is not modelled; damage acts on friction only. To revisit with a civil engineer.
+
+## D-019 — Monte Carlo evaluated by lookup on a friction grid (2026-12-18) — Accepted for ITERATION_008
+Solving every removal for every run is minutes of LP work. Removals are solved at the 0.05-step friction grid points the runs fall on and each run uses the nearest grid value below its friction (conservative). Where the intact structure already fails at a friction, every element counts as a keystone (so damage never reads safer). Cost: results are rounded down to the grid; the sampling is over friction only (other uncertainties enter through the damage table).
+
+## D-020 — Keystone rule is a screening rule, not a displacement measurement (2026-12-18) — Accepted for ITERATION_008
+Keystone = some block loses equilibrium and its free drop is unknown or at least 5 cm (the rubric threshold). Sliding or tipping on a surface is not bounded, so it counts as 5 cm or more. This over-flags rather than under-flags. It is labelled as a screening estimate everywhere.
+
+(Numbering note: D-016 and D-017 are in PR #6; D-018 to D-020 are numbered after them so the two branches do not collide.)
+
+## D-021 — EVAL_REPORT.md is generated, never typed (2026-12-18) — Accepted for ITERATION_013
+`src/subsurface/evalreport.py` builds the report from `docs/quality/eval_iter001_heldout.json`, `eval_iter002_test.json` and `eval_partb.json` (made by `scripts/eval_part_b.py`). Every printed figure is recorded with its source path and a test re-reads it; a second test fails if the file on disk differs from the generated text. The report also prints the hash of each source file. Cost: re-run the two scripts when an algorithm changes.
+
+## D-022 — One list of limitations for the screen and the report (2026-12-18) — Accepted for ITERATION_013
+`src/subsurface/limitations.py` is served at `/api/structure/limitations` and printed in EVAL_REPORT.md. The UI and the report cannot drift apart.
+
+## D-023 — "Fast mode" means staged results, not a cheaper solver (2026-12-18) — Accepted for ITERATION_013
+Measured on the staged cavity: the keystone analysis costs about the same with 20 runs as with 100 (the removal solves dominate, not the run count). The Commander screen therefore shows results as they arrive (scene, keystone map at 20 runs labelled PRELIMINARY, routes, Factor of Safety) and then refines with 200 runs, instead of claiming a faster answer. Timings are in EVAL_REPORT.md section 5.
+
+## D-024 — Keystone F1 is reported with its caveat (2026-12-18) — Accepted for ITERATION_013
+The designated truth of the generator shares the solver's rigid-block simplifications, so F1 = 1.0 on 218 elements measures agreement with our own simplified world. The report says so next to the number and lists independent validation under "Not measured".
+
+## D-025 — Perception is a NumPy-inference CNN trained with torch on CODEBRIM plus simulated patches (2026-12-19) — Accepted for ITERATION_010
+The developer allowed the CODEBRIM download and torch use. Training needs torch and Pillow (`scripts/train_perception.py`, `scripts/extract_codebrim.py`; not runtime dependencies and not added to `pyproject.toml`). The server runs the model in plain NumPy from a checksummed `.npz` (`allow_pickle=False`), so it needs neither. CODEBRIM is non-commercial (Zenodo licence "other-nc"): the images, the extracted patches (`data/cache/*.npz`) and the weights (`models/*.npz`) are git-ignored; judges or teammates regenerate them with the two scripts. The 8.3 GB original-images zip was completed by resuming the partial download; its md5 matches Zenodo's. Python's `zipfile` cannot read it (zip64 offset quirk), `unzip` can.
+
+## D-026 — A photo suggestion is filled only by the whole-photo rule, with the measured precision as its confidence (2026-12-19) — Accepted for ITERATION_010
+Tile-level probabilities overstated reliability: aggregating "top three tiles" gave false spalling suggestions on 4 of 6 held-out photos. The rule now needs K positive tiles per photo (K chosen on the tuning photos, test photos scored once: spalling 5, rebar 5, corrosion 1) and the confidence shown is the measured test precision (0.76 to 0.80). Cracks and efflorescence never reached 0.70 photo-level precision on the tuning photos and are never suggested. "Not detected" is never turned into "none" or "false" (recall is below 0.5). The material head, trained on simulated patches only, called real concrete steel in 25% of patches with high confidence, so material is never filled from a photo. Severity (minor/severe, light/heavy) uses an assumed 25% area cut-off.
+
+## D-027 — Temperature scaling did not improve the defect head (2026-12-19) — Recorded for ITERATION_010
+The draft expected the calibration error to drop after scaling. For the defect head it was already about 0.007 and stayed there (T ≈ 1.0); for the material head it dropped from 0.0002 to 0. The report states this instead of implying an improvement. Calibration here is tile-level on tiles that over-sample defects, so it says nothing about whole-photo reliability; that is what D-026 measures.
