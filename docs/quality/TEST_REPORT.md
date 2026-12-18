@@ -31,3 +31,15 @@ Scope: development workflow only. **No product code exists, so no product test h
 Not tested: the skills and hooks inside a fresh Claude Code session (hook JSON schema and skill discovery were not verified against the installed Claude Code version; the `claude` CLI is not on this machine's PATH).
 
 Environment: macOS arm64, Python 3.13.9.
+
+
+## ITERATION_002 (knock detector + clutter rejection) - run 2026-12-18 on branch `feat/knock-detector`
+| Check | Result |
+|---|---|
+| `pytest` (all) | 128 passed (115 from ITERATION_001 + 13 new in `tests/test_detection.py`), 1 Starlette deprecation warning |
+| `ruff check .` | clean |
+| `npm run typecheck`, `npm run build`, `npm test` (Vitest) | pass / pass / 4 passed |
+| Playwright e2e (network requests blocked) | 6 passed (5 existing run with the classic scenario + 1 new: knock -> CANDIDATE, generator decoy and clutter -> NO_SURVIVOR_SIGNAL, UI equals API) |
+| Held-out evaluation | see ENGINEERING_VALIDATION.md (ITERATION_002 section) and `eval_iter002_test.json` |
+| ITERATION_001 localization unchanged | `git diff` of `src/subsurface/localization/` is empty; the old suite and its baseline guard still pass |
+Not done: independent security review of the new code, independent QA pass, third review of ITERATION_001 items, network-physically-off run, mypy. The two ESC-50-dependent tests skip if the clip bank or the (git-ignored) model is missing.

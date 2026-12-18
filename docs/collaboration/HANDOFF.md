@@ -31,3 +31,9 @@ Newest entry first. Written by `/handoff`. No credentials or personal data.
 - **Pending:** team review of D-001 (stack) and repo visibility; install scanners; push and PR (needs developer approval).
 - **Risks:** skills/agents/hooks were verified structurally and hook logic by script, but not end-to-end inside a fresh Claude Code session (see final report).
 - **Next action:** review, then `/feature` for the localization slice (ROADMAP S1).
+
+
+## Handoff — ITERATION_002 (2026-12-18)
+- Branch `feat/knock-detector` (from `feat/victim-localization`), nothing committed or pushed. Uncommitted `pyproject.toml`/`uv.lock` (physics group) are unrelated and were left alone.
+- To run the demo on a new machine: `uv run python scripts/build_clip_bank.py` (needs `data/raw/esc50/x`), `uv run python scripts/train_detector.py` (about 4 min), `npm --prefix frontend run build`, `uv run python -m subsurface.api.app`, open http://127.0.0.1:8765.
+- Do next: confirm operating-point default (D-012), run `security-auditor` and `qa-engineer` on `src/subsurface/detection/`, `api/app.py` changes, then COMPLETED; do not tune on blind data.

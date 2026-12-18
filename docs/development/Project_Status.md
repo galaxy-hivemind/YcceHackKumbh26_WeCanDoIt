@@ -40,3 +40,10 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 1. Review and merge the setup PR; decide whether to push `feat/victim-localization`.
 2. Independent retest of the security fixes and a QA pass, then complete ITERATION_001.
 3. `/feature` for ITERATION_002 (generator decoy rejection).
+
+
+## ITERATION_002 update (2026-12-18, branch `feat/knock-detector`, local, uncommitted, not pushed)
+- Status **VERIFYING** (not COMPLETED): knock detector (NumPy logistic regression on a steered beam), generator line suppression, decoy-test evidence, `/api/analyze`, four new website scenarios (knock, generator decoy, clutter decoy, noise only) with three operating points.
+- Verified today: 128 pytest, ruff, typecheck, build, 4 Vitest, 6 Playwright pass; held-out fold-5 evaluation in [ENGINEERING_VALIDATION.md](../quality/ENGINEERING_VALIDATION.md). Website runs at http://127.0.0.1:8765 after `uv run python -m subsurface.api.app`.
+- Honest result: coherent ESC-50 clutter false alarms drop from 78% (ITERATION_001 localizer) to 3-4% (strict/balanced) or 33% (recall mode); generator and noise-only decoys 0/150 and 0/100 in all modes (already 0 before); **recall is not higher than the ITERATION_001 baseline** (equal in plain flood noise in recall mode, lower with a second coherent source or in strict/balanced modes).
+- Open: independent security review and QA pass of the new code; ITERATION_001 closure items; real through-rubble data never tested; defaults D-012 to confirm.

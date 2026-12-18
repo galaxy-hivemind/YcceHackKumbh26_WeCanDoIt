@@ -74,3 +74,35 @@ The acceptance bound (within 0.1 sample at SNR >= +10 dB) holds on this syntheti
 
 ### Regression guard
 `docs/quality/eval_baseline_iter001.json` (20 cases per row, seeds 70000+) is compared by `tests/test_eval_regression.py` (`-m slow`; median/p90 may grow at most 1.5x + a small margin, detection may fall at most 0.1, no new noise-only false detection). With so few cases it catches large regressions only; regenerate with `scripts/make_eval_baseline.py` deliberately.
+
+
+## ITERATION_002 — knock detector and clutter rejection (held-out fold 5, synthetic geometry + ESC-50 audio)
+
+Source: `docs/quality/eval_iter002_test.json`, produced by `scripts/eval_detection.py` (1,100 cases, 162 s, Python 3.13.9 on arm64). Training used ESC-50 folds 1-3, thresholds were tuned on fold 4, fold 5 was never used for either. **Not real through-rubble data; no claim about real-world accuracy.** UB = Clopper-Pearson 95% upper bound on the false-alarm rate.
+
+**Knock recall** (a CANDIDATE verdict; n per row = 50 or 100). "baseline" = ITERATION_001 localizer alone (any coherent source counts):
+
+| Scenario | SNR | baseline | strict | balanced | recall mode |
+|---|---|---|---|---|---|
+| knock in flood noise only (blind-like) | -5.0 dB | 50/50 | 45/50 | 49/50 | 50/50 |
+| knock in flood noise only (blind-like) | -7.5 dB | 50/50 | 36/50 | 45/50 | 50/50 |
+| knock in flood noise only (blind-like) | -10.0 dB | 50/50 | 1/50 | 11/50 | 50/50 |
+| knock, 50% with a second coherent source | -5.0 dB | 91/100 | 44/100 | 48/100 | 80/100 |
+| knock, 50% with a second coherent source | -7.5 dB | 88/100 | 33/100 | 42/100 | 70/100 |
+| knock, 50% with a second coherent source | -10.0 dB | 78/100 | 12/100 | 16/100 | 60/100 |
+
+**False alarms on empty-rubble decoys** (n = 100 / 150 / 400):
+
+| Decoy | baseline | strict | balanced | recall mode |
+|---|---|---|---|---|
+| noise only | 0/100 (UB 3.6%) | 0/100 (UB 3.6%) | 0/100 (UB 3.6%) | 0/100 (UB 3.6%) |
+| generator comb as a coherent source | 0/150 (UB 2.4%) | 0/150 (UB 2.4%) | 0/150 (UB 2.4%) | 0/150 (UB 2.4%) |
+| ESC-50 clutter as a coherent source (16 classes) | 311/400 (UB 81.7%) | 12/400 (UB 5.2%) | 16/400 (UB 6.4%) | 134/400 (UB 38.4%) |
+
+**Localization error of accepted knocks** (m): strict median 0.15, p90 0.43; balanced median 0.16, p90 0.49; recall mode median 0.23, p90 2.19, max 16.7 (n = 360). Large errors occur when the localizer locks onto a stronger second source instead of the knock.
+
+What this does and does not show:
+- The generator-comb and noise-only decoys were already rejected by the ITERATION_001 localizer (0 false alarms in every mode); the new stage adds the line-suppression step and is not the reason for that result. 0/150 is evidence with an upper bound of about 2.4%, not proof of 0%.
+- The real change is coherent ESC-50 clutter (a point source of engine, saw, rain, water, ...): the baseline accepts 311/400 of them; strict mode 12/400, balanced 16/400, recall mode 134/400. `water_drops` is the hardest class (isolated impulses are knock-like).
+- **The detector does not give higher recall than the baseline.** Recall mode matches the baseline for a knock in plain flood noise (150/150) and is lower when a second coherent source is present. Strict and balanced modes cut false alarms much more but lose most weak (-10 dB) knocks. The operating point is a trade-off for the developers to choose.
+- Single analysis about 0.15 s median (8 cases, one machine, not a rigorous benchmark); peak RSS of that process about 326 MB.

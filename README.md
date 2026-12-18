@@ -21,3 +21,14 @@ uv run python -m subsurface.api.app       # serves http://127.0.0.1:8765 (loopba
 
 Tests: `uv run pytest`, `npm --prefix frontend test`, `npm --prefix frontend run e2e` (needs `npx playwright install chromium` once), or `./scripts/check.sh`.
 Evaluation sweep: `uv run python scripts/eval_localization.py --cases 100 --out /tmp/eval.json`.
+
+
+## ITERATION_002 — knock detector and clutter rejection (synthetic geometry + ESC-50 audio)
+One-time (offline, needs ESC-50 unpacked in `data/raw/esc50/x`, git-ignored, CC BY-NC):
+```bash
+uv run python scripts/build_clip_bank.py
+uv run python scripts/train_detector.py
+npm --prefix frontend run build
+uv run python -m subsurface.api.app   # open http://127.0.0.1:8765
+```
+Pick a scenario and an operating point in the left panel. Held-out evaluation: `uv run python scripts/eval_detection.py --out docs/quality/eval_iter002_test.json` (refuses to overwrite). Results and limits: `docs/quality/ENGINEERING_VALIDATION.md`.
