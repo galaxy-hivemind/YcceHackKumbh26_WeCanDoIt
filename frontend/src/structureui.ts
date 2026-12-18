@@ -1,16 +1,18 @@
 // ITERATION_007: the "Structure (Part B)" tab: create or load a scene, preview it, edit the feature sheet.
 import * as api from "./api";
-import type { FieldDef, SheetView, StructPayload } from "./api";
+import type { Analysis, FieldDef, SheetView, StructPayload } from "./api";
 import { fitBounds, makeProjector, niceStep } from "./layout";
-import { MATERIAL_FILL, confidenceBand, fieldEditPayload, sideOutlines, sourceLabel } from "./structure";
+import { MATERIAL_FILL, STATUS_COLOUR, confidenceBand, fieldEditPayload, pct, rankingRow, sideOutlines, sourceLabel, whatIfSummary } from "./structure";
 import { esc } from "./text";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const MAX_SCENE_FILE = 2 * 1024 * 1024;
 let current: StructPayload | null = null;
 let defs: FieldDef[] = [];
+let analysis: Analysis | null = null;
+let highlight: Set<string> = new Set();
 
-export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTruth: boolean): void {
+export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTruth: boolean, an: Analysis | null = null, hl: Set<string> = new Set()): void {
   const dpr = window.devicePixelRatio || 1, w = Math.max(cv.clientWidth, 60), h = Math.max(cv.clientHeight, 60);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const g = cv.getContext("2d")!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
@@ -38,6 +40,19 @@ export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTru
     g.closePath();
     g.fillStyle = MATERIAL_FILL[o.material] ?? "#8a94a0"; g.globalAlpha = 0.85; g.fill(); g.globalAlpha = 1;
     g.lineWidth = crit.has(o.id) ? 3 : 1; g.strokeStyle = crit.has(o.id) ? "#ff4d6d" : "#0b0e12"; g.stroke();
+    const st = an?.elements.find((e) => e.id === o.id);
+    if (st) { g.lineWidth = 4; g.strokeStyle = STATUS_COLOUR[st.status]; g.stroke(); }
+    if (hl.has(o.id)) { g.setLineDash([5, 3]); g.lineWidth = 3; g.strokeStyle = "#ffffff"; g.stroke(); g.setLineDash([]); }
+  }
+  if (an) {
+    for (const o of outs) {
+      const st = an.elements.find((e) => e.id === o.id);
+      if (!st || o.poly.length === 0) continue;
+      const cx = o.poly.reduce((a, q) => a + q[0], 0) / o.poly.length, cz = o.poly.reduce((a, q) => a + q[1], 0) / o.poly.length;
+      const [px, py] = pr.toPx(cx, cz);
+      g.fillStyle = "#04121f"; g.fillText(`${st.rank}`, px - 4, py);
+    }
+    g.fillStyle = "#e6edf3"; g.fillText("outline: red = keystone, amber = watch, green = lower risk; number = removal order", 8, h - 22);
   }
   if (showTruth && p.truth) {
     for (const o of outs) if (crit.has(o.id) && o.poly.length) {
@@ -54,6 +69,7 @@ export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTru
   g.strokeStyle = "#e6edf3"; g.lineWidth = 2; g.beginPath(); g.moveTo(14, h - 10); g.lineTo(14 + len, h - 10); g.stroke();
   g.fillStyle = "#e6edf3"; g.fillText(`${step} m`, 20 + len, h - 10);
   cv.dataset.drawn = String(outs.length);
+  cv.dataset.analysed = an ? String(an.elements.length) : "0";
 }
 
 function showError(msg: string) { $("st-error").textContent = msg; }
@@ -92,8 +108,33 @@ function renderScene(p: StructPayload) {
   $("st-summary").textContent = `${s.name}${s.case ? ` (case ${s.case}, seed ${String(s.seed)})` : ""}: ${s.n_elements} elements, ${Math.round(s.total_mass_kg)} kg, ${s.n_contacts} contacts, hash ${s.hash.slice(0, 10)}`;
   $("st-warnings").innerHTML = p.warnings.map((w) => `<li>${esc(w)}</li>`).join("");
   showError("");
-  drawStructScene($("st-canvas") as HTMLCanvasElement, p, ($("st-truth") as HTMLInputElement).checked);
+  analysis = null; highlight = new Set();
+  for (const id of ["st-rank", "st-sens", "st-damage", "st-whatif-out", "st-status"]) $(id).innerHTML = "";
+  ($("st-wi-el") as HTMLSelectElement).innerHTML = p.scene.elements.map((e) => `<option value="${esc(e.id)}">${esc(e.id)}</option>`).join("");
+  for (const id of ["st-analyze", "st-wi", "st-wi-el"]) ($(id) as HTMLButtonElement).disabled = false;
+  redrawStructure();
   renderSheet(p.sheet);
+}
+
+function renderAnalysis(a: Analysis) {
+  analysis = a; highlight = new Set();
+  const rows = a.ranking.map((e) => ({ r: rankingRow(e), e }));
+  $("st-rank").innerHTML = '<table><thead><tr><th>#</th><th>element</th><th>status</th><th>keystone in</th><th>drops</th><th>movement</th><th>reserve left</th><th>why</th></tr></thead><tbody>'
+    + rows.map(({ r, e }) => `<tr data-testid="rank-row" data-id="${esc(r.id)}" data-status="${esc(e.status)}"><td>${esc(String(r.rank))}</td><td>${esc(r.id)}</td>`
+      + `<td><span class="stat ${esc(e.status)}">${esc(r.status)}</span></td><td>${esc(r.share)}</td><td>${esc(r.dropped)}</td><td>${esc(r.movement)}</td><td>${esc(r.reserve)}</td><td>${esc(e.reason)}</td></tr>`).join("")
+    + "</tbody></table>";
+  const s = a.settings;
+  $("st-status").textContent = `Done in ${a.elapsed_s} s: ${s.runs} runs, seed ${s.seed}, typical friction ${s.mu_nominal.toFixed(2)} (sampled ${s.mu_range_sampled[0]} to ${s.mu_range_sampled[1]}). `
+    + `Red = keystone in at least ${pct(s.red_share)} of runs, amber = at least ${pct(s.amber_share)}. The intact scene stands in ${pct(a.intact_stands_share)} of runs.`
+    + (a.intact_stands_share < 1 ? " WARNING: in the other runs the scene already loses pieces, so every element is flagged." : "");
+  const top = Object.entries(a.sensitivity.top3_share).map(([i, v]) => `${esc(a.elements[Number(i)]?.id ?? i)} ${pct(v)}`).join(", ");
+  $("st-sens").innerHTML = `Ranking sensitivity: the three lowest-risk elements stay in the top three in this share of ${esc(String(a.sensitivity.variants))} other friction and damage assumptions: ${top}.`;
+  $("st-damage").innerHTML = (a.damage_applied.length
+    ? "Damage factors applied (UNREVIEWED engineering assumptions, to be checked by a civil engineer): " + a.damage_applied.map((d) => `${esc(d.field)}=${esc(String(d.value))} x${esc(String(d.factor))} (${esc(d.source)}, conf ${esc(String(d.confidence))})`).join("; ")
+    : "No damage factors applied (feature sheet empty or no matching values).")
+    + ` Damage table status: ${esc(a.damage_table_status)}.`
+    + (a.low_confidence_inputs.length ? ` Low-confidence AI inputs, treated conservatively: ${a.low_confidence_inputs.map(esc).join(", ")}.` : "");
+  redrawStructure();
 }
 
 async function guard(fn: () => Promise<void>) {
@@ -158,10 +199,29 @@ export async function initStructure() {
     const sid = current.structure_id, view = await api.structImport(sid, sheet);
     if (current?.structure_id === sid) renderSheet(view);
   }));
-  $("st-truth").addEventListener("change", () => { if (current) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked); });
-  window.addEventListener("resize", () => { if (current && !$("structure").classList.contains("hidden")) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked); });
+  $("st-analyze").addEventListener("click", () => guard(async () => {
+    if (!current) return;
+    const sid = current.structure_id, btn = $("st-analyze") as HTMLButtonElement;
+    const runs = Math.round(Number(($("st-runs") as HTMLInputElement).value));
+    if (!Number.isFinite(runs) || runs < 10 || runs > 1000) throw new api.ApiError("BAD_PARAMETER", "runs must be a whole number from 10 to 1000");
+    btn.disabled = true; $("st-status").textContent = "Analysing ... (each removal is solved at several friction values)";
+    try {
+      const a = await api.structAnalyze(sid, { runs, seed: 0 });
+      if (current?.structure_id === sid) renderAnalysis(a);
+    } finally { btn.disabled = false; }
+  }));
+  $("st-wi").addEventListener("click", () => guard(async () => {
+    if (!current) return;
+    const sid = current.structure_id, id = ($("st-wi-el") as HTMLSelectElement).value;
+    const w = await api.structWhatIf(sid, { element_id: id, mu: analysis?.settings.mu_nominal ?? 0.6 });
+    if (current?.structure_id !== sid) return;
+    $("st-whatif-out").textContent = whatIfSummary(w);
+    highlight = new Set([w.removed, ...w.fallen]); redrawStructure();
+  }));
+  $("st-truth").addEventListener("change", () => { if (current) redrawStructure(); });
+  window.addEventListener("resize", () => { if (current && !$("structure").classList.contains("hidden")) redrawStructure(); });
 }
 
 export function redrawStructure() {
-  if (current) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked);
+  if (current) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked, analysis, highlight);
 }

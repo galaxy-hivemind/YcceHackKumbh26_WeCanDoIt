@@ -397,3 +397,61 @@ def test_api_scene_with_hostile_name_is_returned_as_data(client):
     }
     r = client.post("/api/structure/scene", json={"scene": ok})
     assert r.status_code == 200 and r.json()["scene"]["summary"]["name"] == ok["name"]
+
+
+# ---- ITERATION_008 API ---------------------------------------------------------------------------------------------
+def test_api_analyze_returns_keystone_map_and_ranking(client):
+    sid = client.post("/api/structure/scene", json={"case": "lintel_on_two_columns", "seed": 1}).json()["structure_id"]
+    r = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "seed": 3})
+    assert r.status_code == 200
+    body = r.json()
+    by = {e["id"]: e for e in body["elements"]}
+    assert by["col_left"]["status"] == "red" and by["col_right"]["status"] == "red"
+    assert by["loose_block"]["status"] == "green" and by["loose_block"]["rank"] == 1
+    assert body["settings"]["runs"] == 20 and "not an engineering approval" in body["notice"].lower()
+    assert client.post(f"/api/structure/{sid}/analyze").status_code == 200  # defaults
+
+
+def test_api_analyze_uses_the_sheet_and_whatif_works(client):
+    sid = client.post("/api/structure/scene", json={"case": "arch_with_keystone", "seed": 3}).json()["structure_id"]
+    for f, v in (("wetness", "flooded"), ("connection_state", "failed"), ("heat_fire", "burned")):
+        client.patch(f"/api/structure/{sid}/sheet", json={"field": f, "value": v})
+    body = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20}).json()
+    assert body["intact_stands_share"] < 1.0 and len(body["damage_applied"]) == 3
+    w = client.post(f"/api/structure/{sid}/whatif", json={"element_id": "loose_block", "mu": 0.6}).json()
+    assert w["fallen"] == [] and w["keystone"] is False
+
+
+def test_api_analyze_and_whatif_validation_and_busy(client, monkeypatch):
+    sid = client.post("/api/structure/scene", json={"case": "random_pile", "seed": 0}).json()["structure_id"]
+    for bad in ({"runs": 5}, {"runs": 5000}, {"runs": True}, {"runs": "20"}, {"seed": -1}, {"runs": 20.5}):
+        assert client.post(f"/api/structure/{sid}/analyze", json=bad).status_code == 422
+    assert client.post(f"/api/structure/{sid}/whatif", json={"element_id": "nope"}).status_code == 422
+    assert client.post(f"/api/structure/{sid}/whatif", json={"element_id": "b0_0", "mu": 9}).status_code == 422
+    assert client.post("/api/structure/" + "0" * 32 + "/analyze", json={}).status_code == 404
+    from subsurface.api import structure as st
+
+    monkeypatch.setattr(st, "_analysis_slot", type("S", (), {"acquire": lambda self, blocking=False: False})())
+    r = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20})
+    assert r.status_code == 503 and r.json()["detail"]["code"] == E.BUSY
+
+
+def test_api_oversized_scene_analysis_is_refused_with_a_typed_error(client):
+    v = [[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)]
+    els = [{"id": f"b{i}", "vertices": [[a + i * 1.5, b, c] for a, b, c in v]} for i in range(61)]
+    sid = client.post("/api/structure/scene", json={"scene": {"elements": els}}).json()["structure_id"]
+    r = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20})
+    assert r.status_code == 422 and r.json()["code"] == E.SCENE_TOO_LARGE
+
+
+def test_api_requests_reject_unknown_fields_and_bad_ids_and_cache_results(client):
+    sid = client.post("/api/structure/scene", json={"case": "lintel_on_two_columns", "seed": 1}).json()["structure_id"]
+    assert client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "extra": 1}).status_code == 422
+    assert client.post(f"/api/structure/{sid}/whatif", json={"element_id": "a b"}).status_code == 422
+    assert client.post(f"/api/structure/{sid}/whatif", json={"element_id": "lintel", "mu": 0.9}).status_code == 422
+    first = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "seed": 2}).json()
+    second = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "seed": 2}).json()
+    assert first == second  # identical request: served from the cache, including the elapsed time field
+    client.patch(f"/api/structure/{sid}/sheet", json={"field": "wetness", "value": "wet"})
+    third = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "seed": 2}).json()
+    assert third["damage_applied"] and not first["damage_applied"]

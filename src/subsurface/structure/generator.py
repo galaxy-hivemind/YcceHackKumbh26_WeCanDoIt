@@ -164,12 +164,14 @@ def _lintel(rng: np.random.Generator, g: float) -> Scene:
 def _lean_to(rng: np.random.Generator, g: float) -> Scene:
     ang = math.radians(float(rng.uniform(62, 72)))
     length, thick = 3.0, 0.3
-    wall = _box("wall", (0.0, 0.0, g + 1.5), (0.5, 3.0, 3.0), "concrete")
+    wall = _box(
+        "wall", (0.0, 0.0, g + 1.5), (1.0, 3.0, 3.0), "concrete"
+    )  # 1 m thick: a 0.5 m wall tips (found by the 008 solver)
     cen = np.array([2.0, 0.0, g + 1.5])
     pts = box_vertices(cen, (length, 2.0, thick))
-    pts = _rot_y(pts, cen, -ang)  # tilts the slab so its upper end leans toward the wall (-x)
+    pts = _rot_y(pts, cen, ang)  # upper end leans toward the wall (-x); the 007 version leaned away (found by 008)
     pts[:, 2] += g - pts[:, 2].min()
-    pts[:, 0] += 0.25 - pts[:, 0].min()  # the leftmost vertex touches the wall face at x = +0.25
+    pts[:, 0] += 0.5 - pts[:, 0].min()  # the leftmost vertex touches the wall face at x = +0.5
     slab = Element.build("slab", "slab", "reinforced_concrete", pts)
     loose = _box("loose_block", (5.0, 0.0, g + 0.25), (0.5, 0.5, 0.5), "concrete")
     truth = {

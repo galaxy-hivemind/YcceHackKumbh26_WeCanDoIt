@@ -1,7 +1,7 @@
 ---
 iteration: 008
 title: Stability engine, keystone map and removal ranking
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -54,3 +54,12 @@ Routes (009), CNN (010), shoring/FoS (011), dynamic collapse simulation, fractur
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_008`.
+- 2026-12-18: developer typed `APPROVE ITERATION_008` (hook confirmed the exact phrase); file re-read from disk, unchanged since commit 498149b; moved to approved/. Defaults used for Q1-Q4. Branch stacked on feat/structure-scene-sheet because PR #7 (ITERATION_007) is not merged yet.
+
+## Amendment 2026-12-18 (append-only, recorded at implementation)
+- No cohesion or tension is modelled (D-018); damage acts on friction only.
+- Endpoints are `POST /api/structure/{sid}/analyze` and `/{sid}/whatif`, not `/api/structure/analyze`.
+- Keystone movement bound: unknown is treated as 5 cm or more (D-020). Monte Carlo is a lookup on a friction grid (D-019); where the intact scene fails every element is flagged.
+- What-if friction limited to 0.05 to 0.8; analysis cap 60 elements, practical limit about 24 to 30 (QA-044).
+- 007 generator corrected (lean-to slab direction, wall 1 m thick).
+- Review fixes: SEC-050..058, QA-040 (flattest contact plane). Open: QA-041..044, QA-047.

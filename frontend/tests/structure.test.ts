@@ -65,3 +65,42 @@ describe("labels", () => {
     expect(sourceLabel("edited")).toBe("edited");
   });
 });
+
+import type { RankedElement, WhatIf } from "../src/api";
+import { STATUS_COLOUR, pct, rankingRow, statusLabel, whatIfSummary } from "../src/structure";
+
+const el = (o: Partial<RankedElement>): RankedElement => ({
+  id: "x", status: "green", p_keystone: 0, rank: 1, risk: 0, fallen: [], fallen_mass_kg: 0, movement_potential_m: 0, movement_unknown: false,
+  margin_ratio: 1, mass_kg: 1, reason: "", low_confidence_inputs: [], intact_standing: true, ...o,
+});
+
+describe("ITERATION_008 wording and rows", () => {
+  it("status words never say 'safe' and colour is not the only cue", () => {
+    for (const s of ["red", "amber", "green"] as const) {
+      expect(statusLabel(s).toLowerCase()).not.toContain("safe");
+      expect(STATUS_COLOUR[s]).toMatch(/^#[0-9a-f]{6}$/);
+    }
+    expect(statusLabel("red")).toBe("KEYSTONE: avoid");
+    expect(statusLabel("green")).toBe("lower risk");
+  });
+  it("pct clamps and rounds", () => {
+    expect([-0.2, 0, 0.004, 0.005, 0.2, 0.999, 1, 1.7].map(pct)).toEqual(["0%", "0%", "0%", "1%", "20%", "100%", "100%", "100%"]);
+  });
+  it("ranking row shows the three driving numbers", () => {
+    const r = rankingRow(el({ id: "v4", status: "red", p_keystone: 0.85, rank: 7, fallen: ["a", "b"], fallen_mass_kg: 1234.4, movement_potential_m: 0.1234, margin_ratio: 0 }));
+    expect(r).toMatchObject({ rank: 7, id: "v4", share: "85%", dropped: "2 element(s), 1234 kg", movement: "0.12 m", reserve: "0%" });
+  });
+  it("unknown movement is stated as treated like 5 cm or more; no collapse shows a dash", () => {
+    expect(rankingRow(el({ fallen: ["a"], movement_potential_m: null })).movement).toContain("5 cm or more");
+    expect(rankingRow(el({})).movement).toBe("-");
+    expect(rankingRow(el({})).dropped).toBe("none");
+  });
+  const w = (o: Partial<WhatIf>): WhatIf => ({ removed: "c", mu: 0.6, fallen: [], fallen_mass_kg: 0, keystone: false, movement_potential_m: 0, movement_unknown: false, margin_ratio: 0.9, already_fallen_at_this_friction: [], notice: "", ...o });
+  it("what-if summary covers no-collapse, collapse, and an already failing scene", () => {
+    expect(whatIfSummary(w({}))).toContain("nothing loses support");
+    expect(whatIfSummary(w({}))).toContain("90%");
+    const c = whatIfSummary(w({ fallen: ["l"], fallen_mass_kg: 4800, keystone: true, movement_potential_m: null }));
+    expect(c).toContain("4800 kg"); expect(c).toContain("keystone"); expect(c).toContain("5 cm or more");
+    expect(whatIfSummary(w({ already_fallen_at_this_friction: ["s"] }))).toContain("not reliable");
+  });
+});

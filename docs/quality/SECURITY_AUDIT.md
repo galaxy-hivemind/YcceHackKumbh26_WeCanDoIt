@@ -134,3 +134,12 @@ Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Med
 | SEC-047 | Info | `_SID` regex matched a trailing newline | Fixed | `fullmatch`; test |
 | SEC-048 | Info | Unknown-key names echoed in errors; bidi characters in names; LRU eviction mid-edit | Accepted | Rendered with `textContent`; bounded store |
 | SEC-049 | Info | Wording | No action | Notices present; "victim (given)" is honest |
+| SEC-050 | Medium | 008: the 90 s analysis budget was checked only between solves; HiGHS had no time limit; contact building unbounded; timeout returned `SCENE_TOO_LARGE` | Fixed | `time_limit` passed to every `linprog` (status 1 = timeout), deadline checked per contact pair, `MAX_LP_COLUMNS = 20000` cap, new code `ANALYSIS_TIMEOUT`; 4 tests. Not measured against a worst-case hostile scene beyond QA's 60-block runs (refused cleanly at about 92 s, 200-350 MB) |
+| SEC-051 | Medium | 008: one analysis slot, no cancellation, any local client can hold it; GIL behaviour during a solve not verified | Partly fixed | Identical repeat requests are served from a per-structure cache; the slot and the 90 s cap remain. **Open:** no per-client limit, a worker thread cannot be cancelled, and whether `/api/health` stays responsive during a solve is not measured. Loopback only |
+| SEC-052 | Medium | 008: unknown or zero reserve read as "no loss" (ratio 1.0; solver failure became 0.0) | Fixed | Zero reserve before removal gives ratio 0; a non-optimal margin solve raises an error; tests with a mocked solver |
+| SEC-053 | Low | 008: an element already unstable at typical friction could read as low risk | Fixed | Forced red, p = 1, reason "Already unstable"; test |
+| SEC-054 | Low | 008: what-if friction accepted up to 1.5, far outside the sampled range | Fixed | Limited to 0.8; response echoes `mu_in_sampled_range` and `damage_table_status`; tests |
+| SEC-055 | Low | 008: friction range and model limits not disclosed in the UI | Fixed | `st-assumptions` line and damage-table status always shown; Playwright assertion |
+| SEC-056 | Info | 008: request models | Fixed | `extra="forbid"`, id pattern |
+| SEC-057 | Info | 008: damage factors only lower friction; sheet is validated | No action | |
+| SEC-058 | Info | 008: numbers interpolated into innerHTML unescaped (not exploitable) | Fixed | Wrapped with `esc(String(...))` |

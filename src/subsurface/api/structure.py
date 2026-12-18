@@ -5,6 +5,7 @@ Every error is typed (code + message); bodies are size-capped by the app middlew
 
 from __future__ import annotations
 
+import json
 import re
 import threading
 import uuid
@@ -12,10 +13,11 @@ from collections import OrderedDict
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 
 from .. import errors as E
 from ..structure import features as F
+from ..structure import removal as R
 from ..structure.generator import CASES, generate
 from ..structure.scene import Scene
 
@@ -23,6 +25,7 @@ router = APIRouter(prefix="/api/structure")
 MAX_STRUCTURES = 16
 _lock = threading.Lock()
 _store: OrderedDict[str, dict] = OrderedDict()
+_analysis_slot = threading.BoundedSemaphore(1)  # a full analysis is minutes of LP work at worst: one at a time
 _slots = threading.BoundedSemaphore(2)  # scene validation runs optimisation problems: at most two at once
 _SID = re.compile(r"^[0-9a-f]{32}$")
 NOTICE = "Decision support only. Scenes here are simulated or entered; nothing is an engineering approval."
@@ -47,6 +50,18 @@ class SheetEdit(BaseModel):
     source: Literal["manual", "ai"] = "manual"
     confidence: StrictFloat | StrictInt | None = None
     updated_by: str = Field("operator", max_length=64)
+
+
+class AnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    runs: StrictInt = Field(200, ge=10, le=R.MAX_RUNS)
+    seed: StrictInt = Field(0, ge=0, le=2**31 - 1)
+
+
+class WhatIfRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    element_id: str = Field(max_length=64, pattern=r"^[A-Za-z0-9_.\-]{1,64}$")
+    mu: StrictFloat | StrictInt = Field(0.6, ge=0.05, le=R.WHATIF_MU_MAX)
 
 
 class SheetImport(BaseModel):
@@ -160,3 +175,38 @@ def import_sheet(sid: str, body: SheetImport):
     with _lock:
         item["sheet"].replace_all(new)
         return item["sheet"].view()
+
+
+@router.post("/{sid}/analyze")
+def analyze_structure(sid: str, req: AnalyzeRequest | None = None):
+    """Keystone map and removal ranking (screening estimate on simulated or entered data)."""
+    req = req or AnalyzeRequest()
+    item = _get(sid)
+    if not _analysis_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "an analysis is already running"})
+    try:
+        with _lock:
+            fields = {k: dict(v) for k, v in item["sheet"].fields.items()}
+        key = (json.dumps(fields, sort_keys=True), req.runs, req.seed)
+        cached = item.get("analysis_cache")
+        if cached and cached[0] == key:
+            result = cached[1]  # same scene, sheet, runs and seed: no need to solve again
+        else:
+            result = R.analyze(item["scene"], fields, runs=req.runs, seed=req.seed)
+            item["analysis_cache"] = (key, result)
+    finally:
+        _analysis_slot.release()
+    return {"structure_id": sid, **result}
+
+
+@router.post("/{sid}/whatif")
+def whatif_structure(sid: str, req: WhatIfRequest):
+    """Virtually remove one element and list what loses support."""
+    item = _get(sid)
+    if not _analysis_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "an analysis is already running"})
+    try:
+        result = R.whatif(item["scene"], req.element_id, float(req.mu))
+    finally:
+        _analysis_slot.release()
+    return {"structure_id": sid, **result}

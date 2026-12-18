@@ -158,3 +158,85 @@ test("a scene file that carries its own 'truth' is refused", async ({ page }) =>
   await page.getByTestId("st-load").click();
   await expect(page.getByTestId("st-error")).toContainText("truth");
 });
+
+test("analyse the arch: crown is red, loose block is green and first to remove, what-if shows the collapse, no external requests", async ({ page }) => {
+  const external = await blockExternal(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await openStructure(page);
+  await page.getByTestId("st-case").selectOption("arch_with_keystone");
+  await page.getByTestId("st-seed").fill("3");
+  await expect(page.getByTestId("st-analyze")).toBeDisabled();
+  await page.getByTestId("st-make").click();
+  await expect(page.getByTestId("st-summary")).toContainText("12 elements");
+  await expect(page.getByTestId("st-analyze")).toBeEnabled();
+
+  await page.getByTestId("st-runs").fill("30");
+  const [resp] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/analyze")),
+    page.getByTestId("st-analyze").click(),
+  ]);
+  const api = await resp.json();
+  const crown = "v4";
+  await expect(page.getByTestId("rank-row")).toHaveCount(12);
+  await expect(page.locator(`[data-testid="rank-row"][data-id="${crown}"]`)).toHaveAttribute("data-status", "red");
+  await expect(page.locator('[data-testid="rank-row"][data-id="loose_block"]')).toHaveAttribute("data-status", "green");
+  await expect(page.getByTestId("rank-row").first()).toHaveAttribute("data-id", "loose_block");
+  await expect(page.locator('[data-testid="rank-row"][data-id="v4"]')).toContainText("KEYSTONE: avoid");
+  await expect(page.getByTestId("st-canvas")).toHaveAttribute("data-analysed", "12");
+  await expect(page.getByTestId("st-banner")).toContainText("not a safety statement");
+  await expect(page.getByTestId("st-damage")).toContainText("No damage factors applied");
+  await expect(page.getByTestId("st-assumptions")).toContainText("not reviewed by a civil engineer");
+  await expect(page.getByTestId("st-damage")).toContainText("Damage table status: unreviewed");
+  // numbers on screen equal the API numbers
+  const apiCrown = api.elements.find((e: { id: string }) => e.id === crown);
+  await expect(page.locator(`[data-testid="rank-row"][data-id="${crown}"]`)).toContainText(`${Math.round(apiCrown.p_keystone * 100)}%`);
+  expect((await page.locator("#structure").innerText()).toLowerCase()).not.toContain(" safe ");
+
+  await page.getByTestId("st-wi-el").selectOption(crown);
+  await page.getByTestId("st-wi").click();
+  await expect(page.getByTestId("st-whatif-out")).toContainText("lose support");
+  await expect(page.getByTestId("st-whatif-out")).toContainText("keystone");
+  await page.getByTestId("st-wi-el").selectOption("loose_block");
+  await page.getByTestId("st-wi").click();
+  await expect(page.getByTestId("st-whatif-out")).toContainText("nothing loses support");
+
+  // a sheet entry changes the analysis inputs: flooded + failed connections + burned makes the intact arch fail in some runs
+  await page.getByTestId("f-wetness").selectOption("flooded");
+  await page.getByTestId("f-connection_state").selectOption("failed");
+  await page.getByTestId("f-heat_fire").selectOption("burned");
+  await page.getByTestId("st-analyze").click();
+  await expect(page.getByTestId("st-status")).toContainText("WARNING", { timeout: 60_000 });
+  await expect(page.getByTestId("st-damage")).toContainText("UNREVIEWED");
+  expect(external).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("a new scene clears the previous analysis", async ({ page }) => {
+  await openStructure(page);
+  await page.getByTestId("st-case").selectOption("lintel_on_two_columns");
+  await page.getByTestId("st-make").click();
+  await page.getByTestId("st-analyze").click();
+  await expect(page.getByTestId("rank-row")).toHaveCount(4, { timeout: 60_000 });
+  await page.getByTestId("st-case").selectOption("lean_to_slab");
+  await page.getByTestId("st-make").click();
+  await expect(page.getByTestId("rank-row")).toHaveCount(0);
+  await expect(page.getByTestId("st-canvas")).toHaveAttribute("data-analysed", "0");
+});
+
+test("screenshot: arch analysis (SCREENSHOTS=1)", async ({ page }) => {
+  test.skip(!process.env.SCREENSHOTS, "set SCREENSHOTS=1 to regenerate");
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await openStructure(page);
+  await page.getByTestId("st-case").selectOption("arch_with_keystone");
+  await page.getByTestId("st-seed").fill("3");
+  await page.getByTestId("st-make").click();
+  await page.getByTestId("st-runs").fill("60");
+  await page.getByTestId("st-analyze").click();
+  await expect(page.getByTestId("rank-row")).toHaveCount(12, { timeout: 60_000 });
+  await page.getByTestId("st-wi-el").selectOption("v4");
+  await page.getByTestId("st-wi").click();
+  await expect(page.getByTestId("st-whatif-out")).toContainText("lose support");
+  await page.screenshot({ path: "../docs/quality/screens/structure_arch_analysis.png", fullPage: true });
+});

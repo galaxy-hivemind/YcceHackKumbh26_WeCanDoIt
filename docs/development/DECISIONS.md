@@ -47,3 +47,14 @@ Renamed from `NO_SURVIVOR_SIGNAL` because that name could be read as proof of ab
 
 ## D-015 — Default operating point stays `recall` (2026-12-18) — Accepted (developer decision)
 Confirms D-012. Known cost, accepted: about a third of coherent ESC-50 clutter is passed as CANDIDATE in this mode (134/400 on held-out fold 5); the UI offers `balanced` and `strict`. The UI text says the mode is tuned on synthetic data.
+
+## D-018 — Static limit equilibrium without cohesion or tension (2026-12-18) — Accepted for ITERATION_008 (developer review pending)
+Blocks are rigid and convex, contacts are dry Coulomb friction, no tension. Conservative for loose rubble, pessimistic for mortared masonry (it can call a mortared arch unstable). Cohesion was in the draft's wording ("tensile/shear capacity reduced by damage") but is not modelled; damage acts on friction only. To revisit with a civil engineer.
+
+## D-019 — Monte Carlo evaluated by lookup on a friction grid (2026-12-18) — Accepted for ITERATION_008
+Solving every removal for every run is minutes of LP work. Removals are solved at the 0.05-step friction grid points the runs fall on and each run uses the nearest grid value below its friction (conservative). Where the intact structure already fails at a friction, every element counts as a keystone (so damage never reads safer). Cost: results are rounded down to the grid; the sampling is over friction only (other uncertainties enter through the damage table).
+
+## D-020 — Keystone rule is a screening rule, not a displacement measurement (2026-12-18) — Accepted for ITERATION_008
+Keystone = some block loses equilibrium and its free drop is unknown or at least 5 cm (the rubric threshold). Sliding or tipping on a surface is not bounded, so it counts as 5 cm or more. This over-flags rather than under-flags. It is labelled as a screening estimate everywhere.
+
+(Numbering note: D-016 and D-017 are in PR #6; D-018 to D-020 are numbered after them so the two branches do not collide.)

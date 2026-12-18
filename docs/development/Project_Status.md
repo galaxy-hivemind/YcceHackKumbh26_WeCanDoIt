@@ -62,3 +62,11 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 - Independent security review (SEC-040..049: 2 Medium, 5 Low, 3 Info) and QA pass (QA-031..039) done; fixes applied and tested. **Not independently re-reviewed.** Open: QA-034 (raw pydantic shape on bad request bodies), QA-039 (arch truth unverified until ITERATION_008), SEC-040 residual (a crafted scene can hold a slot up to 20 s), SEC-044 accepted limit.
 - No stability or keystone computation exists yet (ITERATION_008). Everything Part B shows is simulated or entered by hand.
 - Decision for the developers: criterion 3 reading (QA-038): first manual entry stays `manual`; only a person changing an AI or already-edited value becomes `edited`.
+
+## ITERATION_008 update (2026-12-18, branch `feat/stability-engine`, stacked on `feat/structure-scene-sheet`)
+- Status **IMPLEMENTING -> VERIFYING**. Built: rigid-block limit-equilibrium solver, keystone map, removal ranking, what-if, Monte Carlo over friction with an unreviewed damage table, analyse and what-if API, UI panel. See `docs/architecture/STABILITY_ENGINE.md` and decisions D-018 to D-020.
+- Independent security review (SEC-050..058) and QA pass (QA-040..047) done; Medium and High findings fixed except those listed open. **Fixes not independently re-reviewed.**
+- Open: QA-041 (2 cm contact tolerance is non-conservative), QA-042 to 044, QA-047 (mutation survivor tests), SEC-051 residual. Practical limit about 24 to 30 elements (QA-044).
+- Fixed in the 007 generator: the lean-to scene leaned away from the wall and the wall was too thin; recorded in the architecture doc.
+- Offline: Vitest and Playwright pass under the outbound-deny sandbox profile. 354 pytest, 90 Vitest, 18 Playwright (4 skipped screenshot specs).
+- Not verified: pytest under the sandbox, performance on worst-case scenes beyond QA's runs, anything on real rubble. All results come from simulated scenes.
