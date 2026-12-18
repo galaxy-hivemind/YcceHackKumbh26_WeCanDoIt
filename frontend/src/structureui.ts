@@ -250,7 +250,7 @@ export async function initStructure() {
       if (current?.structure_id !== sid) return;
       routes = r;
       $("st-plan").classList.remove("hidden");
-      $("st-routes-out").textContent = `${r.message} ${r.notice} Clearance ${r.settings.width_m} m wide x ${r.settings.height_m} m high (assumption, adjustable in the API).`;
+      $("st-routes-out").textContent = `${r.message} ${r.notice} Clearance ${r.settings.width_m} m wide x ${r.settings.height_m} m high (assumed, not from a protocol; adjustable in the API). Exposure margin ${r.settings.exposure_margin_m} m is also assumed. Rescuer load on the surfaces is not modelled.`;
       $("st-routes-list").innerHTML = r.routes.length
         ? "<ol>" + r.routes.map((x) => `<li data-testid="route-row" data-rank="${esc(String(x.rank))}" style="color:${ROUTE_COLOURS[(x.rank - 1) % ROUTE_COLOURS.length]}"><span style="color:var(--fg)">${esc(routeSummary(x))} score ${esc(x.score.toFixed(3))} (lower is better)</span></li>`).join("") + "</ol>"
         : "<div data-testid=\"no-route\">No route found.</div>";

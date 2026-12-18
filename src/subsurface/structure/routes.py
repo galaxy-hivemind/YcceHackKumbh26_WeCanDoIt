@@ -66,15 +66,28 @@ class Grid:
         return int(i[0]), int(i[1]), int(i[2])
 
 
-def _occupied(scene: Scene, pts: np.ndarray) -> np.ndarray:
+def _tick(deadline: float | None) -> None:
+    if deadline is not None and time.monotonic() > deadline:
+        raise _bad("route search time budget exceeded", E.ANALYSIS_TIMEOUT)
+
+
+def _near_box(e, pts: np.ndarray, pad: float) -> np.ndarray:
+    """Indices of the points inside the element's bounding box grown by pad (the only ones that can matter)."""
+    lo, hi = e.vertices.min(axis=0) - pad, e.vertices.max(axis=0) + pad
+    return np.nonzero(np.all((pts >= lo) & (pts <= hi), axis=1))[0]
+
+
+def _occupied(scene: Scene, pts: np.ndarray, deadline: float | None = None) -> np.ndarray:
     occ = pts[:, 2] < scene.ground_z
     for e in scene.elements:
-        d = (pts @ e.eq[:, :3].T + e.eq[:, 3]).max(axis=1)
-        occ |= d <= 0
+        _tick(deadline)
+        idx = _near_box(e, pts, 1e-9)
+        if len(idx):
+            occ[idx] |= (pts[idx] @ e.eq[:, :3].T + e.eq[:, 3]).max(axis=1) <= 0
     return occ
 
 
-def build_grid(scene: Scene, vox: float = DEFAULT_VOXEL_M) -> Grid:
+def build_grid(scene: Scene, vox: float = DEFAULT_VOXEL_M, deadline: float | None = None) -> Grid:
     if isinstance(vox, bool) or not isinstance(vox, (int, float)) or not (MIN_VOXEL_M <= vox <= MAX_VOXEL_M):
         raise _bad(f"voxel size must be between {MIN_VOXEL_M} and {MAX_VOXEL_M} m")
     if scene.cavity:
@@ -90,7 +103,7 @@ def build_grid(scene: Scene, vox: float = DEFAULT_VOXEL_M) -> Grid:
     origin = lo - vox
     ii = np.indices(tuple(pad)).reshape(3, -1).T
     pts = origin + (ii + 0.5) * vox
-    occ_p = _occupied(scene, pts).reshape(tuple(pad))
+    occ_p = _occupied(scene, pts, deadline).reshape(tuple(pad))
     # cells strictly inside the cavity box only: outside the cavity box counts as not part of the void map
     inner = np.zeros(tuple(pad), dtype=bool)
     inner[1:-1, 1:-1, 1:-1] = True
@@ -240,7 +253,12 @@ def astar(
 
 
 def exposure_field(
-    scene: Scene, grid: Grid, element_risk: dict[str, float], margin: float, factor: float
+    scene: Scene,
+    grid: Grid,
+    element_risk: dict[str, float],
+    margin: float,
+    factor: float,
+    deadline: float | None = None,
 ) -> np.ndarray:
     """Per-cell exposure in 0..1: for each element, p_keystone * max(0, 1 - distance/margin); the largest wins."""
     shape = grid.shape
@@ -251,8 +269,12 @@ def exposure_field(
         p = element_risk.get(e.id, 0.0)
         if p <= 0:
             continue
-        d = np.maximum((pts @ e.eq[:, :3].T + e.eq[:, 3]).max(axis=1), 0.0)  # lower bound of the distance outside
-        out = np.maximum(out, p * np.clip(1.0 - d / margin, 0.0, 1.0))
+        _tick(deadline)
+        idx = _near_box(e, pts, margin)  # beyond the margin the exposure is 0
+        if not len(idx):
+            continue
+        d = np.maximum((pts[idx] @ e.eq[:, :3].T + e.eq[:, 3]).max(axis=1), 0.0)  # lower bound of the distance outside
+        out[idx] = np.maximum(out[idx], p * np.clip(1.0 - d / margin, 0.0, 1.0))
     return np.clip(out * factor, 0.0, 1.0).reshape(shape)
 
 
@@ -298,8 +320,8 @@ def _normalise_weights(weights: dict | None) -> dict:
         if set(weights) - set(DEFAULT_WEIGHTS):
             raise _bad(f"unknown weight(s): {sorted(set(weights) - set(DEFAULT_WEIGHTS))}")
         for k, x in weights.items():
-            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or x < 0:
-                raise _bad(f"weight '{k}' must be a finite number >= 0")
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or not (0 <= x <= 1e6):
+                raise _bad(f"weight '{k}' must be a number from 0 to 1e6")
             w[k] = float(x)
     tot = sum(w.values())
     if tot <= 0:
@@ -309,12 +331,12 @@ def _normalise_weights(weights: dict | None) -> dict:
 
 def _reason(i, r, st, terms, nearest_red):
     parts = [f"{st['length_m']:.1f} m"]
-    if st["max_exposure"] >= 0.5:
+    if st["max_exposure"] > 0:
         parts.append(f"passes within {EXPOSURE_MARGIN_M:g} m of a likely keystone ({nearest_red}) at its worst point")
-    elif st["max_exposure"] > 0:
-        parts.append("stays near, but not beside, elements that could be keystones")
     else:
-        parts.append("keeps clear of every element that could be a keystone")
+        parts.append(
+            f"keeps at least {EXPOSURE_MARGIN_M:g} m (assumed margin) from elements flagged as possible keystones"
+        )
     parts.append(f"narrowest {st['min_width_m']:.2f} m")
     parts.append(
         "a rescuer can back out" if st["retreat_ok"] else "backing out with a casualty is NOT possible (narrow point)"
@@ -352,7 +374,7 @@ def find_routes(
     if vic is None or len(vic) != 3 or not all(isinstance(c, (int, float)) and math.isfinite(c) for c in vic):
         raise _bad("no victim position: give one or set it in the scene")
     vic = np.array(vic, dtype=float)
-    grid = build_grid(scene, vox)
+    grid = build_grid(scene, vox, deadline)
     f = derive(grid)
     ok = walkable(f, width, height)
     base = {
@@ -376,7 +398,7 @@ def find_routes(
     ii = np.indices(grid.shape).reshape(3, -1).T
     cen = grid.origin + (ii + 0.5) * grid.vox
     near = (np.linalg.norm(cen - vic, axis=1) <= zone_radius_m).reshape(grid.shape)
-    goal = near & ok
+    goal = near & ok & _line_of_sight(grid, vic)
     inside = grid.index_of(vic) is not None
     if not inside:
         return {
@@ -385,6 +407,16 @@ def find_routes(
             "verdict": "no_route",
             "message": "The victim position is outside the mapped cavity.",
             "elapsed_s": 0.0,
+        }
+    vi = grid.index_of(vic)
+    if vi is not None and grid.occ[vi]:
+        return {
+            **base,
+            "routes": [],
+            "verdict": "no_route",
+            "message": "The victim position is inside a block: blocks would have to be removed first. "
+            "This tool routes through existing void only.",
+            "elapsed_s": round(time.monotonic() - t0, 3),
         }
     if not goal.any():
         return {
@@ -406,7 +438,7 @@ def find_routes(
         }
     risk = element_risk or {}
     expo = exposure_field(
-        scene, grid, risk, EXPOSURE_MARGIN_M, LOW_CONFIDENCE_EXPOSURE_FACTOR if low_confidence else 1.0
+        scene, grid, risk, EXPOSURE_MARGIN_M, LOW_CONFIDENCE_EXPOSURE_FACTOR if low_confidence else 1.0, deadline
     )
     pen = np.zeros(grid.shape)
     found: list[list] = []
@@ -463,7 +495,7 @@ def find_routes(
     msg = "No route from an open entry to the victim zone exists at these clearance limits."
     if routes:
         best = routes[0]
-        if best["retreat_ok"] and best["max_exposure"] < 0.5:
+        if best["retreat_ok"] and best["max_exposure"] == 0:
             verdict, msg = (
                 "lower_risk_route",
                 "The top route keeps clear of likely keystones and allows backing out. This is a screening estimate.",
@@ -473,13 +505,32 @@ def find_routes(
             msg = (
                 "No lower-risk route found: the best available route "
                 + (
-                    "passes close to a likely keystone"
-                    if best["max_exposure"] >= 0.5
+                    "passes within the exposure margin of a possible keystone"
+                    if best["max_exposure"] > 0
                     else "cannot be backed out with a casualty"
                 )
                 + ". Decide with a qualified engineer."
             )
     return {**base, "routes": routes, "verdict": verdict, "message": msg, "elapsed_s": round(time.monotonic() - t0, 3)}
+
+
+def _line_of_sight(grid: Grid, vic: np.ndarray) -> np.ndarray:
+    """Cells whose straight line to the victim crosses no occupied cell (a thin wall between them blocks it)."""
+    out = np.zeros(grid.shape, dtype=bool)
+    idx = grid.index_of(vic)
+    if idx is None or grid.occ[idx]:
+        return out  # the victim position itself is inside a block
+    ii = np.indices(grid.shape).reshape(3, -1).T
+    cen = grid.origin + (ii + 0.5) * grid.vox
+    near = ~grid.occ.reshape(-1) & (np.linalg.norm(cen - vic, axis=1) <= 5.0 + grid.vox)
+    top = np.array(grid.shape) - 1
+    for j in np.nonzero(near)[0]:
+        p = cen[j]
+        n = max(2, int(np.ceil(np.linalg.norm(p - vic) / (0.5 * grid.vox))))
+        pts = vic + (p - vic) * (np.arange(n + 1) / n)[:, None]
+        k = np.clip(np.floor((pts - grid.origin) / grid.vox).astype(int), 0, top)
+        out[tuple(ii[j])] = not grid.occ[k[:, 0], k[:, 1], k[:, 2]].any()
+    return out
 
 
 def _dilate(path, shape, r: int) -> np.ndarray:

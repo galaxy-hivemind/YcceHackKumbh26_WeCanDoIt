@@ -148,13 +148,15 @@ def test_no_route_cases_are_valid_answers():
 
 
 def test_low_confidence_raises_exposure_and_weights_are_validated():
+    sc = _tunnel(width=0.8)
+    sc.victim_m = (0.0, 0.0, 0.05)
+    risk = {"wL": 0.4, "wR": 0.4}
+    a = RT.find_routes(sc, risk, k=1, width=0.6, retreat_width=0.6)
+    b = RT.find_routes(sc, risk, k=1, width=0.6, retreat_width=0.6, low_confidence=True)
+    assert a["routes"][0]["exposure_m"] > 0
+    assert b["routes"][0]["exposure_m"] == pytest.approx(1.25 * a["routes"][0]["exposure_m"], rel=0.02)
     sc = generate("staged_cavity", 0)
-    risk = {"wall_L_low": 1.0, "wall_L_high": 1.0, "wall_R_low": 1.0, "wall_R_high": 1.0, "roof_slab": 1.0}
-    narrow = {"min_height_m": 0}
-    a = RT.find_routes(sc, risk, k=1, width=0.6)
-    b = RT.find_routes(sc, risk, k=1, low_confidence=True)
-    assert b["routes"][0]["exposure_m"] >= a["routes"][0]["exposure_m"]
-    assert narrow
+    risk = {"roof_slab": 1.0}
     for bad in (
         {"nope": 1},
         {"exposure": -1},
@@ -202,3 +204,82 @@ def test_api_routes_endpoint(client):
     assert client.post(f"/api/structure/{sid}/routes", json={"weights": {"bogus": 1}}).status_code == 422
     assert client.post("/api/structure/" + "0" * 32 + "/routes", json={}).status_code == 404
     assert math.isfinite(j["routes"][0]["score"])
+
+
+# ---- ITERATION_009 security review (SEC-059, SEC-060, SEC-062) -----------------------------------------------------
+def test_grid_and_exposure_loops_honour_the_deadline(monkeypatch):
+    sc = generate("staged_cavity", 0)
+    monkeypatch.setattr(RT, "TIME_BUDGET_S", -1.0)
+    with pytest.raises(E.InputValidationError) as ei:
+        RT.find_routes(sc, {"roof_slab": 1.0}, k=1)
+    assert ei.value.code == E.ANALYSIS_TIMEOUT
+
+
+def test_huge_weights_are_refused_and_the_reason_states_the_assumed_margin():
+    sc = generate("staged_cavity", 0)
+    with pytest.raises(E.InputValidationError):
+        RT.find_routes(sc, {}, weights={"exposure": 1e308, "clearance": 1e308})
+    r = RT.find_routes(sc, {"roof_slab": 1.0}, k=1)
+    assert "assumed margin" in r["routes"][0]["reason"]
+
+
+def test_bounding_box_culling_gives_the_same_exposure_as_the_full_computation():
+    sc = generate("staged_cavity", 0)
+    grid = RT.build_grid(sc)
+    risk = {"wall_L_low": 1.0, "roof_slab": 0.6}
+    fast = RT.exposure_field(sc, grid, risk, RT.EXPOSURE_MARGIN_M, 1.0)
+    ii = np.indices(grid.shape).reshape(3, -1).T
+    pts = grid.origin + (ii + 0.5) * grid.vox
+    full = np.zeros(len(pts))
+    for e in sc.elements:
+        p = risk.get(e.id, 0.0)
+        if p:
+            d = np.maximum((pts @ e.eq[:, :3].T + e.eq[:, 3]).max(axis=1), 0.0)
+            full = np.maximum(full, p * np.clip(1 - d / RT.EXPOSURE_MARGIN_M, 0, 1))
+    assert np.allclose(fast.reshape(-1), full)
+
+
+# ---- ITERATION_009 QA pass (QA-048, QA-049, QA-051) ----------------------------------------------------------------------
+def test_a_route_squeezed_between_keystones_is_not_called_lower_risk():
+    sc = _tunnel(
+        width=0.8
+    )  # 0.4 m either side of the centre line: inside the 0.4 m exposure margin of walls and roof edge
+    sc.victim_m = (0.0, 0.0, 0.05)
+    r = RT.find_routes(sc, {"wL": 1.0, "wR": 1.0}, width=0.6, retreat_width=0.6, k=1)
+    assert r["routes"] and r["routes"][0]["max_exposure"] > 0
+    assert r["verdict"] == "no_lower_risk_route"
+    assert "keeps at least" not in r["routes"][0]["reason"] and "passes within" in r["routes"][0]["reason"]
+    assert "lower-risk route" not in r["message"].replace("No lower-risk route", "")
+
+
+def test_victim_inside_a_block_or_behind_a_thin_wall_gets_no_route_whatever_the_zone_radius():
+    sc = _tunnel()
+    sc.elements.append(_box("rock", (0.0, 0.0, 0.4), (0.8, 0.8, 0.8)))
+    sc.victim_m = (0.0, 0.0, 0.4)
+    r = RT.find_routes(sc, {}, k=1, zone_radius_m=0.5)
+    assert r["verdict"] == "no_route" and "inside a block" in r["message"]
+    sc2 = _tunnel()
+    sc2.elements.append(
+        _box("thin", (0.0, 0.5, 0.75), (2.0, 0.1, 1.5))
+    )  # a thin wall across the corridor north of the victim
+    sc2.elements.append(_box("thinS", (0.0, -0.5, 0.75), (2.0, 0.1, 1.5)))
+    sc2.victim_m = (0.0, 0.0, 0.05)
+    assert RT.find_routes(sc2, {}, k=1, zone_radius_m=0.8)["routes"] == []  # zone cells on the far side see only walls
+
+
+def test_search_steers_away_from_exposure_and_prefers_the_lower_exposure_corridor():
+    # a 3 m wide hall; a keystone block stands near the west side of the centre line, so the route should keep east of it
+    sc = _tunnel(width=3.0)
+    sc.elements.append(_box("kb", (-0.6, -1.0, 0.4), (0.4, 0.4, 0.8)))
+    sc.victim_m = (0.9, 0.0, 0.05)
+    with_risk = RT.find_routes(sc, {"kb": 1.0}, k=1, zone_radius_m=0.2)
+    without = RT.find_routes(sc, {"kb": 0.0}, k=1, zone_radius_m=0.2)
+    assert with_risk["routes"][0]["max_exposure"] < 0.2
+    assert with_risk["routes"][0]["length_m"] >= without["routes"][0]["length_m"] - 1e-9
+
+
+def test_clearance_at_the_limit_is_accepted_and_clearly_below_it_rejected_at_two_voxel_sizes():
+    for vox in (0.1, 0.05):
+        ok = RT.find_routes(_tunnel(width=0.6), {}, width=0.6, vox=vox, retreat_width=0.6, k=1, zone_radius_m=0.4)
+        assert ok["routes"], vox
+        assert not RT.find_routes(_tunnel(width=0.5), {}, width=0.6, vox=vox, retreat_width=0.6, k=1)["routes"]

@@ -38,3 +38,12 @@ The `lean_to_slab` scene of ITERATION_007 leaned **away** from the wall and had 
 7. Friction cone linearisation: up to 7.6 % pessimistic between the axes.
 8. Analysis is limited to 60 elements and a 90 s time budget.
 9. All results come from simulated scenes. Nothing here has been validated on a real collapse.
+
+# Cavity map and routes (ITERATION_009, `src/subsurface/structure/routes.py`)
+Screening estimate on simulated or entered scenes. "Lower risk", never "safe".
+- **Grid:** voxels (default 0.1 m, at most 400k cells) over the cavity box; occupied = inside a block or below the ground. Entries = free boundary cells on the four lateral faces whose outside neighbour is free.
+- **Walkable:** floor directly below, headroom at least 0.5 m, free width at least 0.6 m across the direction of travel (assumed crawl clearance, adjustable). Width is measured in whole voxels (up to one voxel optimistic, QA-050).
+- **Search:** hand-written A* from the victim zone (cells within a radius, with line of sight to the victim) outward to any entry, 26-connectivity, cost = length x (1 + 8 x exposure + earlier-route penalty); heuristic = distance to the nearest lateral face (admissible). Known-answer lengths verified by hand (0.9, 1.9414, 2.1071 m).
+- **Exposure:** per cell, max over elements of p_keystone (from the ITERATION_008 analysis) x max(0, 1 - distance/0.4 m); x1.25 when AI inputs are low-confidence. A route is `lower_risk_route` only if exposure is 0 everywhere, a casualty can be backed out (width at least 0.8 m), and it exists.
+- **Score** (lower is better): 0.5 exposure + 0.2 clearance + 0.15 length + 0.15 retreat; weights adjustable and normalised. All constants are developer assumptions.
+- **Not built:** photo-to-3-D mapping, synthetic drone-shot depth images, removing blocks to dig a route. Routes use existing void only.

@@ -76,7 +76,7 @@ class RoutesRequest(BaseModel):
     retreat_width_m: StrictFloat | StrictInt = Field(RT.DEFAULT_RETREAT_WIDTH_M, ge=0.2, le=3.0)
     zone_radius_m: StrictFloat | StrictInt = Field(0.5, ge=0.1, le=5.0)
     victim_m: list[StrictFloat | StrictInt] | None = Field(None, min_length=3, max_length=3)
-    weights: dict[str, StrictFloat | StrictInt] | None = None
+    weights: dict[str, StrictFloat | StrictInt] | None = Field(None, max_length=8)
 
 
 class SheetImport(BaseModel):
