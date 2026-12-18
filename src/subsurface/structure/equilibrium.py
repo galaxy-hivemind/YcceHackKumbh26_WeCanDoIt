@@ -110,15 +110,16 @@ def build_contacts(
             continue
         p0 = patch.mean(axis=0)
         cands = [a.eq[k, :3] for k in range(len(a.eq))] + [-b.eq[k, :3] for k in range(len(b.eq))]
-        chosen = None
+        chosen, best = None, np.inf
         for n in cands:
+            spread = float(np.max(np.abs((patch - p0) @ n)))
             if (
-                np.all(np.abs((patch - p0) @ n) <= 2 * tol + 1e-9)
+                spread <= 2 * tol + 1e-9
                 and np.all((a.vertices - p0) @ n <= tol + 1e-9)
                 and np.all((b.vertices - p0) @ n >= -tol - 1e-9)
+                and spread < best - 1e-12  # the flattest accepted plane: a sliver at a corner must not pick a side face
             ):
-                chosen = n / np.linalg.norm(n)
-                break
+                chosen, best = n / np.linalg.norm(n), spread
         if chosen is None:
             skipped.append(f"{a.id}-{b.id}")
             continue

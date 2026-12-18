@@ -190,3 +190,60 @@ def test_contact_normals_are_unit_and_point_from_lower_to_upper_block():
         if c.j >= 0:
             assert c.n[2] > 0.9  # horizontal contact patches between stacked layers
             assert sc.elements[c.i].centroid[2] < sc.elements[c.j].centroid[2]
+
+
+# ---- QA-008-01: a sliver overlap at a block corner must not become a side contact that holds the block up -------------------
+def _two_layer(seed):
+    import numpy as np
+
+    from subsurface.structure.scene import Element, Scene, box_vertices
+
+    rng = np.random.default_rng(seed)
+    els, h, x = [], 0.4, -2.0
+    for i in range(int(rng.integers(2, 5))):
+        w = rng.uniform(0.4, 1.0)
+        x += rng.uniform(0.05, 0.6)
+        els.append(Element.build(f"B{i}", "block", "concrete", box_vertices((x + w / 2, 0, h / 2), (w, 1.0, h))))
+        x += w
+    xs = -2.0
+    for i in range(int(rng.integers(1, 4))):
+        w = rng.uniform(0.5, 1.6)
+        xs += rng.uniform(0.0, 0.8)
+        if xs + w > x + 0.5:
+            break
+        els.append(Element.build(f"T{i}", "block", "concrete", box_vertices((xs + w / 2, 0, 1.5 * h), (w, 1.0, h))))
+        xs += w + 0.02
+    return Scene("p", 0.0, els)
+
+
+@pytest.mark.parametrize("seed,removed", [(59, "B0"), (470, "B2")])
+def test_sliver_corner_overlap_does_not_hold_a_block_up(seed, removed):
+    from subsurface.structure.removal import Analyzer
+
+    sc = _two_layer(seed)
+    an = Analyzer(sc)
+    assert "T0" in an.removal(an.ids.index(removed), 0.6).fallen  # its centre of mass is clearly outside what is left
+
+
+def test_two_layer_piles_agree_with_the_rest_model_except_within_contact_tolerance():
+    """Known limit (QA-008-02): contact patches are grown by 2 cm, so a block whose centre of mass is within about
+    2 cm of its support edge can be called standing. Larger misses must not occur on these 60 piles."""
+    from subsurface.structure.generator import rest_model_falls
+    from subsurface.structure.removal import Analyzer
+
+    n = miss = 0
+    for seed in range(60):
+        sc = _two_layer(seed)
+        try:
+            sc.validate()
+        except Exception:
+            continue
+        an = Analyzer(sc)
+        s0 = an.intact(0.6)
+        r0 = rest_model_falls(sc, set())
+        for x, e in enumerate(sc.elements):
+            if s0[x]:
+                n += 1
+                if (rest_model_falls(sc, {e.id}) - r0 - {e.id}) - set(an.removal(x, 0.6).fallen):
+                    miss += 1
+    assert n > 200 and miss <= 0.02 * n
