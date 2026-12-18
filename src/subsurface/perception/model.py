@@ -1,6 +1,6 @@
 """Small CNN in plain NumPy (inference) with a checksummed ``.npz`` weight file (``allow_pickle=False``).
 
-Architecture (32x32 RGB patch): 3 x [conv3x3 + ReLU + maxpool2] (12, 24, 48 channels) -> global average -> two
+Architecture (32x32 RGB patch): 3 x [conv3x3 + ReLU + maxpool2] (16, 32, 64 channels) -> global average -> two
 linear heads: ``defects`` (multi-label, sigmoid) and ``material`` (softmax). Trained with torch
 (``scripts/train_perception.py``);
 the weights are exported as arrays and the forward pass here is checked against torch in a test.
@@ -18,7 +18,7 @@ from .. import errors as E
 PATCH = 32
 DEFECTS = ("crack", "spalling", "exposed_rebar", "corrosion_stain", "efflorescence")
 MATERIALS = ("concrete", "masonry", "steel", "timber")
-CHANNELS = (12, 24, 48)
+CHANNELS = (16, 32, 64)
 MODEL_PATH = Path(__file__).resolve().parents[3] / "models" / "perception_v1.npz"
 MEAN, STD = 0.5, 0.25
 _ARRAYS = ("c1w", "c1b", "c2w", "c2b", "c3w", "c3b", "dw", "db", "mw", "mb")

@@ -1,8 +1,8 @@
 // ITERATION_010: pure helpers to turn a decoded photo into fixed-size 32 x 32 RGB patches for /perceive (unit-tested).
 export const PATCH = 32;
-export const MAX_PATCHES = 120;
+export const MAX_PATCHES = 192;
 export const MIN_PATCHES = 4;
-export const MAX_LONG_SIDE = 320;
+export const MAX_LONG_SIDE = 480;
 export const MAX_PHOTO_BYTES = 15 * 1024 * 1024;
 
 /** Size to scale a w x h photo to: longest side at most MAX_LONG_SIDE, both sides at least one patch. */
@@ -48,5 +48,5 @@ export function suggestionText(s: Suggestion): string {
   const name = s.field.replace(/_/g, " ");
   return s.status === "suggested"
     ? `${name}: ${String(s.value)} (${s.band} confidence ${s.confidence.toFixed(2)}; ${s.note})`
-    : `${name}: ask the soldier (confidence only ${s.confidence.toFixed(2)})`;
+    : `${name}: ask the soldier (model confidence ${s.confidence.toFixed(2)}). ${s.note}`;
 }

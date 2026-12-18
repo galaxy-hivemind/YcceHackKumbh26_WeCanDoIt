@@ -198,16 +198,17 @@ describe("photo patches (ITERATION_010)", () => {
     const { tilePatches, scaledSize } = await import("../src/photo");
     const w = 320, h = 320;
     expect(tilePatches(new Uint8Array(w * h * 4), w, h, 20).n).toBe(20);
+    expect(tilePatches(new Uint8Array(w * h * 4), w, h).n).toBe(100);
     expect(() => tilePatches(new Uint8Array(40 * 40 * 4), 40, 40)).toThrow(/too small/);
     expect(() => tilePatches(new Uint8Array(10), 64, 64)).toThrow(/does not match/);
-    expect(scaledSize(4000, 3000)).toEqual({ w: 320, h: 240 });
+    expect(scaledSize(4000, 3000)).toEqual({ w: 480, h: 360 });
     expect(scaledSize(10, 10)).toEqual({ w: 32, h: 32 });
     expect(() => scaledSize(0, 5)).toThrow();
   });
   it("encodes base64 the same way the server decodes it and never shows a value for a low-confidence suggestion", async () => {
     const { toBase64, suggestionText } = await import("../src/photo");
     expect(toBase64(new Uint8Array([0, 1, 2, 253, 254, 255]))).toBe("AAEC/f7/");
-    const low = suggestionText({ field: "exposed_rebar", value: null, confidence: 0.61, band: "low", status: "ask_the_soldier", note: "" });
+    const low = suggestionText({ field: "exposed_rebar", value: null, confidence: 0.61, band: "low", status: "ask_the_soldier", note: "not detected with enough confidence" });
     expect(low).toContain("ask the soldier");
     expect(low).not.toContain("null");
     const ok = suggestionText({ field: "crack_pattern", value: "none", confidence: 0.9, band: "high", status: "suggested", note: "no crack seen" });

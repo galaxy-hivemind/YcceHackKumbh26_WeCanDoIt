@@ -1,14 +1,16 @@
 """Image-quality gate (ITERATION_010 FR-4): blur, darkness and low contrast, computed from the patch tiling itself.
 
-Below the thresholds the photo is 'not usable' and nothing is filled. Thresholds are set in ``GATE`` and were chosen
-on the tuning split (see EVAL_PERCEPTION); they are assumptions, not guarantees.
+Below the thresholds the photo is 'not usable' and nothing is filled. Thresholds in ``GATE`` were set from the
+CODEBRIM tuning images (real clean photos: 1st percentile of brightness 78, sharpness 23; 5th percentile of contrast
+10.5) against degraded copies. Haze or dust lowers contrast only a little, so it is mostly NOT caught: they are
+assumptions, not guarantees.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-GATE = {"min_mean_luma": 45.0, "min_contrast_std": 14.0, "min_sharpness": 25.0}
+GATE = {"min_mean_luma": 60.0, "min_contrast_std": 8.0, "min_sharpness": 15.0}
 
 
 def luma(p: np.ndarray) -> np.ndarray:

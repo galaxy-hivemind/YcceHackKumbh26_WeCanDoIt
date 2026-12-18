@@ -54,6 +54,13 @@ LIMITATIONS: list[dict[str, str]] = [
         "route is 'lower risk' compared with the others, never 'safe'.",
     },
     {
+        "id": "photo_model",
+        "title": "The photo model is weak on real photos",
+        "text": "On held-out concrete-bridge photos it is right about 3 in 4 times when it reports spalling, rebar or "
+        "corrosion, misses some, and detects no cracks. It is not validated on collapsed buildings. A missed defect is "
+        "not evidence of none, and material is never filled from a photo.",
+    },
+    {
         "id": "shared_physics",
         "title": "Generator and solver share simplifications",
         "text": "The test scenes and the analysis use the same rigid-block ideas, so agreement with the "

@@ -1,0 +1,867 @@
+{
+ "environment": {
+  "python": "3.13.9",
+  "torch": "2.16.0",
+  "machine": "arm64"
+ },
+ "data": "synthetic patches from our own renderer + CODEBRIM patches (defects only)",
+ "model_sha256": "1978a3b9e59215ef449bd6756c4b14b7d6a685ad372a2dee27ce4fb650e96e0e",
+ "temperatures": {
+  "defects": 0.9995701511433811,
+  "material": 0.10000000200841758
+ },
+ "epochs": 30,
+ "n_train": 23186,
+ "splits": {
+  "synthetic_seed_base": {
+   "train": 1000,
+   "tune": 2000,
+   "test": 3000
+  }
+ },
+ "tune": {
+  "defects_ece_before": 0.00661390373177703,
+  "defects_ece_after": 0.0066776635962654245,
+  "defects_calibration_set": "synthetic tune + CODEBRIM tune patches",
+  "material_ece_before": 0.00017892068624494406,
+  "material_ece_after": 0.0
+ },
+ "test": {
+  "synthetic": {
+   "clean": {
+    "defects": {
+     "crack": {
+      "tp": 35,
+      "fp": 10,
+      "fn": 414,
+      "tn": 1541,
+      "n": 2000,
+      "accuracy": 0.788,
+      "precision": 0.7777777777777778,
+      "recall": 0.0779510022271715,
+      "accuracy_ci95": [
+       0.7695,
+       0.8054
+      ]
+     },
+     "spalling": {
+      "tp": 176,
+      "fp": 16,
+      "fn": 24,
+      "tn": 1784,
+      "n": 2000,
+      "accuracy": 0.98,
+      "precision": 0.9166666666666666,
+      "recall": 0.88,
+      "accuracy_ci95": [
+       0.9729,
+       0.9853
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 226,
+      "fp": 10,
+      "fn": 5,
+      "tn": 1759,
+      "n": 2000,
+      "accuracy": 0.9925,
+      "precision": 0.9576271186440678,
+      "recall": 0.9783549783549783,
+      "accuracy_ci95": [
+       0.9877,
+       0.9954
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 341,
+      "fp": 8,
+      "fn": 40,
+      "tn": 1611,
+      "n": 2000,
+      "accuracy": 0.976,
+      "precision": 0.9770773638968482,
+      "recall": 0.89501312335958,
+      "accuracy_ci95": [
+       0.9683,
+       0.9819
+      ]
+     },
+     "efflorescence": {
+      "tp": 355,
+      "fp": 8,
+      "fn": 83,
+      "tn": 1554,
+      "n": 2000,
+      "accuracy": 0.9545,
+      "precision": 0.977961432506887,
+      "recall": 0.8105022831050228,
+      "accuracy_ci95": [
+       0.9445,
+       0.9628
+      ]
+     }
+    },
+    "defects_ece": 0.026936064022779448,
+    "defects_ece_uncalibrated": 0.026970908284187356,
+    "material": {
+     "accuracy": 1.0,
+     "n": 2000,
+     "accuracy_ci95": [
+      0.9981,
+      1.0
+     ]
+    },
+    "material_ece": 0.0
+   },
+   "blur": {
+    "defects": {
+     "crack": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 440,
+      "tn": 1560,
+      "n": 2000,
+      "accuracy": 0.78,
+      "precision": null,
+      "recall": 0.0,
+      "accuracy_ci95": [
+       0.7613,
+       0.7976
+      ]
+     },
+     "spalling": {
+      "tp": 86,
+      "fp": 19,
+      "fn": 121,
+      "tn": 1774,
+      "n": 2000,
+      "accuracy": 0.93,
+      "precision": 0.819047619047619,
+      "recall": 0.41545893719806765,
+      "accuracy_ci95": [
+       0.918,
+       0.9404
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 173,
+      "fp": 6,
+      "fn": 49,
+      "tn": 1772,
+      "n": 2000,
+      "accuracy": 0.9725,
+      "precision": 0.9664804469273743,
+      "recall": 0.7792792792792793,
+      "accuracy_ci95": [
+       0.9644,
+       0.9788
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 440,
+      "fp": 108,
+      "fn": 23,
+      "tn": 1429,
+      "n": 2000,
+      "accuracy": 0.9345,
+      "precision": 0.8029197080291971,
+      "recall": 0.9503239740820735,
+      "accuracy_ci95": [
+       0.9228,
+       0.9445
+      ]
+     },
+     "efflorescence": {
+      "tp": 242,
+      "fp": 0,
+      "fn": 241,
+      "tn": 1517,
+      "n": 2000,
+      "accuracy": 0.8795,
+      "precision": 1.0,
+      "recall": 0.5010351966873706,
+      "accuracy_ci95": [
+       0.8645,
+       0.893
+      ]
+     }
+    },
+    "defects_ece": 0.019355883383750976,
+    "defects_ece_uncalibrated": 0.019644327259063718,
+    "material": {
+     "accuracy": 1.0,
+     "n": 2000,
+     "accuracy_ci95": [
+      0.9981,
+      1.0
+     ]
+    },
+    "material_ece": 0.00011246240139007569
+   },
+   "dust": {
+    "defects": {
+     "crack": {
+      "tp": 2,
+      "fp": 1,
+      "fn": 432,
+      "tn": 1565,
+      "n": 2000,
+      "accuracy": 0.7835,
+      "precision": 0.6666666666666666,
+      "recall": 0.004608294930875576,
+      "accuracy_ci95": [
+       0.7649,
+       0.801
+      ]
+     },
+     "spalling": {
+      "tp": 199,
+      "fp": 13,
+      "fn": 39,
+      "tn": 1749,
+      "n": 2000,
+      "accuracy": 0.974,
+      "precision": 0.9386792452830188,
+      "recall": 0.8361344537815126,
+      "accuracy_ci95": [
+       0.9661,
+       0.9801
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 184,
+      "fp": 2,
+      "fn": 32,
+      "tn": 1782,
+      "n": 2000,
+      "accuracy": 0.983,
+      "precision": 0.989247311827957,
+      "recall": 0.8518518518518519,
+      "accuracy_ci95": [
+       0.9763,
+       0.9878
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 369,
+      "fp": 47,
+      "fn": 64,
+      "tn": 1520,
+      "n": 2000,
+      "accuracy": 0.9445,
+      "precision": 0.8870192307692307,
+      "recall": 0.8521939953810623,
+      "accuracy_ci95": [
+       0.9336,
+       0.9537
+      ]
+     },
+     "efflorescence": {
+      "tp": 263,
+      "fp": 19,
+      "fn": 176,
+      "tn": 1542,
+      "n": 2000,
+      "accuracy": 0.9025,
+      "precision": 0.9326241134751773,
+      "recall": 0.5990888382687927,
+      "accuracy_ci95": [
+       0.8887,
+       0.9147
+      ]
+     }
+    },
+    "defects_ece": 0.055016133916378,
+    "defects_ece_uncalibrated": 0.05508171329498289,
+    "material": {
+     "accuracy": 1.0,
+     "n": 2000,
+     "accuracy_ci95": [
+      0.9981,
+      1.0
+     ]
+    },
+    "material_ece": 4.1723247079517023e-10
+   },
+   "dark": {
+    "defects": {
+     "crack": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 444,
+      "tn": 1556,
+      "n": 2000,
+      "accuracy": 0.778,
+      "precision": null,
+      "recall": 0.0,
+      "accuracy_ci95": [
+       0.7593,
+       0.7957
+      ]
+     },
+     "spalling": {
+      "tp": 122,
+      "fp": 68,
+      "fn": 91,
+      "tn": 1719,
+      "n": 2000,
+      "accuracy": 0.9205,
+      "precision": 0.6421052631578947,
+      "recall": 0.5727699530516432,
+      "accuracy_ci95": [
+       0.9078,
+       0.9316
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 151,
+      "fp": 6,
+      "fn": 87,
+      "tn": 1756,
+      "n": 2000,
+      "accuracy": 0.9535,
+      "precision": 0.9617834394904459,
+      "recall": 0.634453781512605,
+      "accuracy_ci95": [
+       0.9434,
+       0.9619
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 260,
+      "fp": 29,
+      "fn": 228,
+      "tn": 1483,
+      "n": 2000,
+      "accuracy": 0.8715,
+      "precision": 0.8996539792387543,
+      "recall": 0.5327868852459017,
+      "accuracy_ci95": [
+       0.8561,
+       0.8855
+      ]
+     },
+     "efflorescence": {
+      "tp": 78,
+      "fp": 0,
+      "fn": 350,
+      "tn": 1572,
+      "n": 2000,
+      "accuracy": 0.825,
+      "precision": 1.0,
+      "recall": 0.1822429906542056,
+      "accuracy_ci95": [
+       0.8077,
+       0.841
+      ]
+     }
+    },
+    "defects_ece": 0.034284068059921256,
+    "defects_ece_uncalibrated": 0.03456163572072978,
+    "material": {
+     "accuracy": 1.0,
+     "n": 2000,
+     "accuracy_ci95": [
+      0.9981,
+      1.0
+     ]
+    },
+    "material_ece": 7.748603980672897e-10
+   }
+  },
+  "codebrim": {
+   "clean": {
+    "defects": {
+     "crack": {
+      "tp": 13,
+      "fp": 3,
+      "fn": 926,
+      "tn": 2100,
+      "n": 3042,
+      "accuracy": 0.6946088099934253,
+      "precision": 0.8125,
+      "recall": 0.013844515441959531,
+      "accuracy_ci95": [
+       0.678,
+       0.7107
+      ]
+     },
+     "spalling": {
+      "tp": 474,
+      "fp": 186,
+      "fn": 504,
+      "tn": 1878,
+      "n": 3042,
+      "accuracy": 0.7731755424063116,
+      "precision": 0.7181818181818181,
+      "recall": 0.48466257668711654,
+      "accuracy_ci95": [
+       0.758,
+       0.7877
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 276,
+      "fp": 92,
+      "fn": 498,
+      "tn": 2176,
+      "n": 3042,
+      "accuracy": 0.8060486522024983,
+      "precision": 0.75,
+      "recall": 0.35658914728682173,
+      "accuracy_ci95": [
+       0.7916,
+       0.8197
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 343,
+      "fp": 124,
+      "fn": 592,
+      "tn": 1983,
+      "n": 3042,
+      "accuracy": 0.7646285338593031,
+      "precision": 0.734475374732334,
+      "recall": 0.36684491978609624,
+      "accuracy_ci95": [
+       0.7492,
+       0.7794
+      ]
+     },
+     "efflorescence": {
+      "tp": 18,
+      "fp": 28,
+      "fn": 569,
+      "tn": 2427,
+      "n": 3042,
+      "accuracy": 0.8037475345167653,
+      "precision": 0.391304347826087,
+      "recall": 0.030664395229982964,
+      "accuracy_ci95": [
+       0.7893,
+       0.8175
+      ]
+     }
+    },
+    "defects_ece": 0.029459213654043484,
+    "defects_ece_uncalibrated": 0.029384689382782613,
+    "n_patches": 3042,
+    "n_source_images": 149
+   },
+   "blur": {
+    "defects": {
+     "crack": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 939,
+      "tn": 2103,
+      "n": 3042,
+      "accuracy": 0.6913214990138067,
+      "precision": null,
+      "recall": 0.0,
+      "accuracy_ci95": [
+       0.6747,
+       0.7075
+      ]
+     },
+     "spalling": {
+      "tp": 140,
+      "fp": 13,
+      "fn": 838,
+      "tn": 2051,
+      "n": 3042,
+      "accuracy": 0.720249835634451,
+      "precision": 0.9150326797385621,
+      "recall": 0.14314928425357873,
+      "accuracy_ci95": [
+       0.704,
+       0.7359
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 133,
+      "fp": 12,
+      "fn": 641,
+      "tn": 2256,
+      "n": 3042,
+      "accuracy": 0.7853385930309007,
+      "precision": 0.9172413793103448,
+      "recall": 0.17183462532299743,
+      "accuracy_ci95": [
+       0.7704,
+       0.7996
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 194,
+      "fp": 53,
+      "fn": 741,
+      "tn": 2054,
+      "n": 3042,
+      "accuracy": 0.7389875082182774,
+      "precision": 0.7854251012145749,
+      "recall": 0.20748663101604278,
+      "accuracy_ci95": [
+       0.7231,
+       0.7543
+      ]
+     },
+     "efflorescence": {
+      "tp": 16,
+      "fp": 22,
+      "fn": 571,
+      "tn": 2433,
+      "n": 3042,
+      "accuracy": 0.8050624589086127,
+      "precision": 0.42105263157894735,
+      "recall": 0.027257240204429302,
+      "accuracy_ci95": [
+       0.7906,
+       0.8188
+      ]
+     }
+    },
+    "defects_ece": 0.08598482835692531,
+    "defects_ece_uncalibrated": 0.08591000261783288,
+    "n_patches": 3042,
+    "n_source_images": 149
+   },
+   "dust": {
+    "defects": {
+     "crack": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 938,
+      "tn": 2103,
+      "n": 3042,
+      "accuracy": 0.6916502301117686,
+      "precision": 1.0,
+      "recall": 0.0010649627263045794,
+      "accuracy_ci95": [
+       0.675,
+       0.7078
+      ]
+     },
+     "spalling": {
+      "tp": 235,
+      "fp": 49,
+      "fn": 743,
+      "tn": 2015,
+      "n": 3042,
+      "accuracy": 0.7396449704142012,
+      "precision": 0.8274647887323944,
+      "recall": 0.24028629856850717,
+      "accuracy_ci95": [
+       0.7238,
+       0.7549
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 130,
+      "fp": 22,
+      "fn": 644,
+      "tn": 2246,
+      "n": 3042,
+      "accuracy": 0.7810650887573964,
+      "precision": 0.8552631578947368,
+      "recall": 0.16795865633074936,
+      "accuracy_ci95": [
+       0.766,
+       0.7954
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 196,
+      "fp": 62,
+      "fn": 739,
+      "tn": 2045,
+      "n": 3042,
+      "accuracy": 0.7366863905325444,
+      "precision": 0.7596899224806202,
+      "recall": 0.20962566844919786,
+      "accuracy_ci95": [
+       0.7207,
+       0.752
+      ]
+     },
+     "efflorescence": {
+      "tp": 2,
+      "fp": 5,
+      "fn": 585,
+      "tn": 2450,
+      "n": 3042,
+      "accuracy": 0.8060486522024983,
+      "precision": 0.2857142857142857,
+      "recall": 0.0034071550255536627,
+      "accuracy_ci95": [
+       0.7916,
+       0.8197
+      ]
+     }
+    },
+    "defects_ece": 0.07912050316711539,
+    "defects_ece_uncalibrated": 0.07904477672777543,
+    "n_patches": 3042,
+    "n_source_images": 149
+   },
+   "dark": {
+    "defects": {
+     "crack": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 939,
+      "tn": 2103,
+      "n": 3042,
+      "accuracy": 0.6913214990138067,
+      "precision": null,
+      "recall": 0.0,
+      "accuracy_ci95": [
+       0.6747,
+       0.7075
+      ]
+     },
+     "spalling": {
+      "tp": 35,
+      "fp": 4,
+      "fn": 943,
+      "tn": 2060,
+      "n": 3042,
+      "accuracy": 0.6886916502301118,
+      "precision": 0.8974358974358975,
+      "recall": 0.03578732106339468,
+      "accuracy_ci95": [
+       0.672,
+       0.7049
+      ]
+     },
+     "exposed_rebar": {
+      "tp": 7,
+      "fp": 2,
+      "fn": 767,
+      "tn": 2266,
+      "n": 3042,
+      "accuracy": 0.7472057856673241,
+      "precision": 0.7777777777777778,
+      "recall": 0.00904392764857881,
+      "accuracy_ci95": [
+       0.7315,
+       0.7623
+      ]
+     },
+     "corrosion_stain": {
+      "tp": 39,
+      "fp": 6,
+      "fn": 896,
+      "tn": 2101,
+      "n": 3042,
+      "accuracy": 0.7034845496383958,
+      "precision": 0.8666666666666667,
+      "recall": 0.04171122994652406,
+      "accuracy_ci95": [
+       0.687,
+       0.7195
+      ]
+     },
+     "efflorescence": {
+      "tp": 0,
+      "fp": 2,
+      "fn": 587,
+      "tn": 2453,
+      "n": 3042,
+      "accuracy": 0.8063773833004603,
+      "precision": 0.0,
+      "recall": 0.0,
+      "accuracy_ci95": [
+       0.792,
+       0.82
+      ]
+     }
+    },
+    "defects_ece": 0.1475736759823455,
+    "defects_ece_uncalibrated": 0.1474935346297102,
+    "n_patches": 3042,
+    "n_source_images": 149
+   }
+  },
+  "codebrim_presence_by_threshold": {
+   "crack": {
+    "0.5": {
+     "predicted": 16,
+     "correct": 13
+    },
+    "0.6": {
+     "predicted": 0,
+     "correct": 0
+    },
+    "0.7": {
+     "predicted": 0,
+     "correct": 0
+    },
+    "0.8": {
+     "predicted": 0,
+     "correct": 0
+    },
+    "0.9": {
+     "predicted": 0,
+     "correct": 0
+    }
+   },
+   "spalling": {
+    "0.5": {
+     "predicted": 660,
+     "correct": 474
+    },
+    "0.6": {
+     "predicted": 501,
+     "correct": 391
+    },
+    "0.7": {
+     "predicted": 372,
+     "correct": 311
+    },
+    "0.8": {
+     "predicted": 276,
+     "correct": 239
+    },
+    "0.9": {
+     "predicted": 167,
+     "correct": 146
+    }
+   },
+   "exposed_rebar": {
+    "0.5": {
+     "predicted": 368,
+     "correct": 276
+    },
+    "0.6": {
+     "predicted": 303,
+     "correct": 242
+    },
+    "0.7": {
+     "predicted": 234,
+     "correct": 202
+    },
+    "0.8": {
+     "predicted": 183,
+     "correct": 162
+    },
+    "0.9": {
+     "predicted": 116,
+     "correct": 107
+    }
+   },
+   "corrosion_stain": {
+    "0.5": {
+     "predicted": 467,
+     "correct": 343
+    },
+    "0.6": {
+     "predicted": 352,
+     "correct": 270
+    },
+    "0.7": {
+     "predicted": 270,
+     "correct": 211
+    },
+    "0.8": {
+     "predicted": 175,
+     "correct": 139
+    },
+    "0.9": {
+     "predicted": 100,
+     "correct": 82
+    }
+   },
+   "efflorescence": {
+    "0.5": {
+     "predicted": 46,
+     "correct": 18
+    },
+    "0.6": {
+     "predicted": 21,
+     "correct": 8
+    },
+    "0.7": {
+     "predicted": 9,
+     "correct": 3
+    },
+    "0.8": {
+     "predicted": 3,
+     "correct": 1
+    },
+    "0.9": {
+     "predicted": 1,
+     "correct": 0
+    }
+   }
+  },
+  "codebrim_material_head": {
+   "note": "CODEBRIM shows concrete bridges, so the expected answer is concrete (some are reinforced concrete)",
+   "share_predicted": {
+    "concrete": 0.6748849441157133,
+    "masonry": 0.00821827744904668,
+    "steel": 0.25443786982248523,
+    "timber": 0.062458908612754764
+   },
+   "mean_top_confidence": 0.9961459040641785,
+   "n_patches": 3042
+  }
+ },
+ "quality_gate_codebrim_test": {
+  "clean": {
+   "usable": 141,
+   "n_images": 149,
+   "usable_rate": 0.9463087248322147
+  },
+  "blur": {
+   "usable": 8,
+   "n_images": 149,
+   "usable_rate": 0.053691275167785234
+  },
+  "dust": {
+   "usable": 133,
+   "n_images": 149,
+   "usable_rate": 0.8926174496644296
+  },
+  "dark": {
+   "usable": 0,
+   "n_images": 149,
+   "usable_rate": 0.0
+  }
+ },
+ "codebrim_splits_by_image": {
+  "train": 715,
+  "tune": 160,
+  "test": 149
+ },
+ "quality_gate": {
+  "gate": {
+   "min_mean_luma": 60.0,
+   "min_contrast_std": 8.0,
+   "min_sharpness": 15.0
+  },
+  "by_degradation": {
+   "clean": {
+    "usable": 150,
+    "n_images": 150,
+    "usable_rate": 1.0
+   },
+   "blur": {
+    "usable": 137,
+    "n_images": 150,
+    "usable_rate": 0.9133333333333333
+   },
+   "dust": {
+    "usable": 150,
+    "n_images": 150,
+    "usable_rate": 1.0
+   },
+   "dark": {
+    "usable": 0,
+    "n_images": 150,
+    "usable_rate": 0.0
+   }
+  }
+ },
+ "wall_time_s": 287.2
+}

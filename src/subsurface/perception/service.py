@@ -14,10 +14,24 @@ from .. import errors as E
 from . import quality
 from .model import DEFECTS, MATERIALS, PATCH, Perceiver
 
-MAX_PATCHES = 120
+MAX_PATCHES = 192
 MIN_PATCHES = 4
 DEFAULT_THRESHOLD = 0.70
 MIN_THRESHOLD = 0.55
+# Measured on held-out CODEBRIM patches (docs/quality/eval_perception.json): recall of every defect class is below 0.5,
+# so "not seen" is never evidence of absence and no "none" / False value is suggested. The material head, trained on
+# simulated patches only, called real concrete steel in about a quarter of patches with high confidence, so material is
+# never filled from a photo either (MATERIAL_TRUSTED stays False until it is validated on real material photos).
+MATERIAL_TRUSTED = False
+# Whole-photo rule, chosen on the CODEBRIM tuning photos and scored once on the test photos
+# (docs/quality/eval_perception_images.json): a defect is 'present' when at least K tiles (for a photo of about 150
+# tiles) have a calibrated probability >= TILE_THRESHOLD. The confidence shown is the MEASURED photo-level precision of
+# that rule on the held-out test photos (the tile probability would overstate it). Classes without an entry are never
+# suggested from a photo.
+PRESENCE_MIN_TILES = {"spalling": 5, "exposed_rebar": 5, "corrosion_stain": 1}
+PHOTO_PRECISION = {"spalling": 0.7568, "exposed_rebar": 0.8043, "corrosion_stain": 0.7789}
+REFERENCE_TILES = 150
+TILE_THRESHOLD = 0.70
 AREA_SEVERE = 0.25  # share of patches showing spalling / corrosion that is called 'severe' / 'heavy' (assumption)
 DOMAIN_GAP = (
     "Trained on concrete-bridge defect photos and simulated rubble patches; not validated on collapsed buildings. "
@@ -64,6 +78,16 @@ def _item(field, value, conf, thr, note, status=None):
     }
 
 
+def presence(pd: np.ndarray, name: str) -> tuple[bool, float, float]:
+    """Whole-photo rule: (present, measured photo-level precision, share of tiles positive). pd is (n_tiles, 5)."""
+    k = PRESENCE_MIN_TILES.get(name)
+    if k is None:
+        return False, 0.0, 0.0
+    n = len(pd)
+    n_pos = int((pd[:, DEFECTS.index(name)] >= TILE_THRESHOLD).sum())
+    return n_pos >= max(1, round(k * n / REFERENCE_TILES)), PHOTO_PRECISION[name], n_pos / n
+
+
 def perceive(
     model: Perceiver, patches: np.ndarray, threshold: float = DEFAULT_THRESHOLD, gate: dict | None = None
 ) -> dict:
@@ -88,66 +112,56 @@ def perceive(
         return out
     pr = model.predict(patches)
     pd, pm = pr["defects"], pr["material"]
-    k = min(3, len(pd))
-    top = np.sort(pd, axis=0)[-k:].mean(axis=0)  # image-level score: mean of the three most positive patches
-    mx = pd.max(axis=0)
-    frac = (pd >= 0.5).mean(axis=0)
-    d = {name: i for i, name in enumerate(DEFECTS)}
 
-    def present_absent(name):
-        i = d[name]
-        return float(top[i]), float(1.0 - mx[i])
-
-    pc, ac = present_absent("crack")
-    if pc >= threshold:
-        out["observations"].append(
+    def ask(field, p, why):
+        out["suggestions"].append(
             {
-                "field": "crack",
-                "text": f"A crack is likely present (confidence {pc:.2f}). Pattern and width are not estimated: "
-                "measure them.",
-                "confidence": round(pc, 3),
+                "field": field,
+                "value": None,
+                "confidence": round(float(p), 3),
+                "band": band(p),
+                "status": "ask_the_soldier",
+                "note": why,
             }
         )
-    else:
-        out["suggestions"].append(_item("crack_pattern", "none", ac, threshold, "no crack seen in any patch"))
+
+    unseen = (
+        "not detected with enough confidence. This is NOT evidence that there is none: on held-out real photos the "
+        "model "
+        "misses most defects. Ask the soldier."
+    )
+    ask("crack_pattern", 0.0, unseen + " Cracks are not detected from photos at all (tiles lose thin lines).")
     for name, field, levels in (
         ("spalling", "spalling", ("minor", "severe")),
         ("corrosion_stain", "corrosion", ("light", "heavy")),
     ):
-        i = d[name]
-        p, a = present_absent(name)
-        if p >= threshold:
-            lvl = levels[1] if frac[i] >= AREA_SEVERE else levels[0]
-            out["suggestions"].append(
-                _item(
-                    field,
-                    lvl,
-                    p,
-                    threshold,
-                    f"{frac[i]:.0%} of patches positive; severity from area share (assumed {AREA_SEVERE:.0%} cut-off)",
-                )
-            )
+        here, conf, frac = presence(pd, name)
+        if here and conf >= threshold:
+            lvl = levels[1] if frac >= AREA_SEVERE else levels[0]
+            note = f"{frac:.0%} of tiles positive; severity from area share (assumed {AREA_SEVERE:.0%} cut-off)"
+            out["suggestions"].append(_item(field, lvl, conf, threshold, note))
         else:
-            out["suggestions"].append(_item(field, "none", a, threshold, "not seen in any patch"))
-    p, a = present_absent("exposed_rebar")
-    out["suggestions"].append(
-        _item("exposed_rebar", True, p, threshold, "rebar-like structure seen")
-        if p >= threshold
-        else _item("exposed_rebar", False, a, threshold, "not seen in any patch")
-    )
-    pe, _ = present_absent("efflorescence")
-    if pe >= threshold:
-        out["observations"].append(
-            {
-                "field": "efflorescence",
-                "text": "Efflorescence (white deposits) is likely present; the sheet has no field for it.",
-                "confidence": round(pe, 3),
-            }
+            ask(field, conf if here else 0.0, unseen)
+    here, conf, _ = presence(pd, "exposed_rebar")
+    if here and conf >= threshold:
+        out["suggestions"].append(
+            _item("exposed_rebar", True, conf, threshold, "rebar-like structure in several tiles")
         )
+    else:
+        ask("exposed_rebar", conf if here else 0.0, unseen)
     mm = pm.mean(axis=0)
     j = int(mm.argmax())
-    out["suggestions"].append(
-        _item("material", MATERIALS[j], float(mm[j]), threshold, "material learned from simulated patches only")
-    )
-    out["message"] = "Suggestions are below; low-confidence ones are left empty for a person to fill."
+    out["material_guess"] = {"value": MATERIALS[j], "confidence": round(float(mm[j]), 3)}
+    if MATERIAL_TRUSTED:
+        out["suggestions"].append(
+            _item("material", MATERIALS[j], float(mm[j]), threshold, "material learned from simulated patches")
+        )
+    else:
+        ask(
+            "material",
+            mm[j],
+            f"guess: {MATERIALS[j]}, but the material head was trained on simulated patches only and mislabels real "
+            "concrete; not filled. Ask the soldier.",
+        )
+    out["message"] = "Suggestions are below; anything not detected with enough confidence is left empty for a person."
     return out

@@ -37,3 +37,4 @@ ignore = ["S101", "E741", "B008"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501", "E702", "E741", "B011", "S", "I001"]
 "scripts/*" = ["E501", "S"]
+"src/subsurface/evalreport.py" = ["E501"]  # report text builder: long f-string lines

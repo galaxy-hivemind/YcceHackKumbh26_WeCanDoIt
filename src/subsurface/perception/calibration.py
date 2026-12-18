@@ -21,7 +21,7 @@ def nll(logits: np.ndarray, idx: np.ndarray, t: float) -> float:
     return float(-logp[np.arange(len(idx)), idx].mean())
 
 
-def fit_temperature(loss, lo: float = 0.25, hi: float = 8.0) -> float:
+def fit_temperature(loss, lo: float = 0.1, hi: float = 8.0) -> float:
     """Golden-section search of a one-parameter convex loss ``loss(T)`` over [lo, hi]."""
     g = (np.sqrt(5) - 1) / 2
     a, b = lo, hi

@@ -199,30 +199,77 @@ def test_low_confidence_suggestions_are_not_filled():
     p = _fixed([0.0] * 5, [0.0] * 4)  # p = 0.5 everywhere
     r = S.perceive(p, _textured(16), threshold=0.7)
     assert r["suggestions"] and all(s["status"] == "ask_the_soldier" and s["value"] is None for s in r["suggestions"])
-    assert all("ask the soldier" in s["note"] for s in r["suggestions"])
+    assert all("ask the soldier" in s["note"].lower() for s in r["suggestions"])
 
 
-def test_confident_suggestions_map_to_sheet_values_with_confidence():
-    # defects: no crack, spalling present (and area-wide), rebar present, strong corrosion, no efflorescence; material steel
+def test_confident_suggestions_map_to_sheet_values_with_the_measured_photo_precision():
+    # defects: spalling, rebar and corrosion present in every tile; no crack; material steel
     p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
     r = S.perceive(p, _textured(16), threshold=0.7)
     by = {s["field"]: s for s in r["suggestions"]}
-    assert by["crack_pattern"]["value"] == "none" and by["crack_pattern"]["confidence"] > 0.99
     assert (
         by["spalling"]["value"] == "severe" and by["corrosion"]["value"] == "heavy"
-    )  # every patch positive: area share 100 %
-    assert by["exposed_rebar"]["value"] is True and by["material"]["value"] == "steel"
-    assert all(s["status"] == "suggested" and s["band"] == "high" for s in r["suggestions"])
+    )  # every tile positive: 100 % area
+    assert by["exposed_rebar"]["value"] is True
+    for f, cls in (("spalling", "spalling"), ("corrosion", "corrosion_stain"), ("exposed_rebar", "exposed_rebar")):
+        assert by[f]["status"] == "suggested" and by[f]["confidence"] == pytest.approx(S.PHOTO_PRECISION[cls], abs=1e-3)
+        assert by[f]["band"] == "medium"  # the measured precision is about 0.76-0.80, never shown as 'high'
+    # not seen is never turned into "none" / False, cracks are never detected, and material is never filled
+    assert by["crack_pattern"]["status"] == "ask_the_soldier" and by["crack_pattern"]["value"] is None
+    assert "NOT evidence" in by["crack_pattern"]["note"]
+    assert by["material"]["status"] == "ask_the_soldier" and by["material"]["value"] is None
+    assert r["material_guess"]["value"] == "steel" and "mislabels real" in by["material"]["note"]
     assert r["domain_gap"] in r["notice"] and "not validated on collapsed buildings" in r["domain_gap"]
 
 
-def test_present_crack_is_only_an_observation_because_pattern_and_width_are_not_estimated():
-    p = _fixed([6, -6, -6, -6, 6], [6, 0, 0, 0])
+def test_a_higher_requested_confidence_than_the_measured_precision_fills_nothing():
+    p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
+    r = S.perceive(p, _textured(16), threshold=0.9)
+    assert all(s["status"] == "ask_the_soldier" and s["value"] is None for s in r["suggestions"])
+
+
+def test_cracks_are_never_detected_from_photos_and_there_is_no_width_field():
+    p = _fixed([6, -6, -6, -6, 6], [6, 0, 0, 0])  # the model says crack and efflorescence everywhere
     r = S.perceive(p, _textured(16), threshold=0.7)
     fields = {s["field"] for s in r["suggestions"]}
-    assert "crack_pattern" not in fields and "crack_width_mm" not in fields
-    assert any(o["field"] == "crack" and "not estimated" in o["text"] for o in r["observations"])
-    assert any(o["field"] == "efflorescence" for o in r["observations"])
+    assert "crack_width_mm" not in fields
+    by = {s["field"]: s for s in r["suggestions"]}
+    assert (
+        by["crack_pattern"]["status"] == "ask_the_soldier"
+        and "not detected from photos at all" in by["crack_pattern"]["note"]
+    )
+    assert r["observations"] == []
+
+
+def test_whole_photo_rule_needs_enough_positive_tiles_scaled_to_the_photo_size():
+    def col(n, n_pos, j=1):
+        pd = np.zeros((n, 5))
+        pd[:n_pos, j] = 0.9
+        return pd
+
+    # spalling needs K = 5 tiles for a photo of about 150 tiles
+    assert S.presence(col(150, 5), "spalling")[0] and not S.presence(col(150, 4), "spalling")[0]
+    assert S.presence(col(30, 1), "spalling")[0] is True  # 5 * 30 / 150 = 1 tile for a small photo
+    assert not S.presence(col(150, 150), "efflorescence")[0] and not S.presence(col(150, 150), "crack")[0]
+    ok, conf, frac = S.presence(col(100, 40), "spalling")
+    assert ok and conf == S.PHOTO_PRECISION["spalling"] and frac == pytest.approx(0.4)
+    # a tile only counts at or above the calibrated tile threshold
+    pd = np.zeros((150, 5))
+    pd[:50, 1] = S.TILE_THRESHOLD - 0.01
+    assert not S.presence(pd, "spalling")[0]
+
+
+def test_measured_precision_constants_equal_the_recorded_whole_photo_evaluation():
+    import json
+    from pathlib import Path
+
+    d = json.loads((Path(__file__).resolve().parent.parent / "docs/quality/eval_perception_images.json").read_text())
+    for cls, prec in S.PHOTO_PRECISION.items():
+        assert d["classes"][cls]["chosen_k"] == S.PRESENCE_MIN_TILES[cls]
+        assert prec == pytest.approx(d["classes"][cls]["test"]["precision"], abs=5e-5)
+    for cls in ("crack", "efflorescence"):
+        assert d["classes"][cls]["chosen_k"] is None  # never reached the precision bar on the tuning photos
+    assert d["threshold"] == S.TILE_THRESHOLD
 
 
 def test_severity_uses_the_area_share_of_positive_patches():
@@ -252,7 +299,7 @@ def test_threshold_is_validated():
 
 
 # ---- hostile pixel input ----------------------------------------------------------------------------------------------------
-@pytest.mark.parametrize("n", [0, 3, 121, True, 4.0])
+@pytest.mark.parametrize("n", [0, 3, 193, True, 4.0])
 def test_decode_rejects_bad_patch_counts(n):
     with pytest.raises(E.InputValidationError):
         S.decode_patches(_b64(_textured(4)), n)
@@ -299,9 +346,8 @@ def test_perceive_endpoint_returns_suggestions_and_does_not_write_the_sheet(fixe
     )
     assert r.status_code == 200
     j = r.json()
-    assert j["structure_id"] == sid and any(
-        s["field"] == "material" and s["value"] == "steel" for s in j["suggestions"]
-    )
+    assert j["structure_id"] == sid and j["material_guess"]["value"] == "steel"
+    assert all(s["value"] is None for s in j["suggestions"] if s["field"] == "material")
     assert c.get(f"/api/structure/{sid}").json()["sheet"]["fields"] == {}  # suggestions only
 
 
@@ -338,7 +384,7 @@ def test_perceive_endpoint_validation(fixed_model):
     assert c.post(url, json={**body, "threshold": 0.2}).status_code == 422
     assert c.post(url, json={**body, "size": 16}).status_code == 422
     assert c.post("/api/structure/" + "0" * 32 + "/perceive", json=body).status_code in (404, 422)
-    big = {"n_patches": 120, "patches_b64": "A" * 600_000}
+    big = {"n_patches": 192, "patches_b64": "A" * 800_000}
     assert c.post(url, json=big).status_code in (413, 422)
 
 

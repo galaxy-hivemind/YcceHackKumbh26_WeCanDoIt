@@ -163,7 +163,12 @@ def main():
         tot = 0.0
         for i in range(0, len(perm), 128):
             idx = torch.from_numpy(perm[i : i + 128])
-            ld, lm = net(xt[idx])
+            xb = xt[idx]
+            if rng.random() < 0.5:
+                xb = torch.flip(xb, dims=(3,))  # mirror images are as plausible as the originals
+            if rng.random() < 0.5:
+                xb = torch.flip(xb, dims=(2,))
+            ld, lm = net(xb)
             loss = nn.functional.binary_cross_entropy_with_logits(ld, yt[idx])
             ce = nn.functional.cross_entropy(lm, mt[idx], reduction="none")
             loss = loss + (ce * mk[idx]).sum() / mk[idx].sum().clamp(min=1)
@@ -175,7 +180,12 @@ def main():
     # ---- calibration on the tuning split only ----
     Xtu, Ytu, Mtu, _ = synth("tune", a.n_eval, mix=True)
     ldt, lmt = logits_np(net, Xtu)
-    t_def = C.fit_temperature(lambda t: C.bce(ldt, Ytu, t))
+    Ycal, ldcal = Ytu, ldt
+    if real is not None:
+        tu = real["split"] == 1
+        ldr, _ = logits_np(net, real["X"][tu])
+        Ycal, ldcal = np.concatenate([Ytu, real["Y"][tu]]), np.concatenate([ldt, ldr])
+    t_def = C.fit_temperature(lambda t: C.bce(ldcal, Ycal, t))
     t_mat = C.fit_temperature(lambda t: C.nll(lmt, Mtu, t))
     digest = M.save(Path(a.out), net.arrays(), {"temperature_defects": t_def, "temperature_material": t_mat})
 
@@ -191,8 +201,11 @@ def main():
         "tune": {},
         "test": {},
     }
-    rep["tune"]["defects_ece_before"] = C.ece(*C.binary_confidence(1 / (1 + np.exp(-ldt)), Ytu))
-    rep["tune"]["defects_ece_after"] = C.ece(*C.binary_confidence(1 / (1 + np.exp(-ldt / t_def)), Ytu))
+    rep["tune"]["defects_ece_before"] = C.ece(*C.binary_confidence(1 / (1 + np.exp(-ldcal)), Ycal))
+    rep["tune"]["defects_ece_after"] = C.ece(*C.binary_confidence(1 / (1 + np.exp(-ldcal / t_def)), Ycal))
+    rep["tune"]["defects_calibration_set"] = (
+        "synthetic tune + CODEBRIM tune patches" if real is not None else "synthetic tune"
+    )
     rep["tune"]["material_ece_before"] = material_report(lmt, Mtu, 1.0)[1]
     rep["tune"]["material_ece_after"] = material_report(lmt, Mtu, t_mat)[1]
 
@@ -213,17 +226,58 @@ def main():
         }
     if real is not None:
         te = real["split"] == 2
+        rep["test"]["codebrim"] = {}
+        rng_d = np.random.default_rng(5)
+        n_img = int(len(np.unique(real["image_id"][te])))
+        for kind in KINDS:
+            xs = real["X"][te]
+            if kind != "clean":
+                xs = np.stack([render.degrade(q.astype(np.float32), kind, rng_d) for q in xs]).astype(np.uint8)
+            ld, _ = logits_np(net, xs)
+            d_rep, d_ece = defect_report(ld, real["Y"][te], t_def)
+            _, d_ece_raw = defect_report(ld, real["Y"][te], 1.0)
+            rep["test"]["codebrim"][kind] = {
+                "defects": d_rep,
+                "defects_ece": d_ece,
+                "defects_ece_uncalibrated": d_ece_raw,
+                "n_patches": int(te.sum()),
+                "n_source_images": n_img,
+            }
+        # presence precision at several confidence thresholds, and the material head on real concrete photos
         ld, _ = logits_np(net, real["X"][te])
-        d_rep, d_ece = defect_report(ld, real["Y"][te], t_def)
-        _, d_ece_raw = defect_report(ld, real["Y"][te], 1.0)
-        # confusion on real patches (CODEBRIM crops and background), not rubble
-        rep["test"]["codebrim"] = {
-            "defects": d_rep,
-            "defects_ece": d_ece,
-            "defects_ece_uncalibrated": d_ece_raw,
-            "n_patches": int(te.sum()),
-            "n_source_images": int(len(np.unique(real["image_id"][te]))),
+        p_real = 1 / (1 + np.exp(-np.clip(ld / t_def, -40, 40)))
+        rep["test"]["codebrim_presence_by_threshold"] = {
+            name: {
+                f"{thr:.1f}": {
+                    "predicted": int((p_real[:, j] >= thr).sum()),
+                    "correct": int(((p_real[:, j] >= thr) & (real["Y"][te][:, j] >= 0.5)).sum()),
+                }
+                for thr in (0.5, 0.6, 0.7, 0.8, 0.9)
+            }
+            for j, name in enumerate(M.DEFECTS)
         }
+        _, lm_real = logits_np(net, real["X"][te])
+        zm = lm_real / t_mat
+        zm = zm - zm.max(axis=1, keepdims=True)
+        pm = np.exp(zm) / np.exp(zm).sum(axis=1, keepdims=True)
+        rep["test"]["codebrim_material_head"] = {
+            "note": "CODEBRIM shows concrete bridges, so the expected answer is concrete (some are reinforced concrete)",
+            "share_predicted": {m: float((pm.argmax(1) == i).mean()) for i, m in enumerate(M.MATERIALS)},
+            "mean_top_confidence": float(pm.max(1).mean()),
+            "n_patches": int(len(pm)),
+        }
+        # the gate on real photos: the tiles of one source image, clean and degraded
+        g_real = {}
+        ids = np.unique(real["image_id"][te])
+        for kind in KINDS:
+            ok = 0
+            for iid in ids:
+                xs = real["X"][te][real["image_id"][te] == iid]
+                if kind != "clean":
+                    xs = np.stack([render.degrade(q.astype(np.float32), kind, rng_d) for q in xs]).astype(np.uint8)
+                ok += quality.check(xs)["usable"]
+            g_real[kind] = {"usable": int(ok), "n_images": int(len(ids)), "usable_rate": ok / len(ids)}
+        rep["quality_gate_codebrim_test"] = g_real
         rep["codebrim_splits_by_image"] = {
             n: int(len(np.unique(real["image_id"][real["split"] == i])))
             for i, n in enumerate(("train", "tune", "test"))
