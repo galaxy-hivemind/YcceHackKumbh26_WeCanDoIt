@@ -1,7 +1,7 @@
 ---
 iteration: 008
 title: Stability engine, keystone map and removal ranking
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -54,3 +54,4 @@ Routes (009), CNN (010), shoring/FoS (011), dynamic collapse simulation, fractur
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_008`.
+- 2026-12-18: developer typed `APPROVE ITERATION_008` (hook confirmed the exact phrase); file re-read from disk, unchanged since commit 498149b; moved to approved/. Defaults used for Q1-Q4. Branch stacked on feat/structure-scene-sheet because PR #7 (ITERATION_007) is not merged yet.
