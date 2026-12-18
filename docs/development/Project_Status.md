@@ -68,4 +68,5 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 - Independent security review (SEC-050..058) and QA pass (QA-040..047) done; Medium and High findings fixed except those listed open. **Fixes not independently re-reviewed.**
 - Open: QA-041 (2 cm contact tolerance is non-conservative), QA-042 to 044, QA-047 (mutation survivor tests), SEC-051 residual. Practical limit about 24 to 30 elements (QA-044).
 - Fixed in the 007 generator: the lean-to scene leaned away from the wall and the wall was too thin; recorded in the architecture doc.
-- Not verified: network-off run for 008, performance on worst-case scenes beyond QA's runs, anything on real rubble. All results come from simulated scenes.
+- Offline: Vitest and Playwright pass under the outbound-deny sandbox profile. 354 pytest, 90 Vitest, 18 Playwright (4 skipped screenshot specs).
+- Not verified: pytest under the sandbox, performance on worst-case scenes beyond QA's runs, anything on real rubble. All results come from simulated scenes.
