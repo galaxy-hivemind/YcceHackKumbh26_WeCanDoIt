@@ -27,7 +27,9 @@
   h3 { margin:12px 0 4px; font-size:13px; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; }
   .badge { display:inline-block; padding:4px 10px; border-radius:4px; font-weight:700; border:2px solid; }
   .DETECTED { color:var(--ok); border-color:var(--ok); } .NO_DETECTION, .INSUFFICIENT_DATA { color:var(--warn); border-color:var(--warn); }
-  .INVALID_INPUT { color:var(--bad); border-color:var(--bad); }
+  .INVALID_INPUT { color:var(--bad); border-color:var(--bad); } .CANDIDATE { color:var(--ok); border-color:var(--ok); }
+  .NO_SURVIVOR_SIGNAL { color:var(--warn); border-color:var(--warn); } .pass { color:var(--ok); } .fail { color:var(--bad); }
+  canvas.tl { width:100%; height:64px; background:#0b0e12; border:1px solid var(--line); margin-top:6px; }
   table { border-collapse:collapse; width:100%; font-size:12px; } td, th { padding:2px 4px; border-bottom:1px solid var(--line); text-align:left; }
   .warn { color:var(--warn); } .err { color:var(--bad); } .mut { color:var(--mut); } code { font-size:12px; }
   .legend span { display:inline-block; margin-right:10px; font-size:12px; } .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
@@ -40,6 +42,17 @@
   <span id="offline">Local only · no network resources</span>
 </header>
 <aside id="left">
+  <h3>Scenario (held-out audio)</h3>
+  <select id="scenario" data-testid="scenario">
+    <option value="knock_real">Buried knock (real ESC-50 knock sound)</option>
+    <option value="knock_synth">Buried knock (synthetic taps)</option>
+    <option value="decoy_generator">Empty rubble + generator (decoy)</option>
+    <option value="decoy_clutter">Empty rubble + environmental clutter (decoy)</option>
+    <option value="noise_only">Empty rubble, noise only</option>
+    <option value="legacy">Classic synthetic source (ITERATION_001 demo)</option>
+  </select>
+  <label>operating point</label>
+  <select id="mode" data-testid="mode"><option value="recall">recall (keeps ~95% of knocks, rejects clear clutter)</option><option value="sensitive">balanced (fewer false alarms)</option><option value="strict">strict (fewest false alarms)</option></select>
   <h3>Synthetic source (ground truth)</h3>
   <label>x (m)</label><input id="x" type="number" value="3" step="0.5" />
   <label>y (m)</label><input id="y" type="number" value="-2" step="0.5" />
@@ -62,6 +75,7 @@
 </aside>
 <section id="main"><canvas id="view" data-testid="view"></canvas></section>
 <section id="right">
+  <div id="verdict" data-testid="verdict"></div>
   <div id="status" data-testid="status"><span class="mut">Run an analysis.</span></div>
   <div id="result"></div>
 </section>

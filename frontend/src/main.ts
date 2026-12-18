@@ -62,11 +62,43 @@ function drawSpec(c: Channel) {
 }
 async function showChannel() { if (!rec) return; const c = await api.channel(rec.recording_id, Number(($("chan") as HTMLSelectElement).value)); drawWave(c); drawSpec(c); }
 
+function renderVerdict(a: api.AnalyzeResult) {
+  const cls = esc(a.verdict);
+  const parts = [`<div class="badge ${cls}" data-testid="verdict-badge">${a.verdict === "CANDIDATE" ? "● " : "▲ "}${cls}</div>`,
+    `<p data-testid="verdict-headline">${esc(a.headline)}</p>`];
+  if (a.detector) parts.push(`<div class="mut" data-testid="detector-score">knock score ${a.detector.score.toFixed(2)} vs ${esc(a.detector.mode)} threshold ${a.detector.threshold.toFixed(2)} <i>(model output on synthetic + ESC-50 data, not a probability)</i></div>`);
+  parts.push(`<h3>Decoy / clutter tests</h3><ul data-testid="tests" style="list-style:none;padding:0;margin:0">${a.tests.map((t) =>
+    `<li><span class="${t.passed ? "pass" : "fail"}">${t.passed ? "✔" : "✖"}</span> <b>${esc(t.name)}</b>${t.decisive ? "" : " <span class=mut>(info)</span>"}<div class="mut">${esc(t.detail)}</div></li>`).join("")}</ul>`);
+  if (a.events.length) parts.push(`<div class="mut" data-testid="events">knock times (s): ${a.events.map((e) => e.t_s.toFixed(2)).join(", ")}</div>`);
+  parts.push(`<canvas id="timeline" class="tl" data-testid="timeline"></canvas>`);
+  $("verdict").innerHTML = parts.join("");
+  const cv = $("timeline") as HTMLCanvasElement, g = cv.getContext("2d")!;
+  cv.width = cv.clientWidth; cv.height = cv.clientHeight; g.clearRect(0, 0, cv.width, cv.height);
+  if (a.timeline) {
+    const T = a.timeline.t_s[a.timeline.t_s.length - 1] || 1; g.fillStyle = "#58a6ff";
+    a.timeline.energy.forEach((v, i) => { const x = (a.timeline!.t_s[i] / T) * cv.width; g.fillRect(x, cv.height - v * (cv.height - 4), 2, v * (cv.height - 4)); });
+    g.fillStyle = "#3fb950"; a.events.forEach((e) => g.fillRect((e.t_s / T) * cv.width, 0, 2, 8));
+  }
+}
+
 async function analyse(r: RecordingSummary) {
   rec = r;
   $("chan").innerHTML = r.sensors.map((s, i) => `<option value="${i}">${esc(s.id)}</option>`).join("");
-  res = await api.localize({ recording_id: r.recording_id, band_low_hz: BAND[0], band_high_hz: BAND[1], velocity_mean_m_s: num("vmean"), velocity_std_m_s: num("vstd") });
   const truth = r.ground_truth?.source_m ?? null;
+  const req = { recording_id: r.recording_id, band_low_hz: BAND[0], band_high_hz: BAND[1], velocity_mean_m_s: num("vmean"), velocity_std_m_s: num("vstd") };
+  if (($("scenario") as HTMLSelectElement).value !== "legacy") {
+    const a = await api.analyze({ ...req, mode: ($("mode") as HTMLSelectElement).value });
+    renderVerdict(a);
+    const loc = a.localization;
+    res = a.verdict === "CANDIDATE" ? loc : { ...loc, estimate_m: null, credible_region: null, cloud: null, covariance_m2: null };
+    view.show(r.sensors, truth, res);
+    renderResult(res);
+    $("status").innerHTML = a.verdict !== "CANDIDATE" && loc.estimate_m ? `<div class="mut" data-testid="rejected-source">coherent source at (${loc.estimate_m.map((v) => v.toFixed(1)).join(", ")}) m was rejected: not knock-like</div>` : "";
+    await showChannel();
+    return;
+  }
+  $("verdict").innerHTML = "";
+  res = await api.localize(req);
   view.show(r.sensors, truth, res);
   renderResult(res);
   await showChannel();
@@ -77,7 +109,7 @@ async function guarded(fn: () => Promise<void>) { setBusy(true); try { await fn(
 $("run").addEventListener("click", () => guarded(async () => {
   const r = await api.synth({ x_m: num("x"), y_m: num("y"), depth_m: num("depth"), snr_db: num("snr"), noise_type: ($("noise") as HTMLSelectElement).value,
     seed: num("seed"), noise_only: ($("noiseonly") as HTMLInputElement).checked,
-    coplanar: ($("coplanar") as HTMLInputElement).checked });
+    coplanar: ($("coplanar") as HTMLInputElement).checked, scenario: ($("scenario") as HTMLSelectElement).value });
   await analyse(r);
 }));
 $("runfile").addEventListener("click", () => guarded(async () => {

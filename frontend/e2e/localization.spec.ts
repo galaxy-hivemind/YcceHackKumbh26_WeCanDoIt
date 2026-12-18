@@ -18,6 +18,7 @@ test("generate -> analyse -> estimate shown, equals API result, no external requ
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("/");
+  await page.getByTestId("scenario").selectOption("legacy");
   await expect(page.getByTestId("notice")).toContainText("Not a certified safety assessment");
 
   const [resp] = await Promise.all([
@@ -73,6 +74,7 @@ test("generate -> analyse -> estimate shown, equals API result, no external requ
 test("empty rubble (noise only) is not reported as a detection", async ({ page }) => {
   const external = await blockExternal(page);
   await page.goto("/");
+  await page.getByTestId("scenario").selectOption("legacy");
   await page.locator("#noiseonly").check();
   await page.getByTestId("run").click();
   await expect(page.getByTestId("result-status")).not.toHaveText(/DETECTED/);
@@ -83,6 +85,7 @@ test("empty rubble (noise only) is not reported as a detection", async ({ page }
 test("malformed upload shows a typed error", async ({ page }) => {
   await blockExternal(page);
   await page.goto("/");
+  await page.getByTestId("scenario").selectOption("legacy");
   await page.setInputFiles("#file", { name: "bad.npz", mimeType: "application/octet-stream", buffer: Buffer.from("not a recording") });
   await page.locator("#runfile").click();
   await expect(page.getByTestId("error")).toContainText("BAD_FILE_FORMAT");
@@ -95,6 +98,7 @@ test("response headers forbid third-party content", async ({ request }) => {
 
 test("flat sensor array shows the depth-ambiguity warning and keeps the estimate below the surface", async ({ page }) => {
   await page.goto("/");
+  await page.getByTestId("scenario").selectOption("legacy");
   await page.getByTestId("coplanar").check();
   const [resp] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith("/api/localize")),
@@ -104,4 +108,52 @@ test("flat sensor array shows the depth-ambiguity warning and keeps the estimate
   expect(api.warnings.join(" ")).toContain("COPLANAR_ARRAY");
   await expect(page.getByTestId("warnings")).toContainText("COPLANAR_ARRAY");
   if (api.estimate_m) expect(api.estimate_m[2]).toBeLessThan(0);
+});
+
+async function runScenario(page: Page, scenario: string, seed: number, snr: number, mode: string) {
+  await page.getByTestId("scenario").selectOption(scenario);
+  await page.getByTestId("mode").selectOption(mode);
+  await page.locator("#seed").fill(String(seed));
+  await page.locator("#snr").fill(String(snr));
+  const [resp] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/analyze")),
+    page.getByTestId("run").click(),
+  ]);
+  return resp.json();
+}
+
+test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> NO_SURVIVOR_SIGNAL; UI equals API; offline", async ({ page }) => {
+  const external = await blockExternal(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+
+  let api = await runScenario(page, "knock_synth", 3, -5, "recall");
+  expect(api.verdict).toBe("CANDIDATE");
+  await expect(page.getByTestId("verdict-badge")).toHaveText(/CANDIDATE/);
+  await expect(page.getByTestId("tests").locator("li")).toHaveCount(api.tests.length);
+  await expect(page.getByTestId("detector-score")).toContainText(api.detector.score.toFixed(2));
+  expect(Number(await page.getByTestId("view").getAttribute("data-cloud"))).toBeGreaterThan(0);
+  const shown = (await page.getByTestId("result-estimate").innerText()).split(",").map((s) => Number(s.trim()));
+  api.localization.estimate_m.forEach((v: number, i: number) => expect(shown[i]).toBeCloseTo(v, 2));
+  expect(api.localization.error_m).toBeLessThan(1.5);
+  const ink = await page.getByTestId("timeline").evaluate((c: HTMLCanvasElement) => {
+    const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+    return n;
+  });
+  expect(ink, "knock timeline must be drawn").toBeGreaterThan(20);
+
+  api = await runScenario(page, "decoy_generator", 0, 5, "recall");
+  expect(api.verdict).toBe("NO_SURVIVOR_SIGNAL");
+  await expect(page.getByTestId("verdict-badge")).toHaveText(/NO_SURVIVOR_SIGNAL/);
+  expect(await page.getByTestId("view").getAttribute("data-estimate")).toMatch(/^(null)?$/);
+
+  api = await runScenario(page, "decoy_clutter", 0, 5, "recall");
+  expect(api.verdict).toBe("NO_SURVIVOR_SIGNAL");
+  await expect(page.getByTestId("rejected-source")).toContainText("not knock-like");
+  expect(await page.getByTestId("view").getAttribute("data-estimate")).toMatch(/^(null)?$/);
+
+  expect(external, `external requests: ${external.join(", ")}`).toEqual([]);
+  expect(errors).toEqual([]);
 });
