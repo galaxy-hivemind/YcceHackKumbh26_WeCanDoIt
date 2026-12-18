@@ -1,7 +1,7 @@
 ---
 iteration: 013
 title: Tactical UI, fast mode, demo script and EVAL_REPORT.md
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -38,3 +38,4 @@ Playwright runs the whole demo script offline under the network-deny sandbox; re
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_013`.
+- 2026-12-18: APPROVED by the developer (exact command typed); implementation started on branch feat/tactical-ui-eval-report.
