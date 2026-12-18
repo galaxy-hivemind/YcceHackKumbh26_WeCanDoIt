@@ -1,7 +1,7 @@
 ---
 iteration: 007
 title: Part B scene model, synthetic rubble generator and editable feature sheet
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -45,3 +45,4 @@ Generator determinism (same seed, same scene hash); each case type satisfies its
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_007`.
+- 2026-12-18: developer typed `APPROVE ITERATION_007` (hook confirmed the exact phrase); file re-read from disk, unchanged since commit 498149b; moved to approved/. Defaults used for Q1-Q3: field list as in FR-3, English only, decision-support wording.
