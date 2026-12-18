@@ -257,9 +257,28 @@ test("ITERATION_004: the depth-uncertainty warning shows exactly when the depth 
   await expect(page.getByTestId("depth-warning")).toHaveCount(0);
 });
 
-test("ITERATION_004: an API error is shown in the banner, not a blank screen", async ({ page }) => {
+test("ITERATION_004: after an API error the old map, side view and summary are cleared", async ({ page }) => {
   await page.goto("/");
+  await runBoth(page, "knock_synth", 3, -5);
+  await expect(page.getByTestId("plan")).not.toHaveAttribute("data-target-m", "");
   await page.locator("#file").setInputFiles({ name: "bad.npz", mimeType: "application/octet-stream", buffer: Buffer.from("not an npz") });
   await page.locator("#runfile").click();
   await expect(page.getByTestId("answer-banner")).toContainText("Cannot analyse");
+  await expect(page.getByTestId("plan")).toHaveAttribute("data-target-m", "");
+  await expect(page.getByTestId("plan")).toHaveAttribute("data-target-px", "");
+  await expect(page.getByTestId("side")).toHaveAttribute("data-depth-m", "");
+  await expect(page.getByTestId("map-summary")).toHaveText("");
+});
+
+test("ITERATION_004: the test overlay (true location) is drawn for a synthetic knock and not for decoys; wording is honest", async ({ page }) => {
+  await page.goto("/");
+  await runBoth(page, "knock_synth", 3, -5);
+  for (const id of ["plan", "side"]) await expect(page.getByTestId(id)).not.toHaveAttribute("data-truth-px", "");
+  const px = (await page.getByTestId("plan").getAttribute("data-truth-px"))!.split(",").map(Number);
+  expect(px).toHaveLength(2); expect(px.every(Number.isFinite)).toBe(true);
+  await expect(page.locator("figcaption").first()).toContainText("modelled arrival time computed from the estimate, not measured");
+  await expect(page.getByTestId("map-summary")).toContainText("not measured");
+  expect((await page.locator("body").innerText()).toLowerCase()).not.toContain("dig here");
+  await runBoth(page, "decoy_generator", 0, -5);
+  for (const id of ["plan", "side"]) await expect(page.getByTestId(id)).toHaveAttribute("data-truth-px", "");
 });

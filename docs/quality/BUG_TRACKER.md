@@ -35,5 +35,15 @@ QA-008 (error body shapes) and QA-009 (timing/memory measurement) remain Open. Q
 | QA-018 | Stale statements in status, audit and CLI help | Low | Fixed | Reconciled in this commit |
 | QA-019 | "Deterministic" training is only deterministic to rounding (1.5e-15) | Info | Fixed (wording) | Stated in TEST_REPORT.md |
 | QA-020 | The 326 MB memory figure is not reproducible; measured 504 MB in-process peak | Info | Open | Same gap as QA-009; no measurement script yet |
+| QA-021 | ITERATION_004: arrival-order colours and "+x ms" are modelled but worded as measured | Medium | Fixed (not independently re-reviewed) | Same fix as SEC-033; unit and e2e tests on the wording |
+| QA-022 | ITERATION_004: after an API error the old map and side view stay on screen | Medium | Fixed (not independently re-reviewed) | `clearMaps()`; e2e `after an API error the old map ... cleared` |
+| QA-023 | ITERATION_004: coordinate / "90% region" labels can cover the target marker on narrow canvases; label block hid sensor S7 | Medium | Fixed (not independently re-reviewed) | `placeBlock()` (pure): on canvas, off the marker, fewest collisions with sensor squares and labels; Vitest at widths 240/280/330/700; screenshot re-checked by eye |
+| QA-024 | ITERATION_004: text below the 12 px FR-7 floor | Low | Fixed | `MIN_FONT_PX` enforced in the label helper; Vitest checks every recorded font size |
+| QA-025 | ITERATION_004: distance rings unexplained | Low | Fixed | Rings labelled in metres; legend entry added |
+| QA-026 | ITERATION_004: depth-warning rule does not fail safe (NaN, zero horizontal extent) | Low | Fixed | NaN/Inf warns; horizontal floor 0.05 m; boundary tests |
+| QA-027 | ITERATION_004: exaggeration disclosed only above 1.15x | Low | Fixed | Disclosed above 1.02x |
+| QA-028 | ITERATION_004: side view draws sensors at installed heights; grey-beige mid colour | Low | Partly fixed | Caption already says "at their installed heights"; colour ramp now saturated (hue path gold-green-blue). **Open:** sensors are not snapped to the ground line |
+| QA-029 | ITERATION_004: "-5" tick collides with the scale bar | Info | Open | Cosmetic |
+| QA-030 | ITERATION_004: test gaps found by mutation testing (29 of 66 `layout.ts` mutants survived) | Medium | Fixed | New boundary, tilted-axis, fail-safe and wording tests; the 15 named mutations were re-run and all are now caught (see TEST_REPORT) |
 
 Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REPORT.md), the network-physically-off run, and whether fold-5 numbers influenced the choice of the three modes and the bin edges (design was iterative; the developers should state this when presenting).

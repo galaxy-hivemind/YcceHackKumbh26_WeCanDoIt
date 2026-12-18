@@ -3,6 +3,7 @@ import type { Channel, RecordingSummary, Result } from "./api";
 import { dist, fmt } from "./geometry";
 import type { V3 } from "./geometry";
 import { View } from "./scene";
+import { esc } from "./text";
 import { drawPlan, drawSection } from "./draw";
 import { buildModel, bannerFor, summaryText, verdictOfStatus } from "./layout";
 import type { MapModel, Verdict } from "./layout";
@@ -14,18 +15,31 @@ let res: Result | null = null;
 let model: MapModel | null = null;
 const BAND: [number, number] = [40, 800];
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const num = (id: string) => Number(($(id) as HTMLInputElement).value);
 
 /** ITERATION_004: plain-language answer + top-down map + depth cross-section, all from the API result only. */
-function showAnswer(sensors: api.Sensor[], loc: Result, verdict: Verdict, headline: string, truth: V3 | null) {
-  model = buildModel(sensors, loc, verdict, truth);
-  const b = bannerFor(verdict, headline, model);
-  const el = $("answer");
-  el.className = b.kind;
-  el.innerHTML = `<span data-testid="answer-text">${esc(b.text)}</span>${b.depthNote ? `<span class="depthnote" data-testid="depth-warning">${esc(b.depthNote)}</span>` : ""}`;
-  $("map-summary").textContent = summaryText(b, model);
-  redrawMaps();
+function showAnswer(sensors: api.Sensor[], loc: Result, verdict: Verdict, headline: string, truth: V3 | null, classic = false) {
+  try {
+    model = buildModel(sensors, loc, verdict, truth);
+    const b = bannerFor(verdict, headline, model, classic);
+    const el = $("answer");
+    el.className = b.kind;
+    el.innerHTML = `<span data-testid="answer-text">${esc(b.text)}</span>${b.depthNote ? `<span class="depthnote" data-testid="depth-warning">${esc(b.depthNote)}</span>` : ""}${b.caveat ? `<span class="depthnote" data-testid="answer-caveat">${esc(b.caveat)}</span>` : ""}`;
+    $("map-summary").textContent = summaryText(b, model);
+    redrawMaps();
+  } catch (e) { // a display problem must never leave a stale answer or an unrendered result panel
+    clearMaps();
+    $("answer").className = "cannot"; $("answer").textContent = "Cannot draw the map for this result. Use the panel on the right.";
+    console.error(e);
+  }
+}
+/** Remove any previous drawing so an old candidate can never sit next to an error message. */
+function clearMaps() {
+  model = null; $("map-summary").textContent = "";
+  for (const id of ["plan", "side"]) {
+    const cv = $(id) as HTMLCanvasElement; cv.getContext("2d")?.clearRect(0, 0, cv.width, cv.height);
+    cv.dataset.targetPx = ""; cv.dataset.targetM = ""; cv.dataset.depthM = ""; cv.dataset.drawn = "";
+  }
 }
 function redrawMaps() {
   if (!model || $("maps").classList.contains("hidden")) return;
@@ -47,6 +61,7 @@ function fail(e: unknown) {
   const err = e as api.ApiError;
   $("status").innerHTML = `<span class="badge INVALID_INPUT" data-testid="error">ERROR ${esc(err.code ?? "")}</span>`;
   $("result").innerHTML = `<p class="err">${esc(err.message ?? String(e))}</p>`;
+  clearMaps();
   $("answer").className = "cannot"; $("answer").textContent = `Cannot analyse: ${err.message ?? String(e)}`;
 }
 
@@ -133,7 +148,7 @@ async function analyse(r: RecordingSummary, forceNew = false) {
   $("verdict").innerHTML = "";
   res = await api.localize(req);
   view.show(r.sensors, truth, res);
-  showAnswer(r.sensors, res, verdictOfStatus(res.status), res.reasons.join("; "), truth);
+  showAnswer(r.sensors, res, verdictOfStatus(res.status), res.reasons.join("; "), truth, true);
   renderResult(res);
   await showChannel();
   if (res.estimate_m && truth) console.debug("distance", dist(res.estimate_m, truth));
