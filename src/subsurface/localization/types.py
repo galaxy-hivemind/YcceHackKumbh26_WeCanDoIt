@@ -129,9 +129,7 @@ def _check_member_headers(blob: bytes) -> None:
             if not names <= ALLOWED_MEMBERS:
                 raise E.InputValidationError("unexpected member in NPZ file", code=E.BAD_FILE_FORMAT)
             shapes = {}
-            for name in ("data.npy", "sensor_positions.npy"):
-                if name not in names:
-                    continue
+            for name in sorted(names):
                 with z.open(name) as fh:
                     version = np.lib.format.read_magic(fh)
                     reader = (
@@ -140,8 +138,17 @@ def _check_member_headers(blob: bytes) -> None:
                         else np.lib.format.read_array_header_2_0
                     )
                     shape, _, dtype = reader(fh)
-                if dtype.kind not in "fiu":
-                    raise E.InputValidationError(f"{name} must be numeric", code=E.BAD_FILE_FORMAT)
+                if any(int(k) < 0 for k in shape):
+                    raise E.InputValidationError(f"{name} has a negative dimension", code=E.BAD_FILE_FORMAT)
+                if dtype.hasobject or dtype.kind not in ("fiu" if name != "meta_json.npy" else "U"):
+                    raise E.InputValidationError(f"{name} has an unsupported dtype", code=E.BAD_FILE_FORMAT)
+                declared = int(np.prod(shape, dtype=object)) * dtype.itemsize  # Python ints: no overflow
+                if declared > z.getinfo(name).file_size:
+                    raise E.InputValidationError(
+                        f"{name} header claims more data than the file holds", code=E.BAD_FILE_FORMAT
+                    )
+                if name in ("fs.npy", "meta_json.npy") and shape != ():
+                    raise E.InputValidationError(f"{name} must be a scalar", code=E.BAD_FILE_FORMAT)
                 shapes[name] = shape
     except E.SubSurfaceError:
         raise

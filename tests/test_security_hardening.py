@@ -141,9 +141,8 @@ def test_grid_budget_runs_before_pairwise_correlation(monkeypatch):
     rng = np.random.default_rng(4)
     pos = rng.uniform(-95, 95, (16, 3))
     rec = Recording(2000.0, [Sensor(f"S{i}", tuple(p)) for i, p in enumerate(pos)], rng.standard_normal((16, 4000)))
-    with pytest.raises(E.InputValidationError) as e:
-        pipeline.localize(rec, pipeline.LocalizeConfig())
-    assert e.value.code == E.GRID_TOO_LARGE
+    r = pipeline.localize(rec, pipeline.LocalizeConfig())
+    assert r.status == "INVALID_INPUT" and r.estimate_m is None and r.reasons[0].startswith(E.GRID_TOO_LARGE)
 
 
 def test_busy_returns_503(client, monkeypatch):
@@ -167,3 +166,78 @@ def test_host_variants_refused(client, host):
 
 def test_origin_null_refused(client):
     assert client.post("/api/synth", json={}, headers={"origin": "null"}).status_code == 403
+
+
+def _forged(shape, payload_elems=10, dtype=np.float64):
+    """A valid .npy whose HEADER claims `shape` but whose payload holds only `payload_elems` values."""
+    buf = io.BytesIO()
+    np.lib.format.write_array_header_1_0(
+        buf, {"descr": np.lib.format.dtype_to_descr(np.dtype(dtype)), "fortran_order": False, "shape": shape}
+    )
+    buf.write(np.zeros(payload_elems, dtype=dtype).tobytes())
+    return buf.getvalue()
+
+
+def _zip(members):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for k, v in members.items():
+            z.writestr(k, v)
+    return out.getvalue()
+
+
+def _valid_members():
+    b = io.BytesIO()
+    np.save(b, np.random.default_rng(0).standard_normal((4, 500)))
+    p = io.BytesIO()
+    np.save(p, _pos(4))
+    f = io.BytesIO()
+    np.save(f, np.float64(1000))
+    return {"data.npy": b.getvalue(), "sensor_positions.npy": p.getvalue(), "fs.npy": f.getvalue()}
+
+
+def test_valid_member_set_loads():
+    assert load_recording_npz(_zip(_valid_members())).n_channels == 4
+
+
+def test_rejection_happens_before_any_array_is_loaded(monkeypatch):
+    """Header checks must fire BEFORE np.load materialises arrays: loading any array here fails the test."""
+
+    def no_load(self, key):
+        raise AssertionError("array was materialised before the header check")
+
+    monkeypatch.setattr(np.lib.npyio.NpzFile, "__getitem__", no_load)
+    for blob in (
+        _npz(np.zeros((100, 1000), dtype=np.int8), _pos(100), compressed=True),
+        _npz(np.zeros((4, 100)), np.zeros((10_000_000, 3), dtype=np.int8), compressed=True),
+        _npz(np.zeros((32, 200_000), dtype=np.float32), _pos(32), compressed=True),
+    ):
+        assert _code(lambda b=blob: load_recording_npz(b)) == E.SHAPE_MISMATCH
+
+
+@pytest.mark.parametrize("claimed", [(32, 200_000), (4, 10**9), (10**6, 3)])
+def test_forged_header_claiming_more_than_payload_is_refused(claimed):
+    m = _valid_members()
+    m["data.npy" if claimed[1] != 3 else "sensor_positions.npy"] = _forged(claimed)
+    assert _code(lambda: load_recording_npz(_zip(m))) in (E.BAD_FILE_FORMAT, E.SHAPE_MISMATCH)
+
+
+def test_negative_dimension_refused():
+    m = _valid_members()
+    m["data.npy"] = _forged((-4, -500))
+    assert _code(lambda: load_recording_npz(_zip(m))) == E.BAD_FILE_FORMAT
+
+
+@pytest.mark.parametrize("name", ["../data.npy", "data.npy/", "Data.npy", "DATA.NPY", "extra.npy"])
+def test_unexpected_member_names_refused(name):
+    m = _valid_members()
+    m[name] = m["fs.npy"]
+    assert _code(lambda: load_recording_npz(_zip(m))) == E.BAD_FILE_FORMAT
+
+
+def test_non_scalar_fs_header_refused():
+    m = _valid_members()
+    b = io.BytesIO()
+    np.save(b, np.ones(1000))
+    m["fs.npy"] = b.getvalue()
+    assert _code(lambda: load_recording_npz(_zip(m))) == E.BAD_FILE_FORMAT

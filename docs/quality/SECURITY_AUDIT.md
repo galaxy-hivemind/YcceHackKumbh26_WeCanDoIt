@@ -60,8 +60,19 @@ No Critical or High. Verified: SEC-002, 005, 006, 007, 010. Partly fixed: SEC-00
 
 | ID | Severity | Title | Status |
 |---|---|---|---|
-| SEC-012 | Low | Header-only `.npy` check could be bypassed by a raw zip member named `data`; `sensor_positions` header unchecked | Fixed, re-retest pending: unexpected zip members refused, headers of `data` and `sensor_positions` checked before `np.load`, total elements capped (4M). Tests added |
-| SEC-013 | Low | Grid budget ran after all pairwise GCC-PHAT; memory comment understated the peak | Fixed, re-retest pending: budget now checked before the GCC loop (test proves GCC is not called), `MAX_VOXEL_PAIRS` cut to 8M, comment corrected. Not measured: real peak RSS/time for a 32-channel upload |
-| SEC-014 | Info | `testserver` in the production Host allow-list | Fixed: removed; tests inject the Host header |
+| SEC-012 | Low | Header-only `.npy` check could be bypassed by a raw zip member named `data`; `sensor_positions` header unchecked | Verified (retest 2): unexpected zip members refused, headers of `data` and `sensor_positions` checked before `np.load`, total elements capped (4M). Tests added |
+| SEC-013 | Low | Grid budget ran after all pairwise GCC-PHAT; memory comment understated the peak | Verified (retest 2): budget now checked before the GCC loop (test proves GCC is not called), `MAX_VOXEL_PAIRS` cut to 8M, comment corrected. Not measured: real peak RSS/time for a 32-channel upload |
+| SEC-014 | Info | `testserver` in the production Host allow-list | Verified (retest 2): removed; tests inject the Host header |
 
 Also added tests for the 503/`BUSY` path (slots not leaked), Host case/port/dot variants and `Origin: null`. The misnamed zip test was renamed to `test_oversized_uncompressed_member_rejected` (it checks the uncompressed-size cap, not a forged header). Still open: chunked/411 test and a real-uvicorn test, the `or` assertion in `test_api.py`, JSON bodies up to ~33 MB are read before validation (low impact).
+
+### Retest 2 (independent `security-auditor`, static, HEAD 6256f16)
+No Critical, High or Medium. Verified: SEC-012, 013, 014 (zip edge cases, header versions, n*t arithmetic, budget uses the same usable-channel positions as the solver, new `coplanar` option and UI changes: no new findings). New findings, all fixed afterwards and covered by tests (not reviewed a third time):
+
+| ID | Severity | Title | Status |
+|---|---|---|---|
+| SEC-015 | Low | "Before allocation" tests only asserted the error code, so removing the early header check would not fail them | Fixed: test now makes any array load fail the test; forged-header, negative-dim, duplicate/`../`/case-variant member-name tests added. Mutation check (guard removed in a scratch copy): 7 tests fail |
+| SEC-016 | Info | `fs`/`meta_json` headers unchecked; negative dims not rejected | Fixed: all four members' headers are checked (non-negative dims, allowed dtype, declared size <= stored size, `fs`/`meta_json` scalar) |
+| SEC-017 | Info | Grid-budget rejection raised instead of returning `INVALID_INPUT`; 32-channel cap advertised but a realistic 32-channel array is always over the voxel-x-pair budget | Partly fixed: `localize` now returns `INVALID_INPUT` with `GRID_TOO_LARGE`. Effective channel limit (about 13 channels at realistic extent) is not yet documented; no wall-clock cap on `localize` (2 concurrent runs max) |
+
+Open after retest 2: SEC-004 (DETECTED wording, synthetic-only calibration), SEC-008 (matched-model demo, no downgrade outside 2-8 m), SEC-009 (`style-src 'unsafe-inline'`), SEC-011 (`or` assertion in `test_api.py`), SEC-017 remainder. SEC-001 and SEC-003 are now closed apart from the measurements nobody has taken (peak RSS/time for a 13-channel x 300k upload) and the absent wall-clock cap. Nothing was executed by the reviewer.

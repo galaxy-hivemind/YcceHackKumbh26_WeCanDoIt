@@ -102,7 +102,13 @@ def localize(
     v0, sv = cfg.tdoa.v_prior
     v_min = max(v0 - 3 * sv, 0.2 * v0)
 
-    check_grid_budget(pos, n * (n - 1) // 2, cfg.tdoa)  # fail fast, before the expensive pairwise loop
+    try:
+        check_grid_budget(pos, n * (n - 1) // 2, cfg.tdoa)  # fail fast, before the expensive pairwise loop
+    except E.SubSurfaceError as exc:
+        res.status = "INVALID_INPUT"
+        res.reasons = [f"{exc.code}: {exc.message}"]
+        res.runtime_s = time.perf_counter() - t0
+        return res
     tau: dict[tuple[int, int], float] = {}
     sig: dict[tuple[int, int], float] = {}
     psr: dict[tuple[int, int], float] = {}
