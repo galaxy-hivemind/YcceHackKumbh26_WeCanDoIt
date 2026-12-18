@@ -1,0 +1,37 @@
+{
+ "note": "Regression-guard baseline for tests/test_eval_regression.py. Synthetic data, 20 cases per row, seeds 70000+ (not the dev 0-99 nor held-out 50000+ seeds). Regenerate only deliberately, with the reason in the commit message.",
+ "rows": [
+  {
+   "snr": -5.0,
+   "noise": "white",
+   "detection_rate": 1.0,
+   "median_error_m": 0.11886215316161187,
+   "p90_error_m": 0.2872397234908266
+  },
+  {
+   "snr": -10.0,
+   "noise": "white",
+   "detection_rate": 0.9,
+   "median_error_m": 0.6257778498424797,
+   "p90_error_m": 1.4928473417064818
+  },
+  {
+   "snr": -5.0,
+   "noise": "flood",
+   "detection_rate": 1.0,
+   "median_error_m": 0.09165942993839032,
+   "p90_error_m": 0.15877074273024486
+  },
+  {
+   "snr": -5.0,
+   "noise": "generator",
+   "detection_rate": 1.0,
+   "median_error_m": 0.054561603047267655,
+   "p90_error_m": 0.09892261043521736
+  }
+ ],
+ "noise_only_false_detections": 0,
+ "noise_only_cases": 20,
+ "cases_per_row": 20,
+ "seed_offset": 70000
+}

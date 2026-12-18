@@ -1,0 +1,39 @@
+{
+ "fs_hz": 4000.0,
+ "band_hz": [
+  40.0,
+  800.0
+ ],
+ "curve": {
+  "-10": {
+   "median_err_samples": 0.11607047218660993,
+   "p90_err_samples": 0.31039262127879064,
+   "frac_within_0.1_sample": 0.45,
+   "n": 100
+  },
+  "-5": {
+   "median_err_samples": 0.057145777943587786,
+   "p90_err_samples": 0.14522280010732005,
+   "frac_within_0.1_sample": 0.79,
+   "n": 100
+  },
+  "0": {
+   "median_err_samples": 0.03579551652098823,
+   "p90_err_samples": 0.08185432737143862,
+   "frac_within_0.1_sample": 0.97,
+   "n": 100
+  },
+  "5": {
+   "median_err_samples": 0.025696187102856177,
+   "p90_err_samples": 0.05795772305884338,
+   "frac_within_0.1_sample": 1.0,
+   "n": 100
+  },
+  "10": {
+   "median_err_samples": 0.02192652859950555,
+   "p90_err_samples": 0.04960444465375556,
+   "frac_within_0.1_sample": 1.0,
+   "n": 100
+  }
+ }
+}

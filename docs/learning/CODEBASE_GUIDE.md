@@ -1,0 +1,107 @@
+# Codebase Guide (for students and judge preparation)
+
+**Status: ITERATION_001 (victim localization) is implemented and explained below. Nothing else exists yet.** This file is updated after every completed feature using `/explain-code`, and only describes code that is actually implemented and was checked against the source.
+
+## How each feature entry must look
+
+1. **System picture** — where the feature sits; how data moves (diagram).
+2. **Module walkthrough** — purpose, inputs, outputs, key functions/classes with `path:line`, dependencies, interactions.
+3. **Algorithms** — concept, why chosen, maths, implementation, assumptions, limitations, complexity (e.g. GCC-PHAT, TDOA, FoS).
+4. **Worked example** — small numbers you can redo by hand.
+5. **Judge preparation** — problem solved, approach, alternatives, limitations, tests that prove it, likely questions with accurate answers.
+
+## Index
+
+| Feature | Iteration | Entry |
+|---|---|---|
+| Victim localization (synthetic data → GCC-PHAT → TDOA → cloud → UI) | ITERATION_001 | [below](#iteration_001--victim-localization) |
+
+## Update rule
+
+A feature cannot be COMPLETED until its entry exists here. Complex modules may get their own file under `docs/learning/`, linked from this index.
+
+
+---
+
+## ITERATION_001 — Victim localization
+
+### 1. The system picture
+
+```mermaid
+flowchart LR
+  UI[Browser UI<br/>frontend/src/main.ts] -->|POST /api/synth or upload| API[FastAPI<br/>src/subsurface/api/app.py]
+  API --> SYN[synth.generate<br/>known ground truth]
+  UI -->|POST /api/localize| API --> PIPE[pipeline.localize]
+  PIPE --> QC[qc.channel_qc / geometry_quality]
+  PIPE --> BP[filters.bandpass_zero_phase]
+  BP --> G[gccphat.gcc_phat per pair]
+  G --> C[consistency.reject_inconsistent]
+  C --> T[tdoa.solve_tdoa]
+  T --> R[LocalizationResult JSON]
+  R --> UI
+```
+
+Data travels as a `Recording` (channels x samples + sensor positions) → pairwise delays → one 3D position with uncertainty → JSON → the 3D view. The frontend and backend talk only over loopback HTTP. The algorithm packages (`signal`, `localization`) never import FastAPI, so they can be tested alone.
+
+### 2. Modules
+
+| Module | Purpose | Input → output | Key symbols |
+|---|---|---|---|
+| `src/subsurface/localization/types.py` | Data contracts and safe loading | NPZ bytes → validated `Recording`; result dataclasses | `Recording`, `validate_recording` (L62), `load_recording_npz` (L113), `LocalizationResult` (L184) |
+| `src/subsurface/localization/synth.py` | Ground-truth oracle: builds recordings from a known source | `SynthConfig` → (`Recording`, truth) | `generate` (L81), `default_sensors` (L46) |
+| `src/subsurface/signal/filters.py` | Zero-phase bandpass and band power | waveform → filtered waveform | `bandpass_zero_phase` (L19), `band_power` (L30) |
+| `src/subsurface/signal/qc.py` | Per-channel QC and array-geometry quality | channels / positions → flags, warnings | `channel_qc` (L10), `geometry_quality` (L51) |
+| `src/subsurface/localization/gccphat.py` | Delay between two channels | two waveforms → τ, PSR, σ | `gcc_phat` (L26) |
+| `src/subsurface/localization/consistency.py` | Reject pairs whose delays contradict the others | pair delays → kept pairs + reasons | `closure_scores` (L15), `reject_inconsistent` (L37) |
+| `src/subsurface/localization/tdoa.py` | 3D solve, uncertainty, probability cloud | pair delays + sensor positions → position, covariance, cloud | `solve_tdoa` (L63), `credible_ellipsoid` (L151) |
+| `src/subsurface/localization/pipeline.py` | Orchestration and the status model | `Recording` → `LocalizationResult` | `localize` (L63), `LocalizeConfig` (L32) |
+| `src/subsurface/api/app.py` | HTTP layer, limits, security headers | JSON/NPZ → JSON | endpoints at L110–L196 |
+| `frontend/src/{main,scene,api,geometry}.ts` | Operator UI and 3D view | API JSON → panels + Three.js scene | `View.show`, `toThree` |
+| `scripts/eval_localization.py` | Seeded sweep for error distribution and coverage | seeds → JSON report | `run_case`, `main` |
+
+### 3. Algorithms
+
+**GCC-PHAT (`gccphat.py`).** *Concept:* if two sensors hear the same source, their signals are time-shifted copies; the cross-correlation peaks at the shift. *Why PHAT:* dividing the cross-spectrum by its magnitude keeps only phase, which gives a sharp peak that survives echoes. *Maths:* R_ij(τ) = IFFT{ X_i(f)·X_j*(f) / |X_i(f)·X_j*(f)| }, τ̂ = argmax R. Sign convention: τ_ij = t_i − t_j (arrival at i minus at j); tested in `test_sign_convention_tau_ij_is_ti_minus_tj`. *Implementation details that matter:* only bins inside the analysis band get weight (otherwise PHAT amplifies pure noise bins); a Tukey taper (α = 0.1) stops spectral leakage being whitened into error; zero-padding the spectrum ×8 interpolates the correlation; a parabola refines the peak. PSR (peak ÷ RMS of the correlation away from the peak) says how real the peak is. *Assumptions:* one dominant coherent source, similar waveforms at both sensors. *Limits:* fails when the signal is too weak for the record length, and the per-pair σ is a heuristic, not a Cramér-Rao bound. *Complexity:* O(N log N) per pair, 28 pairs for 8 sensors.
+
+**TDOA triangulation (`tdoa.py`).** Each delay constrains the source to a hyperboloid: τ_ij = (|r − s_i| − |r − s_j|)/v. With v known, 3 independent delays fix r (so ≥ 4 sensors); we use all pairs and weight them by σ. Velocity is not known, so it has a Gaussian prior; a coarse grid evaluates the likelihood over (x, y, z) and several v values, and the grid maximum seeds a Gauss-Newton refinement (`scipy.optimize.least_squares`) that fits (x, y, z, v) with the prior as an extra residual. The covariance is (JᵀJ)⁻¹ from that fit, scaled by max(1, χ²/dof) and by the calibrated `cov_inflation`. The probability cloud is the grid posterior marginalised over v. *Worked example:* a 1 ms timing error at 3000 m/s is 3 m of path difference, which is why sub-sample delay accuracy matters. *Assumptions:* straight rays, homogeneous velocity, point source. *Limit:* if all sensors are in one plane, a source at (x, y, +z) and (x, y, −z) give identical delays; `geometry_quality` warns and the solver's z < 0 constraint picks the buried one.
+
+**Consistency (`consistency.py`).** For exact delays, τ_ij + τ_jk = τ_ik. A bad pair breaks every triangle it is in, so the median closure residual per pair finds it; the worst offender is dropped and the check repeats.
+
+### 4. Status model
+`localize` never returns a bare number: `DETECTED`, `NO_DETECTION` (too few pairs reach PSR ≥ 6, or delays contradict a single point source), `INSUFFICIENT_DATA` (< 4 usable channels or connected sensors), `INVALID_INPUT` (with the stable error code). On failure `estimate_m` is `None`. `detection_confidence` is an uncalibrated heuristic score.
+
+### 5. Judge preparation
+- **What problem does it solve?** Where is a trapped source, with how much uncertainty, from multi-channel vibration data without any network.
+- **Why this approach?** GCC-PHAT + TDOA is the handbook's named, physics-based method (PRD §14.1); every step is testable against exact ground truth.
+- **Alternatives?** ML classifier/regressor (rejected: handbook asks for physics-valid localization); beamforming/SRP (heavier; possible later); closed-form hyperbolic solvers (fragile with noisy delays).
+- **Limitations?** Only synthetic data; straight rays; known-form velocity prior; coherent generator decoys are not handled yet; credible region calibration varies by condition (66–100 % coverage for a nominal 90 %).
+- **Which tests prove it?** `tests/test_gccphat.py` (known delays, sign), `tests/test_pipeline.py` (noise-free < 1 cm, noise-only not detected, sensor drop, coplanar warning, injected bad pair), `tests/test_validation.py` and `tests/test_api.py` (negative/security), `frontend/e2e/localization.spec.ts` (UI shows the API numbers, no external requests), `docs/quality/ENGINEERING_VALIDATION.md` (error distribution).
+- **Likely questions.** *"How do you know the uncertainty is right?"* We measured coverage on held-out seeds: about 90 % pooled but 66 % in the hardest cell, so we label it approximate. *"Why did you pick PSR 6?"* It is a development choice: 0 false detections in 300 noise-only cases; it still needs a real decoy test. *"What if the velocity is wrong?"* The prior carries the uncertainty; with the true velocity ±10 % off (inside the prior's 1σ) the median error stayed 0.14–0.19 m versus 0.19 m unbiased; larger biases are untested. *"Is it real data?"* No, and we say so.
+
+
+## ITERATION_002 — Knock detector and clutter rejection (`src/subsurface/detection/`)
+**Problem.** The ITERATION_001 localizer finds *any* coherent point source. Engine noise or rain played from one place is also coherent, so it gets "localized". We need to tell a knock from clutter.
+**Flow** (`analyze.py: extract`, `decide`): (1) `suppress_lines` finds narrow spectral lines common to all channels (generator harmonics) and zeroes them in the frequency domain; (2) the unchanged ITERATION_001 `localize` runs; (3) if a source was found, `beamform` delays each channel by its predicted travel time and averages (coherent gain), (4) `features.character_features` measures the beam (kurtosis, crest, frame-energy variation, event density/rate/shape, harmonic comb strength, spectral balance), (5) `detector.Detector.score` (logistic regression) gives a knock score compared with a threshold for the chosen mode; (6) the result lists each test with evidence.
+**Why a beam:** at -10 dB one channel looks like noise; averaging 8 aligned channels gives about 9 dB.
+**Training** (`scripts/train_detector.py`, `dataset.py`): synthetic geometry + ESC-50 audio (knock-like clips vs clutter clips and a generator comb, each as a coherent point source). Folds 1-3 train, fold 4 sets thresholds per beam-strength bin, fold 5 is only used by `scripts/eval_detection.py`.
+**Judge Q&A.** *Why not a neural network?* No real through-rubble data; a 17-feature logistic regression is explainable and small. *Is 0% false alarms proven?* No: 0/150 generator decoys has a 95% upper bound of about 2.4%. *Did recall go up?* No: see ENGINEERING_VALIDATION.md; the gain is clutter rejection. *Is the score a probability?* No. *Real data?* None used.
+
+
+## ITERATION_004 — Judge-readable victim position view (`frontend/src/layout.ts`, `draw.ts`, `main.ts`)
+
+**What it does, in one breath.** After an analysis, the main area shows (1) a sentence answering "is there a candidate, where, how deep", (2) a top-down map and (3) a side view of depth. The old 3D scene is still there as a second tab. Nothing in the algorithms changed: every number is read from the `/api/analyze` (or `/api/localize`) result.
+
+**Files (all in `frontend/`)**
+- `src/layout.ts`: pure functions, unit-tested in `tests/layout.test.ts` (22 Vitest tests in total with the geometry tests).
+  - `regionCov` and `ellipse2`: turn the 90% credible region (`semi_axes_m`, `axes_directions`) into the matrix C of the ellipsoid {x : x'C⁻¹x ≤ 1} and project it onto the map (east/north) or the side view (east/up). `sqrt(C[2][2])` is the depth half-extent.
+  - `niceStep`, `fitBounds`, `makeProjector` (same scale on both axes, north up) and `makeProjectorStretch` (the side view may exaggerate depth up to 3x; the drawing says so).
+  - `modelledArrivals`: arrival delay at each sensor if the source were at the estimate (distance / fitted speed). It colours the sensors (earliest = bright) and is labelled "+x ms". It is derived from the estimate, not a separate measurement.
+  - `isDepthWeak`: depth half-extent above 1 m, or above 3x the horizontal half-extent.
+  - `buildModel`, `bannerFor`, `summaryText`: build what is drawn and the wording. Wording rules (tested): always "for rescuer verification"; a negative says it "does not prove nobody is there"; never "confirmed".
+- `src/draw.ts`: Canvas 2D drawing (`drawPlan`, `drawSection`). It records `data-target-px`, `data-target-m` and `data-depth-m` on the canvases so Playwright can check the drawn position against the API. Labels flip to the other side of the marker when there is no room (a pixel test caught a label hiding the marker).
+- `src/main.ts`: `showAnswer`, `redrawMaps`, tab switching; errors also appear in the banner.
+- `e2e/screens.spec.ts`: regenerates `docs/quality/screens/*.png` with `SCREENSHOTS=1 npm run e2e` (synthetic data only).
+
+**Where to point judges.** Banner first, then the red target on the map ("east 13.3 m, north 2.1 m of S1"), then the side view ("estimated depth 2.0 m", orange bar = depth uncertainty). Orange text states the horizontal uncertainty in numbers when the ellipse is too small to see.
+
+**Defend honestly.** The map shows a model estimate from synthetic-validated methods; the 90% region is calibrated on synthetic data only. The side view is not to scale when it says so. The flat-array and 6-sensor cases have much larger depth uncertainty and the warning line appears.

@@ -1,0 +1,62 @@
+# Test Report
+
+Newest first. Each entry: date, commit, commands, results, failures (never omitted), environment.
+
+## 2026-12-18 — ITERATION_001 (branch `feat/victim-localization`, uncommitted at time of writing)
+
+Environment: macOS arm64, Python 3.13.9, NumPy 2.5.5, SciPy 1.18.1, Node 26, Chromium headless shell 161 (SwiftShader WebGL).
+
+| Command | Result |
+|---|---|
+| `uv run pytest` | 115 passed incl. 4 slow regression-guard tests (synthetic generator, GCC-PHAT, consistency, TDOA, pipeline, negative inputs, API, offline guard, 24 security-hardening regressions), 1 deprecation warning from Starlette's TestClient |
+| `uv run ruff check .` | All checks passed |
+| `npm --prefix frontend run typecheck` / `test` | clean / 4 passed (Vitest) |
+| `npm --prefix frontend run e2e` | 5 passed (Playwright, non-loopback requests aborted and recorded: 0) |
+| `python3 scripts/validate_workflow.py` | 0 failures |
+| `scripts/eval_localization.py` (held-out) | see ENGINEERING_VALIDATION.md; single analysis takes about 0.25-0.3 s on this laptop when run alone |
+
+QA agent pass (independent): re-ran all suites, same results; mutation checks 4 of 7 caught (survivors: z<0 refinement bound, PSR gate, min_pairs); docs numbers matched the raw JSON. Gaps are QA-001..009 in BUG_TRACKER.md; QA-001..007 then got tests (103 pytest, 5 e2e) and the 3 surviving mutations plus a causal-filter mutation are now caught (scratch-copy check by me, not by the QA agent). Not measured: peak memory; behaviour on the other developer's machine; the offline test blocks the browser's non-loopback requests and Python socket connects to non-loopback addresses, but does not prove no other process-level network use; no real (non-synthetic) data was tested. mypy was not run.
+Failures during development (kept for honesty): a GCC-PHAT test initially failed with 0.33-sample error (diagnosed and fixed, see ENGINEERING_VALIDATION.md); an e2e canvas check failed until `preserveDrawingBuffer` was enabled; an evaluation script bug (noise-only rows mixed into signal rows) was fixed before reporting numbers.
+
+## 2026-12-18 — Setup branch `chore/dev-environment-init`
+
+Scope: development workflow only. **No product code exists, so no product test has been run.**
+
+| Command | Result |
+|---|---|
+| `python3 scripts/validate_workflow.py` | First run: 1 failure (my test expected casual approval text to print nothing; the hook correctly flags it as not approval, so the **test** was corrected, not the hook). Second run: 0 failures. A deliberately misplaced prompt file (status APPROVED in `drafts/`) was correctly reported as FAIL, then removed. |
+| Manual secret grep over the tree | none found |
+| `./scripts/check.sh` | workflow validation ran; Python/frontend tests and gitleaks SKIPPED (no toolchain / not installed) |
+
+Not tested: the skills and hooks inside a fresh Claude Code session (hook JSON schema and skill discovery were not verified against the installed Claude Code version; the `claude` CLI is not on this machine's PATH).
+
+Environment: macOS arm64, Python 3.13.9.
+
+
+## ITERATION_002 (knock detector + clutter rejection) - run 2026-12-18 on branch `feat/knock-detector`
+| Check | Result |
+|---|---|
+| `pytest` (all) | 167 passed after the security and QA fixes (115 from ITERATION_001 + 52 in `tests/test_detection.py`), 1 Starlette deprecation warning |
+| `ruff check .` | clean |
+| `npm run typecheck`, `npm run build`, `npm test` (Vitest) | pass / pass / 4 passed |
+| Playwright e2e (network requests blocked) | 6 passed (5 existing run with the classic scenario + 1 new: knock -> CANDIDATE, generator decoy and clutter -> NO_CANDIDATE, UI equals API) |
+| Held-out evaluation | see ENGINEERING_VALIDATION.md (ITERATION_002 section) and `eval_iter002_test.json` |
+| ITERATION_001 localization unchanged | `git diff` of `src/subsurface/localization/` is empty; the old suite and its baseline guard still pass |
+Not done: independent security review of the new code, independent QA pass, third review of ITERATION_001 items, network-physically-off run, mypy. The two ESC-50-dependent tests skip if the clip bank or the (git-ignored) model is missing.
+
+
+### ITERATION_002 QA pass (2026-12-18)
+Independent qa-engineer run: 139 passed, 0 skipped at HEAD 9f0e5b5; training re-run in a scratch copy reproduced the committed model to 1.5e-15 (deterministic to floating-point rounding, not bit-identical). Mutation testing: 6 of 11 breakages survived. After the fixes: 167 passed, ruff clean; our own mutation run (scratch copy) catches threshold-bin, table swap, line suppression, `_json_safe`, degenerate guard, fold separation, L2 and short-recording breakages. Playwright (6) and Vitest (4) were last run after the verdict rename, before these Python-only changes.
+
+### After the security re-test (2026-12-18)
+174 pytest passed, ruff clean, typecheck/build ok, 4 Vitest, 6 Playwright passed (network blocked in the e2e run).
+
+### No-network run (2026-12-18)
+**Method and limit:** the network could not be physically switched off from the session. Instead every command ran under a macOS `sandbox-exec` profile that denies all outbound network except loopback and local sockets. Proven first: with the profile, connections to 1.1.1.1 and 93.184.216.34 on port 443 failed with `PermissionError` and `curl https://example.com` failed (exit 6); loopback worked. Name resolution still answered through the system resolver, but no connection could follow. This is process-level denial, not a switched-off network card; repeat with Wi-Fi off before judging if you want the physical demonstration.
+
+**Results under the profile:** 174 pytest passed; typecheck/build earlier; 4 Vitest passed; 6 Playwright passed (the e2e tests also assert no external requests); the real server started inside the sandbox and `/api/synth` + `/api/analyze` returned CANDIDATE for `knock_real` seed 3 and NO_CANDIDATE for `decoy_generator` seed 3; the UI page returned 200. A scan of the built page and JavaScript found no `http(s)://` URLs other than the W3C namespace strings.
+
+Not covered: a real disconnected machine, other browsers, and the fresh-clone case (the ESC-50 bank and trained model are local-only and must be built offline from the downloaded dataset).
+
+### ITERATION_004 (2026-12-18, before independent reviews)
+22 Vitest (16 new layout tests: ellipse projection with a rotated region, projectors, arrivals, wording incl. a no-"confirmed" rule, depth-warning rule), 9 Playwright passed + 3 screenshot tests (skipped unless `SCREENSHOTS=1`): banner values equal the API, drawn target pixel is red at the recorded position in both views, decoy shows no target, clutter shows a rejected source, 3D tab works, flat array shows the depth warning and the 3D-array case does not, API errors appear in the banner, no external requests. A pixel test found and fixed a real bug (a label hid the target near the map edge). Not covered: other browsers, high-DPI beyond dpr 2, touch.

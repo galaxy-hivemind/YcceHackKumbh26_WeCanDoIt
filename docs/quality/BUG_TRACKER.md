@@ -1,0 +1,39 @@
+# Bug Tracker (functional bugs; security issues go to SECURITY_AUDIT.md)
+
+Status: Open · Confirmed · In Progress · Fixed · Verified · Won't Fix. A fix needs a regression test that failed before and passes after.
+
+| ID | Title | Severity | Component | Found in | Status | Regression test |
+|---|---|---|---|---|---|---|
+| QA-001 | Acceptance criterion 2 not demonstrated: no GCC-PHAT test at +10 dB for the 0.1-sample bound, no −10…+10 dB sweep, no error-vs-SNR curve artefact | Medium | tests/test_gccphat.py | ITERATION_001 | Fixed (tests added; mutation re-check caught; not independently re-reviewed) | tests/test_qa_gaps.py::test_gcc_phat_accuracy_at_snr, scripts/gcc_snr_curve.py |
+| QA-002 | No eval regression-guard test (baseline + tolerance) required by criterion 3 | Medium | tests / scripts | ITERATION_001 | Fixed (tests added; mutation re-check caught; not independently re-reviewed) | tests/test_eval_regression.py |
+| QA-003 | z<0 constraint in the least-squares refinement untested (mutation: raise z upper bound to +20 → 79 tests still pass); coplanar test has an `if DETECTED` guard that can pass vacuously | Medium | localization/tdoa.py, tests/test_pipeline.py | ITERATION_001 | Fixed (tests added; mutation re-check caught; not independently re-reviewed) | tests/test_qa_gaps.py::test_refinement_never_returns_a_source_above_the_surface |
+| QA-004 | PSR gate and `min_pairs` untested in isolation (mutations `psr_min=-1e9`, `min_pairs=1` survive) | Low | localization/pipeline.py | ITERATION_001 | Fixed (tests added; mutation re-check caught; not independently re-reviewed) | tests/test_qa_gaps.py::test_noise_only_is_stopped_by_the_psr_gate_itself, ::test_too_few_coherent_pairs_is_no_detection_not_a_guess |
+| QA-005 | E2E does not assert ellipsoid, cloud, sensors, waveform/spectrum or QC panels; coplanar warning not shown in any API/UI test | Medium | frontend/e2e | ITERATION_001 | Fixed (tests added; mutation re-check caught; not independently re-reviewed) | frontend/e2e/localization.spec.ts (panel counts, flat-array test) |
+| QA-006 | No zero-phase filter test; no QC clipping/NaN/SNR-proxy unit tests | Low | signal/ | ITERATION_001 | Fixed (tests added; mutation re-check caught; not independently re-reviewed) | tests/test_qa_gaps.py::test_bandpass_is_zero_phase, ::test_qc_flags_clipping_flatline_and_psd_ratio |
+| QA-007 | No JSON-Schema validation of the result; only 2 error codes tested over HTTP | Low | api/ | ITERATION_001 | Fixed (tests added; mutation re-check caught; not independently re-reviewed) | tests/test_qa_gaps.py::test_result_json_schema_detected_and_not_detected, ::test_error_codes_over_http |
+| QA-008 | Inconsistent error body shapes (pydantic 422 `{"detail":[...]}` vs typed `{"code","message"}` vs `{"detail":{"code"}}`) | Low | api/app.py | ITERATION_001 | Open | — |
+| QA-009 | "≈0.25 s per analysis" timing not backed by a recorded measurement; peak memory not measured | Low | docs | ITERATION_001 | Open | — |
+
+Entry template: steps to reproduce, expected vs actual, environment/commit, suspected cause, fix commit.
+
+QA-008 (error body shapes) and QA-009 (timing/memory measurement) remain Open. QA-006 note: the first zero-phase test was too weak (a causal-filter mutation survived); it was replaced by a cross-correlation lag test that fails under that mutation.
+
+## ITERATION_002 independent QA pass (2026-12-18, HEAD 9f0e5b5; qa-engineer, scratch-copy mutation testing)
+
+6 of 11 deliberate breakages survived the first test set; after the fixes below all of them (and two more) are caught. "Fixed" means fixed by the developer-side session and checked by our own mutation run, not yet re-reviewed by the qa-engineer.
+
+| ID | Title | Sev. | Status | Evidence |
+|---|---|---|---|---|
+| QA-010 | Recall counted any CANDIDATE, including locks onto a second source | Medium | Fixed | `eval_detection.py` adds `*_near` (error < 1.5 m); rerun reproduces all earlier counts; table in ENGINEERING_VALIDATION.md |
+| QA-011 | ROC on the tuning fold and recall confidence bounds missing; recall not above baseline | Medium | Partly fixed | Recall intervals added (`lo95`/`hi95`). **ROC still open.** "Recall >= baseline" target stays unmet in plain counts, and is level with the baseline on correct-location counts |
+| QA-012 | `det=None` tests could never fail | Medium | Fixed | Tests now use the real model; degenerate-beam headline asserted |
+| QA-013 | `threshold_for`, bins, modes, L2, `decoy_clutter`, `/api/analyze` 503, upload, events/timeline, `knock_real` untested | Medium | Fixed | `tests/test_detection.py::test_qa013_*`; mutations b, e, k now caught |
+| QA-014 | Line suppression, fold separation and end-to-end `_json_safe` untested | Low | Fixed | `test_qa014_*`; mutations c, g, j now caught |
+| QA-015 | `analyze()` raised bare KeyError/ValueError on bad mode or ground truth | Low | Fixed | Typed `BAD_PARAMETER`; `test_qa015_*` |
+| QA-016 | Very short recordings got a misleading "not knock-like" verdict | Low | Fixed | Under 1 s gives INSUFFICIENT_DATA; `test_qa016_*`. Layout mismatch (e.g. 4 of 8 sensors) is still only a warning, by design |
+| QA-017 | `/api/analyze` error shapes inconsistent; missing bank used the wrong code | Low | Partly fixed | New `BANK_MISSING` code and test. **Uniform error shape still open (same as QA-008)** |
+| QA-018 | Stale statements in status, audit and CLI help | Low | Fixed | Reconciled in this commit |
+| QA-019 | "Deterministic" training is only deterministic to rounding (1.5e-15) | Info | Fixed (wording) | Stated in TEST_REPORT.md |
+| QA-020 | The 326 MB memory figure is not reproducible; measured 504 MB in-process peak | Info | Open | Same gap as QA-009; no measurement script yet |
+
+Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REPORT.md), the network-physically-off run, and whether fold-5 numbers influenced the choice of the three modes and the bin edges (design was iterative; the developers should state this when presenting).

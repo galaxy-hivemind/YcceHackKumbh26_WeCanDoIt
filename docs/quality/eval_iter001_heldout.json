@@ -1,0 +1,183 @@
+{
+  "environment": {
+    "python": "3.13.9",
+    "numpy": "2.5.5",
+    "machine": "arm64",
+    "system": "Darwin"
+  },
+  "cases_per_cell": 100,
+  "credible_level_nominal": 0.9,
+  "by_snr": {
+    "-5.0dB/white": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.20173907313142386,
+        "median": 0.18621326708466435,
+        "p90": 0.38038091585253536,
+        "max": 0.5907563712769397
+      },
+      "coverage_90": 0.92,
+      "median_largest_semi_axis_m": 0.612341816040977,
+      "median_runtime_s": 1.2664224164996085
+    },
+    "-5.0dB/flood": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.14190878310543337,
+        "median": 0.12550588829810172,
+        "p90": 0.2801797677840715,
+        "max": 0.4268028630220921
+      },
+      "coverage_90": 0.99,
+      "median_largest_semi_axis_m": 0.5113490713657105,
+      "median_runtime_s": 1.2764944165010093
+    },
+    "-5.0dB/generator": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.05448986932051977,
+        "median": 0.04430886339814431,
+        "p90": 0.1024837859241099,
+        "max": 0.2194493544697073
+      },
+      "coverage_90": 1.0,
+      "median_largest_semi_axis_m": 0.3922781339136213,
+      "median_runtime_s": 1.269448708500022
+    },
+    "-7.5dB/white": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.29710075298612365,
+        "median": 0.2614117453134537,
+        "p90": 0.5526469661444576,
+        "max": 0.8006762437304618
+      },
+      "coverage_90": 0.8,
+      "median_largest_semi_axis_m": 0.7487251320047732,
+      "median_runtime_s": 1.2874078334998558
+    },
+    "-7.5dB/flood": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.2000069629237775,
+        "median": 0.17600592555668476,
+        "p90": 0.37584022395075095,
+        "max": 0.5897042278967425
+      },
+      "coverage_90": 0.9,
+      "median_largest_semi_axis_m": 0.6008601279830921,
+      "median_runtime_s": 1.281392874499943
+    },
+    "-7.5dB/generator": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.06527001256909988,
+        "median": 0.051025537045413655,
+        "p90": 0.12435352821073088,
+        "max": 0.26343268489573507
+      },
+      "coverage_90": 1.0,
+      "median_largest_semi_axis_m": 0.4220157822952065,
+      "median_runtime_s": 1.2692528329998822
+    },
+    "-10.0dB/white": {
+      "detection_rate": 0.97,
+      "error_m": {
+        "n": 97,
+        "mean": 0.6436459664621825,
+        "median": 0.530891568637883,
+        "p90": 1.422415961950697,
+        "max": 2.158667084387227
+      },
+      "coverage_90": 0.6597938144329897,
+      "median_largest_semi_axis_m": 1.2694559451801788,
+      "median_runtime_s": 1.1259645834998082
+    },
+    "-10.0dB/flood": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.3283483334248621,
+        "median": 0.29554243197945573,
+        "p90": 0.6036218666108651,
+        "max": 0.9583517003734439
+      },
+      "coverage_90": 0.84,
+      "median_largest_semi_axis_m": 0.8138971319336955,
+      "median_runtime_s": 1.2027498749994265
+    },
+    "-10.0dB/generator": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.08379766634655278,
+        "median": 0.07028736311792944,
+        "p90": 0.1491836395839762,
+        "max": 0.3643164496274193
+      },
+      "coverage_90": 1.0,
+      "median_largest_semi_axis_m": 0.45957663320701947,
+      "median_runtime_s": 1.280009353999958
+    }
+  },
+  "velocity_bias": {
+    "-10%": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.16786714637988165,
+        "median": 0.14219945604723352,
+        "p90": 0.3189111430719022,
+        "max": 0.6089393408895813
+      },
+      "coverage_90": 0.94
+    },
+    "+10%": {
+      "detection_rate": 1.0,
+      "error_m": {
+        "n": 100,
+        "mean": 0.227920621765338,
+        "median": 0.19368454363733859,
+        "p90": 0.4206824465677044,
+        "max": 0.6623803411562861
+      },
+      "coverage_90": 0.92
+    }
+  },
+  "noise_only": {
+    "white": {
+      "n": 100,
+      "false_detections": 0,
+      "false_detection_rate": 0.0
+    },
+    "flood": {
+      "n": 100,
+      "false_detections": 0,
+      "false_detection_rate": 0.0
+    },
+    "generator": {
+      "n": 100,
+      "false_detections": 0,
+      "false_detection_rate": 0.0
+    }
+  },
+  "wall_time_s": 180.01167917251587,
+  "seed_offset": 50000,
+  "calibration": {
+    "n": 897,
+    "m2_over_threshold_quantiles": {
+      "0.5": 0.2749298059697957,
+      "0.8": 0.6684911180920504,
+      "0.9": 0.994418805759398,
+      "0.95": 1.2981925171721564,
+      "0.99": 2.3656269877391116
+    },
+    "note": "cov_inflation that gives 90% pooled coverage = the 0.9 quantile; apply only after a held-out check"
+  }
+}

@@ -1,0 +1,56 @@
+# Project Status
+
+Last updated: 2026-12-18 · Updated by: ITERATION_001 session (Developer unconfirmed)
+
+| Field | Value |
+|---|---|
+| Phase | 1 — ITERATION_001 victim localization implemented, status VERIFYING (not COMPLETED) |
+| Milestone | M0: workflow, docs, quality and security infrastructure |
+| Latest completed iteration | none. ITERATION_001 is VERIFYING: implemented and tested, see gaps below |
+| Latest test result | 115 pytest, 4 Vitest, 5 Playwright pass; ruff clean (see [TEST_REPORT.md](../quality/TEST_REPORT.md)). Synthetic data only |
+| Offline validation | Automated: browser non-loopback requests blocked and counted (0), Python non-loopback sockets blocked. Not yet tried with the network physically disabled |
+| Open Critical/High security findings | 0. SEC-001..014 (Medium and below): retested once, 5 verified, rest partly fixed or fixed awaiting re-retest — [SECURITY_AUDIT.md](../quality/SECURITY_AUDIT.md) |
+| Open functional bugs | 0 recorded — [BUG_TRACKER.md](../quality/BUG_TRACKER.md) |
+
+## Git state
+- Branch `chore/dev-environment-init`, pushed to `origin`. **PR #1 is open** (https://github.com/galaxy-hivemind/YcceHackKumbh26_WeCanDoIt/pull/1), base `main`, **not merged**. Nothing deployed.
+- Remote `main` was created as an empty root commit so the PR has a base; it was merged into the branch (no force-push).
+- A later local commit adds `PRD.md` (v0.2) and these status updates. **That commit is not pushed**; PR #1 does not contain it until pushed.
+
+## Completed
+- Repository audit, stack proposal, architecture, workflow tooling (in PR #1, unmerged).
+- `PRD.md` v0.2 written from handbook pp. 38–40 (committed locally, unpushed). Specification only; no requirement is implemented or verified.
+
+## In progress
+- ITERATION_001 (branch `feat/victim-localization`, local commits, not pushed): synthetic generator, GCC-PHAT, consistency check, TDOA grid + Gauss-Newton, uncertainty, FastAPI, Three.js UI. Measured on synthetic data only ([ENGINEERING_VALIDATION.md](../quality/ENGINEERING_VALIDATION.md)).
+- **Why not COMPLETED:** (1) two security retests done (no Critical/High/Medium open); SEC-015..017 fixes have no third review and SEC-004/008/009/011 remain open; (2) the `qa-engineer` pass ran and found 9 gaps (QA-001..009 in BUG_TRACKER.md; 4 Medium: criterion-2 SNR test, no regression guard, untested z<0 refinement constraint, thin UI e2e); (3) regression guard and QA-001..007 tests now exist (QA-008/009 open); (4) never run with the network physically off; (5) SEC-004/008 wording decisions (e.g. renaming DETECTED) are for the developers.
+- Review of PR #1 and of PRD open questions (see PRD §24).
+
+## Pending
+See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No product feature is implemented.
+
+## Blocked / decisions needed
+- PRD §24 open questions (blind-file format, SNR definition, keystone ground truth, localization pass threshold).
+- Spikes: PyBullet/OpenSeesPy on Python 3.13 arm64 offline, Yjs LAN sync.
+- Revise D-002 and the P2P-unscoped notes (they conflict with the handbook; see PRD §24).
+- Confirm the stack (D-001) and repo visibility (public) with both developers.
+- Install scanners on both machines; confirm runtime versions.
+
+## Next recommended tasks
+1. Review and merge the setup PR; decide whether to push `feat/victim-localization`.
+2. Independent retest of the security fixes and a QA pass, then complete ITERATION_001.
+3. `/feature` for ITERATION_002 (generator decoy rejection).
+
+
+## ITERATION_002 update (2026-12-18, branch `feat/knock-detector`, local, uncommitted, not pushed)
+- Status **VERIFYING** (not COMPLETED): knock detector (NumPy logistic regression on a steered beam), generator line suppression, decoy-test evidence, `/api/analyze`, four new website scenarios (knock, generator decoy, clutter decoy, noise only) with three operating points.
+- Verified today: 174 pytest, ruff, typecheck, build, 4 Vitest, 6 Playwright pass; held-out fold-5 evaluation in [ENGINEERING_VALIDATION.md](../quality/ENGINEERING_VALIDATION.md). Website runs at http://127.0.0.1:8765 after `uv run python -m subsurface.api.app`.
+- Honest result: coherent ESC-50 clutter false alarms drop from 78% (ITERATION_001 localizer) to 3-4% (strict/balanced) or 33% (recall mode); generator and noise-only decoys 0/150 and 0/100 in all modes (already 0 before); **recall is not higher than the ITERATION_001 baseline** (equal in plain flood noise in recall mode, lower with a second coherent source or in strict/balanced modes).
+- Open: independent security review and QA pass of the new code; ITERATION_001 closure items; real through-rubble data never tested; defaults D-012 to confirm.
+- Security review of ITERATION_002 done (SEC-018..025: 2 Medium, 4 Low, 2 Info, none Critical/High). Mechanical fixes applied and tested (139 pytest, 6 Playwright pass); rename and default mode were decided afterwards (D-014, D-015). Not independently retested.
+- Decisions made: negative verdict is `NO_CANDIDATE` (D-014); default mode stays `recall` (D-015). SEC-019 is now Fixed (retest pending). Remaining before COMPLETED: independent retest and QA pass, network-physically-off run.
+- Independent QA pass done (QA-010..020): 6 of 11 mutations had survived; fixes and 28 new tests added, all 8 checked mutations now caught; 167 pytest pass. New finding recorded honestly: counting only hits within 1.5 m of the buried source, recall mode (67/56/47 of 100) is level with the baseline (69/59/48), not higher. Still open: ROC on the tuning fold (QA-011), uniform error shape (QA-008/017), memory measurement (QA-009/020), network-off run, independent security retest.
+- Security re-test of SEC-018..025 done: all verified; new SEC-026..032 (3 Low, 4 Info): Low items fixed and tested (174 pytest, 4 Vitest, 6 Playwright pass). Open: SEC-009, SEC-032 UI wording of the recall clutter cost, ROC (QA-011), uniform error shape, memory measurement, network-off run.
+- No-network run done under a macOS sandbox profile (outbound denied except loopback; not a physically switched-off network): 174 pytest, 4 Vitest, 6 Playwright and the live server all pass; no external URLs in the built UI. Remaining before COMPLETED: developer sign-off, and the open items listed above.
+- **ITERATION_002 COMPLETED** (2026-12-18, on the developer's instruction). Prompt moved to `docs/prompts/completed/`. Caveats are listed in its closing amendment. Next features need a `/feature` draft and an exact `APPROVE ITERATION_NNN`; candidates: P2P LAN squad sync and EVAL_REPORT.md.
+- ITERATION_004 (judge-readable position view) implemented: answer banner, top-down map, side view with depth bar and "dig here", 3D kept as a tab, depth-uncertainty warning. Checks so far: 174 pytest, ruff, typecheck, build, 22 Vitest, 9 Playwright (+3 screenshot tests) pass. Not yet done: independent security and QA reviews, offline run, developer check that a first-time viewer can read the screen.

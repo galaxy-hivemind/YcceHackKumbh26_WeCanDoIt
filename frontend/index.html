@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SUB-SURFACE — Localization</title>
+<style>
+  :root { --bg:#0f1318; --panel:#171d25; --line:#2a3340; --text:#e6edf3; --mut:#93a1b2; --ok:#3fb950; --warn:#e3b341; --bad:#f85149; --acc:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, sans-serif; height:100vh; display:grid;
+         grid-template-rows:auto 1fr auto; grid-template-columns:260px 1fr 340px; grid-template-areas:"top top top" "left main right" "bot bot bot"; }
+  header { grid-area:top; padding:6px 12px; background:#1c2430; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; }
+  header b { letter-spacing:.08em; }
+  #notice { color:var(--warn); font-size:12px; }
+  #offline { margin-left:auto; font-size:12px; color:var(--mut); }
+  aside, section { padding:10px; overflow:auto; background:var(--panel); border-right:1px solid var(--line); }
+  #left { grid-area:left; } #right { grid-area:right; border-right:0; border-left:1px solid var(--line); }
+  #main { grid-area:main; position:relative; padding:0; background:#0b0e12; display:flex; flex-direction:column; overflow:hidden; }
+  #answer { padding:10px 14px; font-size:16px; line-height:1.4; border-bottom:3px solid var(--line); background:#121a23; }
+  #answer.candidate { border-bottom-color:var(--ok); } #answer.none { border-bottom-color:var(--warn); } #answer.cannot { border-bottom-color:var(--bad); }
+  #answer .depthnote { display:block; margin-top:4px; color:var(--warn); font-size:14px; font-weight:600; }
+  #tabs { display:flex; gap:4px; padding:6px 10px 0; background:#0b0e12; }
+  #tabs button { width:auto; margin:0; padding:5px 12px; background:#1a222d; color:var(--text); font-weight:500; border-radius:4px 4px 0 0; }
+  #tabs button[aria-selected="true"] { background:var(--acc); color:#04121f; font-weight:700; }
+  #maps { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 10px; }
+  #maps figure { margin:0; display:flex; flex-direction:column; min-height:0; min-width:0; }
+  #maps canvas { flex:1; min-height:0; width:100%; border:1px solid var(--line); border-radius:4px; }
+  #maps figcaption { font-size:12px; color:var(--mut); padding-top:3px; }
+  #howto { margin:0; padding:6px 12px 8px; font-size:12px; color:var(--mut); border-top:1px solid var(--line); }
+  #view3d { flex:1; min-height:0; position:relative; } .hidden { display:none !important; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  #bottom { grid-area:bot; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px; background:var(--panel); border-top:1px solid var(--line); }
+  canvas.plot { width:100%; height:130px; background:#0b0e12; border:1px solid var(--line); }
+  #view { width:100%; height:100%; display:block; }
+  label { display:block; margin:6px 0 2px; color:var(--mut); font-size:12px; }
+  input, select, button { width:100%; padding:6px; background:#0b0e12; color:var(--text); border:1px solid var(--line); border-radius:4px; font:inherit; }
+  button { background:var(--acc); color:#04121f; font-weight:600; cursor:pointer; margin-top:10px; padding:10px; }
+  button.secondary { background:#243040; color:var(--text); }
+  button:disabled { opacity:.5; cursor:wait; }
+  h3 { margin:12px 0 4px; font-size:13px; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:4px; font-weight:700; border:2px solid; }
+  .DETECTED { color:var(--ok); border-color:var(--ok); } .NO_DETECTION, .INSUFFICIENT_DATA { color:var(--warn); border-color:var(--warn); }
+  .INVALID_INPUT { color:var(--bad); border-color:var(--bad); } .CANDIDATE { color:var(--ok); border-color:var(--ok); }
+  .NO_CANDIDATE { color:var(--warn); border-color:var(--warn); } .pass { color:var(--ok); } .fail { color:var(--bad); }
+  ul.nolist { list-style:none; padding:0; margin:0; }
+  canvas.tl { width:100%; height:64px; background:#0b0e12; border:1px solid var(--line); margin-top:6px; }
+  table { border-collapse:collapse; width:100%; font-size:12px; } td, th { padding:2px 4px; border-bottom:1px solid var(--line); text-align:left; }
+  .warn { color:var(--warn); } .err { color:var(--bad); } .mut { color:var(--mut); } code { font-size:12px; }
+  .legend span { display:inline-block; margin-right:10px; font-size:12px; } .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+</style>
+</head>
+<body>
+<header>
+  <b>SUB-SURFACE</b><span>Victim localization</span>
+  <span id="notice" data-testid="notice">Decision-support estimate from a prototype. Not a certified safety assessment.</span>
+  <span id="offline">Local only · no network resources</span>
+</header>
+<aside id="left">
+  <h3>Scenario (held-out audio)</h3>
+  <select id="scenario" data-testid="scenario">
+    <option value="knock_real">Buried knock (real ESC-50 knock sound)</option>
+    <option value="knock_synth">Buried knock (synthetic taps)</option>
+    <option value="decoy_generator">Empty rubble + generator (decoy)</option>
+    <option value="decoy_clutter">Empty rubble + environmental clutter (decoy)</option>
+    <option value="noise_only">Empty rubble, noise only</option>
+    <option value="legacy">Classic synthetic source (ITERATION_001 demo)</option>
+  </select>
+  <label>operating point</label>
+  <select id="mode" data-testid="mode"><option value="recall">recall (most permissive; tuned on synthetic data)</option><option value="sensitive">balanced (fewer false alarms)</option><option value="strict">strict (fewest false alarms, misses weak knocks)</option></select>
+  <h3>Synthetic source (ground truth)</h3>
+  <label>x (m)</label><input id="x" type="number" value="3" step="0.5" />
+  <label>y (m)</label><input id="y" type="number" value="-2" step="0.5" />
+  <label>depth (m)</label><input id="depth" type="number" value="5" min="0.5" max="30" step="0.5" />
+  <label>SNR (dB, in-band, whole record)</label><input id="snr" type="number" value="-5" step="1" />
+  <label>noise</label><select id="noise"><option>white</option><option>flood</option><option>generator</option></select>
+  <label>seed</label><input id="seed" type="number" value="1" min="0" />
+  <label><input id="noiseonly" type="checkbox" style="width:auto" /> empty rubble (noise only)</label>
+  <label><input id="coplanar" data-testid="coplanar" type="checkbox" style="width:auto" /> flat sensor array (depth ambiguity)</label>
+  <h3>Analysis assumptions</h3>
+  <label>assumed velocity mean (m/s)</label><input id="vmean" type="number" value="3000" />
+  <label>velocity std (m/s)</label><input id="vstd" type="number" value="300" />
+  <button id="run" data-testid="run">Generate &amp; analyse</button>
+  <label style="margin-top:14px">…or analyse a recording file (.npz)</label>
+  <input id="file" type="file" accept=".npz" />
+  <button id="runfile" class="secondary">Analyse file</button>
+  <h3>Legend</h3>
+  <div class="legend"><span><i class="dot" style="background:#ff4d6d"></i>survivor candidate (target)</span><span><i class="dot" style="background:#f4a261"></i>90% uncertainty</span>
+  <span><i class="dot" style="background:#ffd166;border-radius:2px"></i>sensor, early</span><span><i class="dot" style="background:#5b7db1;border-radius:2px"></i>sensor, late</span>
+  <span><i class="dot" style="background:transparent;border:2px solid #4cc9f0"></i>test: true location</span><span><i class="dot" style="background:transparent;border:2px dashed #9aa7b5"></i>rejected source</span></div>
+  <div class="mut" style="margin-top:4px">3D view: green = true source, red = estimate, blue = sensor, yellow = probability cloud.</div>
+</aside>
+<section id="main">
+  <div id="answer" class="none" data-testid="answer-banner" role="status"><span class="mut">Choose a scenario and press "Generate &amp; analyse" to see where a survivor candidate is.</span></div>
+  <div id="tabs" role="tablist">
+    <button id="tab-map" role="tab" aria-selected="true" data-testid="tab-map">Map + depth</button>
+    <button id="tab-3d" role="tab" aria-selected="false" data-testid="tab-3d">3D view</button>
+  </div>
+  <div id="maps">
+    <figure><canvas id="plan" data-testid="plan" aria-label="Top-down map of sensors and survivor candidate"></canvas><figcaption>Map: red target = estimated spot on the ground; orange ellipse = 90% uncertainty; sensors are brighter the earlier they heard the knock.</figcaption></figure>
+    <figure><canvas id="side" data-testid="side" aria-label="Side view showing estimated depth below ground"></canvas><figcaption>Side view: how far below ground; the orange bar is the depth uncertainty.</figcaption></figure>
+  </div>
+  <div id="view3d" class="hidden"><canvas id="view" data-testid="view"></canvas></div>
+  <p id="howto">How to read: 1) the banner gives the answer in words; 2) the map shows where on the ground to look; 3) the side view shows how deep. A candidate is for rescuer verification, not a confirmed finding.</p>
+  <div id="map-summary" class="sr-only" data-testid="map-summary"></div>
+</section>
+<section id="right">
+  <div id="verdict" data-testid="verdict"></div>
+  <div class="mut" id="scn-note" data-testid="scn-note"></div>
+  <div id="status" data-testid="status"><span class="mut">Run an analysis.</span></div>
+  <div id="result"></div>
+</section>
+<section id="bottom">
+  <div><label>channel <select id="chan"></select></label><canvas id="wave" class="plot" data-testid="wave"></canvas></div>
+  <div><label>spectrum (shaded = analysis band)</label><canvas id="spec" class="plot" data-testid="spec"></canvas></div>
+</section>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+"""Typed errors shared by the algorithm packages and the API.
+
+Every invalid-input class has its own stable ``code`` so tests, the API and the UI can
+distinguish failures without parsing messages.
+"""
+
+from __future__ import annotations
+
+
+class SubSurfaceError(Exception):
+    """Base class. ``code`` is stable; ``message`` is safe to show to an operator."""
+
+    code = "ERROR"
+
+    def __init__(self, message: str, *, code: str | None = None):
+        super().__init__(message)
+        self.message = message
+        if code is not None:
+            self.code = code
+
+
+class InputValidationError(SubSurfaceError):
+    code = "INVALID_INPUT"
+
+
+# Stable codes for the validation failures required by ITERATION_001.
+TOO_FEW_CHANNELS = "TOO_FEW_CHANNELS"
+BAD_SAMPLE_RATE = "BAD_SAMPLE_RATE"
+NON_FINITE_DATA = "NON_FINITE_DATA"
+SHAPE_MISMATCH = "SHAPE_MISMATCH"
+DUPLICATE_SENSORS = "DUPLICATE_SENSORS"
+DEGENERATE_GEOMETRY = "DEGENERATE_GEOMETRY"
+BAD_SENSOR_POSITION = "BAD_SENSOR_POSITION"
+FILE_TOO_LARGE = "FILE_TOO_LARGE"
+BAD_FILE_FORMAT = "BAD_FILE_FORMAT"
+MISSING_FIELD = "MISSING_FIELD"
+BAD_PARAMETER = "BAD_PARAMETER"
+
+GRID_TOO_LARGE = "GRID_TOO_LARGE"
+NUMERIC_RANGE = "NUMERIC_RANGE"
+BUSY = "BUSY"
+BANK_MISSING = "BANK_MISSING"  # ESC-50 clip bank not built (QA-017)
