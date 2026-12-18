@@ -116,3 +116,20 @@ describe("route summary (ITERATION_009)", () => {
     expect(bad).not.toMatch(/\bsafe\b/i);
   });
 });
+
+describe("shoring summary (ITERATION_011)", () => {
+  it("states before and after Factor of Safety, the governing check, the range and whether the target was reached", async () => {
+    const { shoreSummary } = await import("../src/structure");
+    const ev = (fos: number, g: string) => ({ fos, governing: g, range: { low: fos * 0.8, high: fos * 1.2 }, max_deflection_m: 0.0123 });
+    const t = shoreSummary({ before: ev(0.37, "bending"), after: ev(4.08, "bending"), props: [1, 2, 3], target: 2, reached_target: true });
+    expect(t).toContain("FoS 0.37");
+    expect(t).toContain("FoS 4.08");
+    expect(t).toContain("governing: bending");
+    expect(t).toContain("3 prop line(s)");
+    expect(t).toContain("12.3 mm");
+    expect(t).toContain("reached on this model");
+    const miss = shoreSummary({ before: ev(0.3, "shear"), after: ev(1.1, "shear"), props: [1], target: 2, reached_target: false });
+    expect(miss).toContain("NOT reached");
+    expect(miss).not.toMatch(/\bsafe\b/i);
+  });
+});

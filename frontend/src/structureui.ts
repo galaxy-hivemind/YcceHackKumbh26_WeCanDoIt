@@ -1,8 +1,8 @@
 // ITERATION_007: the "Structure (Part B)" tab: create or load a scene, preview it, edit the feature sheet.
 import * as api from "./api";
-import type { Analysis, FieldDef, Routes, SheetView, StructPayload } from "./api";
+import type { Analysis, FieldDef, Routes, Shore, SheetView, StructPayload } from "./api";
 import { fitBounds, makeProjector, niceStep } from "./layout";
-import { MATERIAL_FILL, ROUTE_COLOURS, hull2d, routeSummary, STATUS_COLOUR, confidenceBand, fieldEditPayload, pct, rankingRow, sideOutlines, sourceLabel, whatIfSummary } from "./structure";
+import { MATERIAL_FILL, ROUTE_COLOURS, hull2d, routeSummary, shoreSummary, STATUS_COLOUR, confidenceBand, fieldEditPayload, pct, rankingRow, sideOutlines, sourceLabel, whatIfSummary } from "./structure";
 import { esc } from "./text";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -12,6 +12,7 @@ let defs: FieldDef[] = [];
 let analysis: Analysis | null = null;
 let highlight: Set<string> = new Set();
 let routes: Routes | null = null;
+let shoring: Shore | null = null;
 
 export function drawPlan(cv: HTMLCanvasElement, p: StructPayload, rt: Routes | null): void {
   const dpr = window.devicePixelRatio || 1, w = Math.max(cv.clientWidth, 60), h = Math.max(cv.clientHeight, 60);
@@ -40,7 +41,7 @@ export function drawPlan(cv: HTMLCanvasElement, p: StructPayload, rt: Routes | n
   cv.dataset.routes = String(rt?.routes.length ?? 0);
 }
 
-export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTruth: boolean, an: Analysis | null = null, hl: Set<string> = new Set()): void {
+export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTruth: boolean, an: Analysis | null = null, hl: Set<string> = new Set(), sh: Shore | null = null): void {
   const dpr = window.devicePixelRatio || 1, w = Math.max(cv.clientWidth, 60), h = Math.max(cv.clientHeight, 60);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const g = cv.getContext("2d")!; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
@@ -86,6 +87,13 @@ export function drawStructScene(cv: HTMLCanvasElement, p: StructPayload, showTru
     for (const o of outs) if (crit.has(o.id) && o.poly.length) {
       const cx = o.poly.reduce((a, q) => a + q[0], 0) / o.poly.length, cz = o.poly.reduce((a, q) => a + q[1], 0) / o.poly.length;
       const [px, py] = pr.toPx(cx, cz); g.fillStyle = "#fff"; g.fillText(o.id, px - 14, py);
+    }
+  }
+  if (sh) {
+    for (const pin of sh.props) {
+      const [px0, py0] = pr.toPx(pin.position_m[0], pin.position_m[2]), [, py1] = pr.toPx(pin.position_m[0], pin.position_m[2] - pin.height_m);
+      g.strokeStyle = "#2dd4bf"; g.lineWidth = 4; g.beginPath(); g.moveTo(px0, py0); g.lineTo(px0, py1); g.stroke();
+      g.fillStyle = "#2dd4bf"; g.fillText("prop", px0 + 5, (py0 + py1) / 2);
     }
   }
   if (p.scene.victim_m) {
@@ -136,11 +144,13 @@ function renderScene(p: StructPayload) {
   $("st-summary").textContent = `${s.name}${s.case ? ` (case ${s.case}, seed ${String(s.seed)})` : ""}: ${s.n_elements} elements, ${Math.round(s.total_mass_kg)} kg, ${s.n_contacts} contacts, hash ${s.hash.slice(0, 10)}`;
   $("st-warnings").innerHTML = p.warnings.map((w) => `<li>${esc(w)}</li>`).join("");
   showError("");
-  analysis = null; highlight = new Set(); routes = null;
+  analysis = null; highlight = new Set(); routes = null; shoring = null;
+  $("st-shore-out").textContent = ""; $("st-shore-note").classList.add("hidden");
   $("st-plan").classList.add("hidden"); $("st-routes-out").textContent = ""; $("st-routes-list").innerHTML = "";
   for (const id of ["st-rank", "st-sens", "st-damage", "st-whatif-out", "st-status"]) $(id).innerHTML = "";
+  ($("st-sh-el") as HTMLSelectElement).innerHTML = p.scene.elements.filter((e) => e.kind !== "block" || e.id.includes("slab") || e.id.includes("lintel")).concat(p.scene.elements.filter((e) => e.kind === "block" && !(e.id.includes("slab") || e.id.includes("lintel")))).map((e) => `<option value="${esc(e.id)}">${esc(e.id)}</option>`).join("");
   ($("st-wi-el") as HTMLSelectElement).innerHTML = p.scene.elements.map((e) => `<option value="${esc(e.id)}">${esc(e.id)}</option>`).join("");
-  for (const id of ["st-analyze", "st-routes", "st-wi", "st-wi-el"]) ($(id) as HTMLButtonElement).disabled = false;
+  for (const id of ["st-analyze", "st-routes", "st-shore", "st-sh-el", "st-wi", "st-wi-el"]) ($(id) as HTMLButtonElement).disabled = false;
   redrawStructure();
   renderSheet(p.sheet);
 }
@@ -257,6 +267,20 @@ export async function initStructure() {
       redrawStructure();
     } finally { btn.disabled = false; }
   }));
+  $("st-shore").addEventListener("click", () => guard(async () => {
+    if (!current) return;
+    const sid = current.structure_id, btn = $("st-shore") as HTMLButtonElement, id = ($("st-sh-el") as HTMLSelectElement).value;
+    btn.disabled = true; $("st-shore-out").textContent = "Solving the beam model ...";
+    try {
+      const r = await api.structShore(sid, { element_id: id, rescuer_kg: 200, aftershock_pct: 10, target_fos: 2 });
+      if (current?.structure_id !== sid) return;
+      shoring = r;
+      $("st-shore-out").textContent = `${r.summary} ${shoreSummary(r)} Load cases: ${r.settings.rescuer_kg} kg rescuer at the worst position, ${Math.round(r.settings.aftershock_fraction * 100)}% lateral aftershock, strength factor from the sheet ${r.settings.strength_factor.toFixed(2)}. ${r.settings.definition}.`;
+      const n = $("st-shore-note"); n.classList.remove("hidden");
+      n.textContent = `${r.notice} Strengths, prop capacity and loads are unreviewed assumptions; wall and connection capacity are not checked.`;
+      redrawStructure();
+    } finally { btn.disabled = false; }
+  }));
   $("st-wi").addEventListener("click", () => guard(async () => {
     if (!current) return;
     const sid = current.structure_id, id = ($("st-wi-el") as HTMLSelectElement).value;
@@ -270,6 +294,6 @@ export async function initStructure() {
 }
 
 export function redrawStructure() {
-  if (current) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked, analysis, highlight);
+  if (current) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked, analysis, highlight, shoring);
   if (current && routes) drawPlan($("st-plan") as HTMLCanvasElement, current, routes);
 }

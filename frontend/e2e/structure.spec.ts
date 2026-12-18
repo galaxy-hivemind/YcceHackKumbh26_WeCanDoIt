@@ -262,3 +262,21 @@ test("find routes on the staged cavity: ranked routes drawn on the plan view, wo
   expect(external).toEqual([]);
 });
 
+
+test("suggest props and show the Factor of Safety for the staged cavity roof", async ({ page }) => {
+  const external: string[] = [];
+  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1")) external.push(r.url()); });
+  await page.goto("/");
+  await page.getByTestId("tab-struct").click();
+  await page.getByTestId("st-case").selectOption("staged_cavity");
+  await page.getByTestId("st-make").click();
+  await expect(page.getByTestId("st-canvas")).toHaveAttribute("data-drawn", /[1-9]/);
+  await page.getByTestId("st-sh-el").selectOption("roof_slab");
+  await page.getByTestId("st-shore").click();
+  await expect(page.getByTestId("st-shore-out")).toContainText("FoS");
+  await expect(page.getByTestId("st-shore-out")).toContainText("governing");
+  await expect(page.getByTestId("st-shore-note")).toContainText("not reviewed by a civil engineer");
+  const text = await page.getByTestId("st-shore-out").innerText();
+  expect(text.toLowerCase()).not.toMatch(/\bsafe\b/);
+  expect(external).toEqual([]);
+});
