@@ -122,7 +122,7 @@ async function runScenario(page: Page, scenario: string, seed: number, snr: numb
   return resp.json();
 }
 
-test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> NO_SURVIVOR_SIGNAL; UI equals API; offline", async ({ page }) => {
+test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> NO_CANDIDATE; UI equals API; offline", async ({ page }) => {
   const external = await blockExternal(page);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -147,13 +147,13 @@ test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> N
   expect(ink, "knock timeline must be drawn").toBeGreaterThan(20);
 
   api = await runScenario(page, "decoy_generator", 0, 5, "recall");
-  expect(api.verdict).toBe("NO_SURVIVOR_SIGNAL");
-  await expect(page.getByTestId("verdict-badge")).toHaveText(/NO_SURVIVOR_SIGNAL/);
+  expect(api.verdict).toBe("NO_CANDIDATE");
+  await expect(page.getByTestId("verdict-badge")).toHaveText(/NO_CANDIDATE/);
   await expect(page.getByTestId("verdict-headline")).toContainText("not evidence that nobody is there");
   expect(await page.getByTestId("view").getAttribute("data-estimate")).toMatch(/^(null)?$/);
 
   api = await runScenario(page, "decoy_clutter", 0, 5, "recall");
-  expect(api.verdict).toBe("NO_SURVIVOR_SIGNAL");
+  expect(api.verdict).toBe("NO_CANDIDATE");
   await expect(page.getByTestId("rejected-source")).toContainText("not knock-like");
   expect(await page.getByTestId("view").getAttribute("data-estimate")).toMatch(/^(null)?$/);
 

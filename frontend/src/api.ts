@@ -17,7 +17,7 @@ export interface Result {
 }
 export interface TestRow { name: string; decisive: boolean; passed: boolean; detail: string }
 export interface AnalyzeResult {
-  result_id: string; verdict: "CANDIDATE" | "NO_SURVIVOR_SIGNAL" | "INSUFFICIENT_DATA" | "INVALID_INPUT"; headline: string;
+  result_id: string; verdict: "CANDIDATE" | "NO_CANDIDATE" | "INSUFFICIENT_DATA" | "INVALID_INPUT"; headline: string;
   localization: Result; tests: TestRow[]; events: { t_s: number; strength: number }[];
   timeline: { t_s: number[]; energy: number[] } | null; suppressed_lines_hz: number[];
   detector: { score: number; threshold: number; mode: string; top_contributions: { feature: string; value: number }[]; note: string } | null;

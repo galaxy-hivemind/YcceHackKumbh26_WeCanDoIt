@@ -5,7 +5,7 @@ source and where". It cannot tell a knock from a coherent generator or other clu
 classifies the beam steered at that source.
 
 Verdicts: CANDIDATE (a knock-like coherent source; for human verification, not a certified finding),
-NO_SURVIVOR_SIGNAL (no coherent source, or a coherent source that is not knock-like), INSUFFICIENT_DATA, INVALID_INPUT.
+NO_CANDIDATE (no coherent source, or a coherent source that is not knock-like), INSUFFICIENT_DATA, INVALID_INPUT.
 """
 
 from __future__ import annotations
@@ -217,7 +217,7 @@ def _decide(ex: Extraction, det: Detector | None, mode: str) -> dict:
                 "detail": "no coherent point source: " + "; ".join(res.reasons),
             }
         )
-        out.update(verdict="NO_SURVIVOR_SIGNAL", headline="No coherent impulsive source across the sensors." + CAVEAT)
+        out.update(verdict="NO_CANDIDATE", headline="No coherent impulsive source across the sensors." + CAVEAT)
         return out
     tests.append(
         {
@@ -279,7 +279,7 @@ def _decide(ex: Extraction, det: Detector | None, mode: str) -> dict:
         )
     else:
         out.update(
-            verdict="NO_SURVIVOR_SIGNAL",
+            verdict="NO_CANDIDATE",
             headline="A coherent source exists but it is not knock-like (stationary/periodic clutter or generator)."
             + CAVEAT,
         )

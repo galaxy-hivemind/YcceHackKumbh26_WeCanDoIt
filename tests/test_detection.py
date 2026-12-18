@@ -220,7 +220,7 @@ def test_sec019_negative_verdicts_carry_the_absence_caveat():
     out = analyze(ds.make_case("noise_only", 5, "test").rec, None, mode="recall") if ds.bank_available() else None
     rec, _ = generate(SynthConfig(seed=9, noise_only=True))
     out = analyze(rec, None, mode="recall")
-    assert out["verdict"] == "NO_SURVIVOR_SIGNAL" and "not evidence that nobody is there" in out["headline"]
+    assert out["verdict"] == "NO_CANDIDATE" and "not evidence that nobody is there" in out["headline"]
 
 
 @pytest.mark.parametrize("scale", [1e-100, 1e-200, 1e-300])
