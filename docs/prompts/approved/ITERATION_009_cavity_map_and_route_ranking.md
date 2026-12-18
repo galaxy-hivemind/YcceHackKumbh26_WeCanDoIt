@@ -1,7 +1,7 @@
 ---
 iteration: 009
 title: Cavity map and ranked safe routes to the victim
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -43,3 +43,4 @@ A* on hand-made grids with known shortest paths (exact length), clearance rule (
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_009`.
+- 2026-12-18: developer typed `APPROVE ITERATION_009`; file unchanged since 498149b. Status IMPLEMENTING.
