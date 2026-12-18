@@ -1,0 +1,37 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+.claude/state/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+frontend/dist/
+playwright-report/
+test-results/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Data: never commit raw or blind-evaluation datasets; see docs/quality/TEST_STRATEGY.md
+data/raw/
+data/blind_eval/
+*.wav
+*.npy
+*.npz
+!tests/fixtures/**/*.npz
