@@ -43,3 +43,9 @@ Cantilever and simply supported beam deflection and bending moment against close
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_011`.
 - 2026-12-18: developer typed `APPROVE ITERATION_011`; file unchanged since 498149b. Status IMPLEMENTING.
+
+## Amendment 2026-12-18 (append-only, recorded at implementation)
+- Endpoint `POST /api/structure/{sid}/shore`. Target Factor limited to 1.2 to 5; rescuer 0 to 400 kg; aftershock 0 to 50 %.
+- The beam is a 1 m strip with props installed snug after the dead load (so props do not relieve existing stress). A single support is refused. Support bearing is checked; wall stability is not.
+- Tests: closed forms at 1e-6; the staged roof reports a measured Factor and the governing check; whether 2.0 is reached is reported as measured. Shoring is only shown to change the result on light long beams (QA-062).
+- Q1 default 10 % lateral; Q2 generic steel tube prop (60 x 3 mm, 0.5 knock-down), assumed; Q3 wording rules applied.

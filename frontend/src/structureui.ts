@@ -277,7 +277,7 @@ export async function initStructure() {
       shoring = r;
       $("st-shore-out").textContent = `${r.summary} ${shoreSummary(r)} Load cases: ${r.settings.rescuer_kg} kg rescuer at the worst position, ${Math.round(r.settings.aftershock_fraction * 100)}% lateral aftershock, strength factor from the sheet ${r.settings.strength_factor.toFixed(2)}. ${r.settings.definition}.`;
       const n = $("st-shore-note"); n.classList.remove("hidden");
-      n.textContent = `${r.notice} Strengths, prop capacity and loads are unreviewed assumptions; wall and connection capacity are not checked.`;
+      n.textContent = `${r.notice} Strengths, prop capacity and loads are unreviewed assumptions. ${r.warnings.join(" ")}`;
       redrawStructure();
     } finally { btn.disabled = false; }
   }));

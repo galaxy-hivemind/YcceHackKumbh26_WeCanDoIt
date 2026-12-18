@@ -75,7 +75,7 @@ export const ROUTE_COLOURS = ["#2dd4bf", "#60a5fa", "#c084fc", "#f472b6", "#fbbf
 
 export function shoreSummary(s: { before: { fos: number; governing: string; range: { low: number; high: number }; max_deflection_m: number }; after: { fos: number; governing: string; range: { low: number; high: number }; max_deflection_m: number }; props: unknown[]; target: number; reached_target: boolean }): string {
   const f = (x: { fos: number; governing: string; range: { low: number; high: number }; max_deflection_m: number }) =>
-    `FoS ${x.fos.toFixed(2)} (governing: ${x.governing}; strength +-20%: ${x.range.low.toFixed(2)} to ${x.range.high.toFixed(2)}; deflection ${(x.max_deflection_m * 1000).toFixed(1)} mm)`;
+    `FoS ${x.fos.toFixed(2)} (governing: ${x.governing}; beam-strength sensitivity only, +-20%: ${x.range.low.toFixed(1)} to ${x.range.high.toFixed(1)}; deflection ${(x.max_deflection_m * 1000).toFixed(1)} mm)`;
   return `Before: ${f(s.before)}. After ${s.props.length} prop line(s): ${f(s.after)}. Target ${s.target}: ${s.reached_target ? "reached on this model" : "NOT reached"}.`;
 }
 

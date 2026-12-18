@@ -85,7 +85,7 @@ class ShoreRequest(BaseModel):
     element_id: str = Field(max_length=64, pattern=r"^[A-Za-z0-9_.\-]{1,64}$")
     rescuer_kg: StrictFloat | StrictInt = Field(SH.RESCUER_KG_DEFAULT, ge=0, le=400)
     aftershock_pct: StrictFloat | StrictInt = Field(SH.AFTERSHOCK_FRAC_DEFAULT * 100, ge=0, le=50)
-    target_fos: StrictFloat | StrictInt = Field(SH.TARGET_FOS_DEFAULT, ge=1.0, le=5.0)
+    target_fos: StrictFloat | StrictInt = Field(SH.TARGET_FOS_DEFAULT, ge=1.2, le=5.0)
     max_props: StrictInt = Field(6, ge=0, le=SH.MAX_PROPS)
 
 
@@ -287,6 +287,8 @@ def shore_structure(sid: str, req: ShoreRequest):
     try:
         with _lock:
             fields = {k: dict(v) for k, v in item["sheet"].fields.items()}
+        cached = item.get("analysis_cache")  # reuse a keystone analysis if one was run; never start one here
+        risk = {e["id"]: float(e["p_keystone"]) for e in cached[1]["elements"]} if cached else None
         result = SH.shore(
             item["scene"],
             req.element_id,
@@ -295,6 +297,7 @@ def shore_structure(sid: str, req: ShoreRequest):
             aftershock_frac=float(req.aftershock_pct) / 100.0,
             target=float(req.target_fos),
             max_props=req.max_props,
+            support_risk=risk,
         )
     finally:
         _analysis_slot.release()
