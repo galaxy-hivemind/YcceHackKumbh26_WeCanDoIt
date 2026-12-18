@@ -71,10 +71,10 @@ function renderSheet(view: SheetView) {
       const cur = rec ? (rec.value ? "yes" : "no") : "";
       input = `<select data-field="${esc(d.key)}" data-testid="f-${esc(d.key)}" aria-label="${esc(d.label)}"><option value="">- not set -</option><option value="yes"${cur === "yes" ? " selected" : ""}>yes</option><option value="no"${cur === "no" ? " selected" : ""}>no</option></select>`;
     } else {
-      input = `<input type="text" inputmode="decimal" data-field="${esc(d.key)}" data-testid="f-${esc(d.key)}" aria-label="${esc(d.label)}" value="${rec ? esc(String(rec.value)) : ""}" placeholder="${d.min}-${d.max}" />`;
+      input = `<input type="text" inputmode="decimal" data-field="${esc(d.key)}" data-testid="f-${esc(d.key)}" aria-label="${esc(d.label)}" value="${rec ? esc(String(rec.value)) : ""}" placeholder="${Number(d.min)}-${Number(d.max)}" />`;
     }
     const conf = rec
-      ? `<input type="number" min="0" max="1" step="0.05" value="${rec.confidence}" data-conf="${esc(d.key)}" data-testid="c-${esc(d.key)}" aria-label="confidence for ${esc(d.label)}" /><div class="confbar" title="${confidenceBand(rec.confidence)} confidence"><i style="width:${Math.round(rec.confidence * 100)}%"></i></div>`
+      ? `<input type="number" min="0" max="1" step="0.05" value="${Number(rec.confidence)}" data-conf="${esc(d.key)}" data-testid="c-${esc(d.key)}" aria-label="confidence for ${esc(d.label)}" /><div class="confbar" title="${confidenceBand(rec.confidence)} confidence"><i style="width:${Math.round(Number(rec.confidence) * 100)}%"></i></div>`
       : '<span class="mut">-</span>';
     rows.push(`<div>${esc(d.label)}</div><div>${input}</div><div class="mut">${esc(d.unit ?? "")}</div>`
       + `<div>${rec ? `<span class="src ${esc(rec.source)}" data-testid="s-${esc(d.key)}" title="by ${esc(rec.updated_by)} at ${esc(rec.updated_at)}">${esc(sourceLabel(rec.source))}</span>` : '<span class="src none">-</span>'}</div><div>${conf}</div>`);
@@ -111,7 +111,12 @@ async function onEdit(target: HTMLElement) {
   const conf = confEl && confEl.value !== "" ? Number(confEl.value) : null;
   const r = fieldEditPayload(def, valEl.value, target.hasAttribute("data-conf") ? conf : null);
   if (!r.ok) { showError(r.error); renderSheet(current.sheet); return; }
-  await guard(async () => { showError(""); renderSheet(await api.structEdit(current!.structure_id, r.payload)); });
+  const sid = current.structure_id;
+  await guard(async () => {
+    showError("");
+    const view = await api.structEdit(sid, r.payload);
+    if (current?.structure_id === sid) renderSheet(view); // ignore a reply for a scene that is no longer open
+  });
   if (current) renderSheet(current.sheet);
 }
 
@@ -133,7 +138,11 @@ export async function initStructure() {
     renderScene(await api.structScene({ scene }));
   }));
   $("st-sheet-grid").addEventListener("change", (ev) => { void onEdit(ev.target as HTMLElement); });
-  $("st-undo").addEventListener("click", () => guard(async () => { if (current) renderSheet(await api.structUndo(current.structure_id)); }));
+  $("st-undo").addEventListener("click", () => guard(async () => {
+    if (!current) return;
+    const sid = current.structure_id, view = await api.structUndo(sid);
+    if (current?.structure_id === sid) renderSheet(view);
+  }));
   $("st-export").addEventListener("click", () => guard(async () => {
     if (!current) return;
     const blob = new Blob([JSON.stringify(await api.structExport(current.structure_id), null, 2)], { type: "application/json" });
@@ -146,7 +155,8 @@ export async function initStructure() {
     if (f.size > MAX_SCENE_FILE) throw new api.ApiError("FILE_TOO_LARGE", "sheet file is larger than 2 MB");
     let sheet: unknown;
     try { sheet = JSON.parse(await f.text()); } catch { throw new api.ApiError("BAD_FILE_FORMAT", "that file is not valid JSON"); }
-    renderSheet(await api.structImport(current.structure_id, sheet));
+    const sid = current.structure_id, view = await api.structImport(sid, sheet);
+    if (current?.structure_id === sid) renderSheet(view);
   }));
   $("st-truth").addEventListener("change", () => { if (current) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked); });
   window.addEventListener("resize", () => { if (current && !$("structure").classList.contains("hidden")) drawStructScene($("st-canvas") as HTMLCanvasElement, current, ($("st-truth") as HTMLInputElement).checked); });

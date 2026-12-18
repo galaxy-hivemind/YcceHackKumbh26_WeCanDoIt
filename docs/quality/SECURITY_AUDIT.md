@@ -118,3 +118,19 @@ No Critical, High or Medium. SEC-018, 019, 021, 022, 023, 024: **Verified** (cod
 | SEC-039 | Info | Plan/side grid loops unbounded for ~1e15 coordinates | Fixed | Hard cap of 60 grid lines; unit tests draw with 1e15, 1e6 and 1e-4 extents |
 
 Not verified by the auditor or by us: runtime memory/time of the resample path, a network-physically-off run, dependency advisories.
+
+## ITERATION_007 (Part B scene model and feature sheet), independent review 2026-12-18
+Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Medium, 5 Low, 3 Info). Fixes below were applied by the main session; **not independently re-reviewed**. Not run by the auditor: timings, TypeError and RecursionError paths (we reproduced the huge-integer and unhashable cases in tests).
+
+| ID | Sev | Finding | Status | Evidence / note |
+|---|---|---|---|---|
+| SEC-040 | Medium | Scene check could cost minutes of CPU (up to 20 000 near pairs, LP per pair, run 2-3 times, no time limit) | Fixed (not retested) | Validation runs once and is cached; 20 s wall-clock budget (`VALIDATE_BUDGET_S`) returns `SCENE_TOO_LARGE`; early exit after 6 overlaps. Tests: cached-once, budget, pair cap. **Open:** near-pair scan is still a Python double loop and each LP is ~ms; a crafted scene can still hold one of 2 slots for up to 20 s |
+| SEC-041 | Medium | An uploaded scene could carry its own `truth` and the UI drew it as "designated test truth" | Fixed (not retested) | `Scene.from_dict(allow_truth=False)` refuses `truth` in files; only the generator sets it. UI label says "built-in simulated cases only"; notice says loaded files are not verified. Pytest, API and Playwright tests |
+| SEC-042 | Low | Unhashable JSON values (list/dict) in material, kind or keystone gave HTTP 500 | Fixed | `isinstance(str)` checks; tests for each |
+| SEC-043 | Low | `truth.assumptions` unvalidated (size, depth); `json.dumps` round trip on import | Fixed | Flat dict, at most 10 entries, short names, scalar values; import passes the dict directly. Tests |
+| SEC-044 | Low | Import replaces the sheet, bypasses the AI-protection rule, cannot be undone; provenance is self-asserted | Partly fixed | Import is now one undoable log step. **Accepted:** an imported file may assert any `source`/`updated_by` (local single-user tool); the UI shows provenance as recorded, not as verified |
+| SEC-045 | Low | Busy returned 422 (Part A returns 503) | Fixed | 503 with code `BUSY`; test |
+| SEC-046 | Low | A late reply could show the previous scene's sheet in the new scene | Fixed | Replies are ignored unless the scene id still matches (edit, undo, import). Not covered by an automated test (timing race) |
+| SEC-047 | Info | `_SID` regex matched a trailing newline | Fixed | `fullmatch`; test |
+| SEC-048 | Info | Unknown-key names echoed in errors; bidi characters in names; LRU eviction mid-edit | Accepted | Rendered with `textContent`; bounded store |
+| SEC-049 | Info | Wording | No action | Notices present; "victim (given)" is honest |

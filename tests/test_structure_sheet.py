@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from subsurface import errors as E
 from subsurface.api.app import app
+from subsurface.structure.generator import generate
 from subsurface.structure.features import FIELDS, Sheet, check_value, consistency_warnings
 
 
@@ -276,3 +277,123 @@ def test_api_cross_origin_patch_refused(client):
         f"/api/structure/{sid}/sheet", json={"field": "tilt_deg", "value": 1}, headers={"origin": "http://evil.example"}
     )
     assert r.status_code in (400, 403)
+
+
+# ---- ITERATION_007 review findings and mutation survivors ----------------------------------------------------------
+def _ids(vals):
+    return [w["id"] for w in consistency_warnings(vals)]
+
+
+def test_r1_boundary_exactly_five_mm():
+    base = {"crack_pattern": "diagonal_shear", "wall_displacement_mm": 0.0}
+    assert "R1" not in _ids({**base, "crack_width_mm": 4.999})
+    assert "R1" in _ids({**base, "crack_width_mm": 5.0})
+    assert "R1" not in _ids({**base, "crack_width_mm": 5.0, "wall_displacement_mm": 0.5})
+
+
+def test_r3_and_r4_boundaries():
+    assert "R3" not in _ids({"crack_pattern": "none", "crack_width_mm": 0.0})
+    assert "R3" in _ids({"crack_pattern": "none", "crack_width_mm": 0.01})
+    assert "R4" in _ids({"crack_pattern": "vertical", "crack_width_mm": 0.0})
+    assert "R4" not in _ids({"crack_pattern": "hairline", "crack_width_mm": 0.0})
+
+
+def test_ai_cannot_overwrite_an_edited_value_either():
+    sh = _sheet()
+    sh.set("material", "concrete", source="ai", confidence=0.5)
+    sh.set("material", "masonry")  # becomes 'edited'
+    assert _code(sh.set, "material", "steel", source="ai", confidence=0.9) == E.PROTECTED_VALUE
+    assert sh.fields["material"]["value"] == "masonry"
+
+
+def test_first_manual_entry_is_manual_and_manual_over_manual_stays_manual():
+    # Pinned decision for criterion 3: 'edited' means a person changed an AI suggestion or an already-edited value.
+    sh = _sheet()
+    sh.set("tilt_deg", 5)
+    assert sh.fields["tilt_deg"]["source"] == "manual"
+    sh.set("tilt_deg", 6)
+    assert sh.fields["tilt_deg"]["source"] == "manual"
+
+
+def test_huge_integers_and_confidence_edge_cases():
+    sh = _sheet()
+    assert _code(sh.set, "tilt_deg", 10**400) == E.BAD_FIELD_VALUE
+    assert _code(sh.set, "material", "steel", confidence=10**400) == E.BAD_FIELD_VALUE
+    sh.set("material", "steel", confidence=0)
+    sh.set("tilt_deg", 3, confidence=1)
+    assert sh.fields["material"]["confidence"] == 0.0 and sh.fields["tilt_deg"]["confidence"] == 1.0
+
+
+def test_import_is_one_undoable_step():
+    a = _sheet()
+    a.set("material", "steel")
+    a.set("tilt_deg", 4)
+    b = _sheet()
+    b.set("material", "timber")
+    a.replace_all(Sheet.from_export(json.dumps(b.export())))
+    assert a.values() == {"material": "timber"}
+    a.undo()
+    assert a.values() == {"material": "steel", "tilt_deg": 4.0}
+    a.undo()
+    assert a.values() == {"material": "steel"}
+
+
+def test_api_import_can_be_undone(client):
+    sid = client.post("/api/structure/scene", json={"case": "random_pile"}).json()["structure_id"]
+    client.patch(f"/api/structure/{sid}/sheet", json={"field": "material", "value": "steel"})
+    other = {
+        "format": "sheet.v1",
+        "fields": {
+            "tilt_deg": {
+                "value": 7,
+                "unit": "deg",
+                "source": "manual",
+                "confidence": 1,
+                "updated_by": "x",
+                "updated_at": "t",
+            }
+        },
+    }
+    r = client.post(f"/api/structure/{sid}/sheet/import", json={"sheet": other}).json()
+    assert list(r["fields"]) == ["tilt_deg"] and r["can_undo"]
+    assert list(client.post(f"/api/structure/{sid}/sheet/undo").json()["fields"]) == ["material"]
+
+
+def test_api_rejects_uploaded_truth_busy_is_503_and_bools_are_not_confidence(client, monkeypatch):
+    sc = generate("lintel_on_two_columns", 0).to_dict()
+    r = client.post("/api/structure/scene", json={"scene": sc})
+    assert r.status_code == 422 and "truth" in r.json()["message"]
+    sid = client.post("/api/structure/scene", json={"case": "random_pile"}).json()["structure_id"]
+    r = client.patch(f"/api/structure/{sid}/sheet", json={"field": "material", "value": "steel", "confidence": True})
+    assert r.status_code == 422
+    from subsurface.api import structure as st
+
+    monkeypatch.setattr(st, "_slots", type("S", (), {"acquire": lambda self, blocking=False: False})())
+    r = client.post("/api/structure/scene", json={"case": "random_pile"})
+    assert r.status_code == 503 and r.json()["detail"]["code"] == E.BUSY
+
+
+def test_api_huge_numbers_and_trailing_newline_id(client):
+    v = [[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)]
+    v[0][0] = 10**400
+    r = client.post("/api/structure/scene", json={"scene": {"elements": [{"id": "a", "vertices": v}]}})
+    assert r.status_code == 422
+    sid = client.post("/api/structure/scene", json={"case": "random_pile"}).json()["structure_id"]
+    assert (
+        client.patch(
+            f"/api/structure/{sid}/sheet",
+            content=b'{"field":"tilt_deg","value":' + b"9" * 400 + b"}",
+            headers={"content-type": "application/json"},
+        ).status_code
+        == 422
+    )
+    assert client.get(f"/api/structure/{sid}%0A").status_code == 404
+
+
+def test_api_scene_with_hostile_name_is_returned_as_data(client):
+    ok = {
+        "name": "<img src=x onerror=alert(1)>",
+        "elements": [{"id": "a", "vertices": [[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)]}],
+    }
+    r = client.post("/api/structure/scene", json={"scene": ok})
+    assert r.status_code == 200 and r.json()["scene"]["summary"]["name"] == ok["name"]

@@ -133,3 +133,28 @@ test("a bad scene file shows a readable error; a good one loads; the truth overl
   await page.getByTestId("st-truth").check();
   await expect(page.getByTestId("st-canvas")).toHaveAttribute("data-drawn", "12");
 });
+
+test("hostile strings in a scene name and an imported sheet are shown as text and never run", async ({ page }) => {
+  await openStructure(page);
+  const evil = '"><img src=x onerror="window.__xss=1">';
+  const box = [0, 1].flatMap((x) => [0, 1].flatMap((y) => [0, 1].map((z) => [x, y, z])));
+  const scene = { name: `<img src=x onerror="window.__xss=1">`, elements: [{ id: "a", vertices: box }] };
+  await page.getByTestId("st-file").setInputFiles({ name: "evil.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(scene)) });
+  await page.getByTestId("st-load").click();
+  await expect(page.getByTestId("st-summary")).toContainText("<img src=x");
+
+  const rec = { value: "steel", unit: null, source: "manual", confidence: 1, updated_by: evil, updated_at: evil.slice(0, 30) };
+  await page.getByTestId("st-import").setInputFiles({ name: "evil_sheet.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "sheet.v1", fields: { material: rec }, edit_log: [] })) });
+  await expect(page.getByTestId("s-material")).toHaveText("manual");
+  expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
+  expect(await page.locator("#structure img").count()).toBe(0);
+});
+
+test("a scene file that carries its own 'truth' is refused", async ({ page }) => {
+  await openStructure(page);
+  const box = [0, 1].flatMap((x) => [0, 1].flatMap((y) => [0, 1].map((z) => [x, y, z])));
+  const scene = { name: "x", elements: [{ id: "a", vertices: box }], truth: { critical: ["a"], non_critical: [] } };
+  await page.getByTestId("st-file").setInputFiles({ name: "t.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(scene)) });
+  await page.getByTestId("st-load").click();
+  await expect(page.getByTestId("st-error")).toContainText("truth");
+});

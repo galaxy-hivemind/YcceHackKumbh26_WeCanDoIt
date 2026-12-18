@@ -47,3 +47,16 @@ QA-008 (error body shapes) and QA-009 (timing/memory measurement) remain Open. Q
 | QA-030 | ITERATION_004: test gaps found by mutation testing (29 of 66 `layout.ts` mutants survived) | Medium | Fixed | New boundary, tilted-axis, fail-safe and wording tests; the 15 named mutations were re-run and all are now caught (see TEST_REPORT) |
 
 Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REPORT.md), the network-physically-off run, and whether fold-5 numbers influenced the choice of the three modes and the bin edges (design was iterative; the developers should state this when presenting).
+
+## ITERATION_007 QA pass (2026-12-18, commit 101622b)
+| ID | Finding | Sev | Status | Note |
+|---|---|---|---|---|
+| QA-031 | Integer beyond float range (10**400) in a vertex or a sheet value gave HTTP 500 | Medium | Fixed | `OverflowError` handled in `_num`, `check_value`, confidence check; tests |
+| QA-032 | Sheet import could not be undone | Low | Fixed | One undoable log step; tests |
+| QA-033 | API `confidence: true` coerced to 1.0 | Low | Fixed | Strict types; test |
+| QA-034 | `/api/structure/scene` request-shape errors (both case and scene, bad seed) return pydantic's raw `detail` list, not `{code, message}` | Low | Open | Same behaviour as the Part A endpoints; not changed |
+| QA-035 | `validate()` ran twice | Info | Fixed | Cached |
+| QA-036 | `truth.assumptions` unvalidated | Info | Fixed | See SEC-043 |
+| QA-037 | 11 of 31 mutations survived (R1 5 to 6, overlap tolerance 10x, seed ignored, hash ignores truth, AI over `edited`, lean-to angle, extent check, name check, ...) | Medium | Fixed | New tests; the four named mutations (R1 threshold, overlap tolerance, seed ignored, AI over edited) were re-run and are now caught. The other survivors have tests but were not re-mutated |
+| QA-038 | Criterion 3 wording: is a first manual entry "edited"? | Info | Decided | `edited` = a person changed an AI value or an already-edited value; first entry and manual-over-manual stay `manual`. Pinned by test. **Developer may overrule** |
+| QA-039 | Arch truth ("every voussoir critical") is not independently verified; flat-case truth and tests share `rest_model_falls` (partly circular) | Medium | Open | Needs the ITERATION_008 solver; QA hand-checked lintel, pancake, staged cavity and lean-to by moment arguments and a 30-seed comparison |

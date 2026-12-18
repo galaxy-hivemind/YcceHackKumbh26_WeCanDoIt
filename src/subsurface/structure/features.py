@@ -111,7 +111,13 @@ def check_value(key: str, value, unit: str | None = None):
         if unit not in (None, ""):
             raise _err(f"{key} has no unit")
         return value
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise _err(f"{key} must be a finite number")
+    try:
+        float(value)  # a huge integer raises OverflowError
+    except OverflowError:
+        raise _err(f"{key} is out of range") from None
+    if not math.isfinite(float(value)):
         raise _err(f"{key} must be a finite number")
     if unit not in (None, "", d["unit"]):
         raise _err(f"{key} must be given in {d['unit']} (not '{unit}')")
@@ -119,6 +125,15 @@ def check_value(key: str, value, unit: str | None = None):
     if not (d["min"] <= v <= d["max"]):
         raise _err(f"{key} must be between {d['min']:g} and {d['max']:g} {d['unit']}")
     return v
+
+
+def _valid_confidence(c) -> bool:
+    if isinstance(c, bool) or not isinstance(c, (int, float)):
+        return False
+    try:
+        return 0.0 <= float(c) <= 1.0  # NaN compares false; a huge integer raises OverflowError
+    except OverflowError:
+        return False
 
 
 def _clean_text(s, what: str, n: int) -> str:
@@ -212,12 +227,7 @@ class Sheet:
                 if source == "ai":
                     raise _err("an AI suggestion needs a confidence between 0 and 1")
                 confidence = 1.0
-            if (
-                isinstance(confidence, bool)
-                or not isinstance(confidence, (int, float))
-                or not math.isfinite(float(confidence))
-                or not (0.0 <= float(confidence) <= 1.0)
-            ):
+            if not _valid_confidence(confidence):
                 raise _err("confidence must be between 0 and 1")
             eff = source
             if source == "manual" and old is not None and old["source"] in ("ai", "edited"):
@@ -243,11 +253,22 @@ class Sheet:
         if len(self.log) > MAX_LOG:
             del self.log[0 : len(self.log) - MAX_LOG]
 
+    def replace_all(self, new: Sheet, by: str = "import") -> None:
+        """Replace every field (used by import) as ONE logged step, so it can be undone."""
+        old, fresh = dict(self.fields), dict(new.fields)
+        self.fields = fresh
+        self._seq += 1
+        self.log.append({"seq": self._seq, "field": "*", "old": old, "new": fresh, "at": self._clock(), "by": by})
+        if len(self.log) > MAX_LOG:
+            del self.log[0 : len(self.log) - MAX_LOG]
+
     def undo(self) -> dict:
         if not self.log:
             raise _err("nothing to undo", E.NOTHING_TO_UNDO)
         last = self.log.pop()
-        if last["old"] is None:
+        if last["field"] == "*":
+            self.fields = dict(last["old"])
+        elif last["old"] is None:
             self.fields.pop(last["field"], None)
         else:
             self.fields[last["field"]] = last["old"]
@@ -303,12 +324,7 @@ class Sheet:
                 raise _err(f"field '{key}': bad source")
             clean = check_value(key, rec["value"], rec["unit"])
             c = rec["confidence"]
-            if (
-                isinstance(c, bool)
-                or not isinstance(c, (int, float))
-                or not math.isfinite(float(c))
-                or not (0 <= c <= 1)
-            ):
+            if not _valid_confidence(c):
                 raise _err(f"field '{key}': bad confidence")
             sh.fields[key] = {
                 "value": clean,

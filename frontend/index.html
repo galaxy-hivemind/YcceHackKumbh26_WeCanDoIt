@@ -123,7 +123,7 @@
         <button id="st-make" data-testid="st-make">Create scene</button>
         <label for="st-file">...or a scene file (.json)</label><input id="st-file" type="file" accept=".json,application/json" data-testid="st-file" />
         <button id="st-load" class="secondary" data-testid="st-load">Load scene file</button>
-        <label style="margin-top:10px"><input id="st-truth" type="checkbox" style="width:auto" data-testid="st-truth" /> show designated test truth (simulated cases)</label>
+        <label style="margin-top:10px"><input id="st-truth" type="checkbox" style="width:auto" data-testid="st-truth" /> show designated test truth (built-in simulated cases only)</label>
       </div>
       <div id="st-scene">
         <div id="st-summary" data-testid="st-summary">No scene yet. Create a simulated case or load a scene file.</div>
@@ -133,7 +133,7 @@
       </div>
     </div>
     <h3>Feature sheet: what is in front of you</h3>
-    <div id="st-notice" data-testid="st-notice">Values marked AI are suggestions. Surface features only: hidden damage cannot be seen. Decision support, not an engineering approval. Scenes here are simulated.</div>
+    <div id="st-notice" data-testid="st-notice">Values marked AI are suggestions. Surface features only: hidden damage cannot be seen. Decision support, not an engineering approval. Scenes here are simulated or loaded from a file; a loaded file is shown as given and is not verified.</div>
     <div id="st-actions">
       <button id="st-undo" class="secondary" data-testid="st-undo" disabled>Undo last edit</button>
       <button id="st-export" class="secondary" data-testid="st-export" disabled>Export sheet</button>

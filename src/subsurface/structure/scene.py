@@ -14,6 +14,7 @@ import hashlib
 import json
 import math
 import re
+import time
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -24,6 +25,7 @@ from .. import errors as E
 
 MAX_ELEMENTS = 500
 MAX_VERTICES = 64
+VALIDATE_BUDGET_S = 20.0  # wall-clock limit for checking one scene (overlap and contact LPs)
 MAX_NEAR_PAIRS = 20000  # bounding-box-near pairs that need an exact check; above this the scene is refused (time cap)
 MAX_ABS_POSITION_M = 100.0
 MAX_EXTENT_M = 50.0
@@ -51,11 +53,17 @@ def _bad(msg: str, code: str = E.BAD_SCENE) -> E.InputValidationError:
 
 
 def _num(x, what: str, lim: float = MAX_ABS_POSITION_M) -> float:
-    if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(float(x)):
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
         raise _bad(f"{what} must be a finite number")
-    if abs(float(x)) > lim:
+    try:
+        f = float(x)  # a huge integer raises OverflowError here
+    except OverflowError:
+        raise _bad(f"{what} is outside +/-{lim:g} m") from None
+    if not math.isfinite(f):
+        raise _bad(f"{what} must be a finite number")
+    if abs(f) > lim:
         raise _bad(f"{what} is outside +/-{lim:g} m")
-    return float(x)
+    return f
 
 
 def _vec3(v, what: str) -> tuple[float, float, float]:
@@ -86,6 +94,8 @@ class Element:
         if not isinstance(eid, str) or not _ID_RE.match(eid):
             raise _bad("element id must be 1-64 characters from A-Z a-z 0-9 _ . -")
         kind, mat = d.get("kind", "block"), d.get("material", "concrete")
+        if not isinstance(kind, str) or not isinstance(mat, str):
+            raise _bad(f"element '{eid}': kind and material must be text")
         if kind not in KINDS:
             raise _bad(f"element '{eid}': kind must be one of {KINDS}")
         if mat not in MATERIAL_DENSITY:
@@ -189,7 +199,8 @@ class Scene:
 
     # ---- construction -------------------------------------------------------------------------------------------
     @staticmethod
-    def from_dict(d) -> Scene:
+    def from_dict(d, allow_truth: bool = False) -> Scene:
+        """``allow_truth`` is for the generator and tests only: truth in an uploaded file is refused."""
         if not isinstance(d, dict):
             raise _bad("scene must be a JSON object")
         extra = set(d) - _SCENE_KEYS
@@ -227,6 +238,8 @@ class Scene:
         if d.get("victim_m") is not None:
             sc.victim_m = _vec3(d["victim_m"], "victim_m")
         if d.get("truth") is not None:
+            if not allow_truth:
+                raise _bad("'truth' is produced only by the built-in generator and is not accepted in a scene file")
             sc.truth = _check_truth(d["truth"], {e.id for e in sc.elements})
         sc.validate()
         return sc
@@ -256,8 +269,24 @@ class Scene:
                 return e
         raise KeyError(eid)
 
+    def _tick(self) -> None:
+        dl = self.__dict__.get("_deadline")
+        if dl is not None and time.monotonic() > dl:
+            raise _bad(f"scene is too complex to check within {VALIDATE_BUDGET_S:g} s", E.SCENE_TOO_LARGE)
+
     def validate(self) -> list[str]:
-        """Raise a typed error for an invalid scene; return non-fatal warnings (strings)."""
+        """Raise a typed error for an invalid scene; return non-fatal warnings (strings). Checked once, then cached."""
+        if "_warnings" in self.__dict__:
+            return list(self.__dict__["_warnings"])
+        self._deadline = time.monotonic() + VALIDATE_BUDGET_S
+        try:
+            warnings = self._validate()
+        finally:
+            self._deadline = None
+        self._warnings = warnings
+        return list(warnings)
+
+    def _validate(self) -> list[str]:
         ids = [e.id for e in self.elements]
         if len(set(ids)) != len(ids):
             raise _bad("duplicate element ids")
@@ -267,9 +296,12 @@ class Scene:
         bad = []
         pairs = self.near_pairs(0.0)
         for i, j in pairs:
+            self._tick()
             a, b = self.elements[i], self.elements[j]
             if _overlap_radius(a.eq, b.eq) > OVERLAP_TOL_M:
                 bad.append(f"'{a.id}' and '{b.id}'")
+                if len(bad) > 5:
+                    break
         if bad:
             raise _bad(f"elements interpenetrate: {', '.join(bad[:5])}{' ...' if len(bad) > 5 else ''}")
         warnings: list[str] = []
@@ -316,6 +348,7 @@ class Scene:
                 if e.vertices[:, 2].min() <= self.ground_z + tol:
                     out.append((i, -1))
             for i, j in self.near_pairs(tol):
+                self._tick()
                 if _touching(self.elements[i].eq, self.elements[j].eq, tol):
                     out.append((i, j))
             out.sort(key=lambda p: (p[0], p[1]))
@@ -385,7 +418,7 @@ def _check_truth(t, ids: set[str]) -> dict:
     if set(crit) & set(non):
         raise _bad("truth.critical and truth.non_critical overlap")
     k = t.get("keystone_of_interest")
-    if k is not None and k not in ids:
+    if k is not None and (not isinstance(k, str) or k not in ids):
         raise _bad("truth.keystone_of_interest is not an element id")
     if not isinstance(t.get("basis", ""), str) or len(t.get("basis", "")) > 500:
         raise _bad("truth.basis must be text up to 500 characters")
@@ -394,5 +427,21 @@ def _check_truth(t, ids: set[str]) -> dict:
         "non_critical": list(non),
         "keystone_of_interest": k,
         "basis": t.get("basis", ""),
-        "assumptions": t.get("assumptions", {}) if isinstance(t.get("assumptions", {}), dict) else {},
+        "assumptions": _check_assumptions(t.get("assumptions", {})),
     }
+
+
+def _check_assumptions(a) -> dict:
+    """Small flat dict of text/number/bool values only (it is echoed in API responses)."""
+    if not isinstance(a, dict) or len(a) > 10:
+        raise _bad("truth.assumptions must be an object with at most 10 entries")
+    out = {}
+    for k, v in a.items():
+        if not isinstance(k, str) or len(k) > 40 or isinstance(v, (dict, list)) or v is None:
+            raise _bad("truth.assumptions entries must be short names with text, number or true/false values")
+        if isinstance(v, str) and len(v) > 200:
+            raise _bad("truth.assumptions text is limited to 200 characters")
+        if isinstance(v, float) and not math.isfinite(v):
+            raise _bad("truth.assumptions numbers must be finite")
+        out[k] = v
+    return out

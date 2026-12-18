@@ -5,7 +5,6 @@ Every error is typed (code + message); bodies are size-capped by the app middlew
 
 from __future__ import annotations
 
-import json
 import re
 import threading
 import uuid
@@ -46,7 +45,7 @@ class SheetEdit(BaseModel):
     value: StrictStr | StrictFloat | StrictInt | StrictBool | None = None
     unit: str | None = Field(None, max_length=16)
     source: Literal["manual", "ai"] = "manual"
-    confidence: float | None = None
+    confidence: StrictFloat | StrictInt | None = None
     updated_by: str = Field("operator", max_length=64)
 
 
@@ -56,7 +55,7 @@ class SheetImport(BaseModel):
 
 def _get(sid: str) -> dict:
     with _lock:
-        item = _store.get(sid) if _SID.match(sid) else None
+        item = _store.get(sid) if _SID.fullmatch(sid) else None
         if item is not None:
             _store.move_to_end(sid)
     if item is None:
@@ -104,10 +103,10 @@ def schema():
 @router.post("/scene")
 def make_scene(req: SceneRequest):
     if not _slots.acquire(blocking=False):
-        raise E.InputValidationError("server busy, try again", code=E.BUSY)
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "server busy, try again"})
     try:
-        sc = generate(req.case, req.seed) if req.case is not None else Scene.from_dict(req.scene)
-        warnings = sc.validate()
+        sc = generate(req.case, req.seed) if req.case is not None else Scene.from_dict(req.scene, allow_truth=False)
+        warnings = sc.validate()  # cached: the scene was already checked once when it was built
     finally:
         _slots.release()
     sid = uuid.uuid4().hex
@@ -157,8 +156,7 @@ def export_sheet(sid: str):
 @router.post("/{sid}/sheet/import")
 def import_sheet(sid: str, body: SheetImport):
     item = _get(sid)
-    raw = json.dumps(body.sheet)
-    new = F.Sheet.from_export(raw)  # validated in full before anything is replaced
+    new = F.Sheet.from_export(body.sheet)  # validated in full before anything is replaced
     with _lock:
-        item["sheet"] = new
-        return new.view()
+        item["sheet"].replace_all(new)
+        return item["sheet"].view()
