@@ -169,7 +169,7 @@ def synth(req: SynthRequest):
     if req.scenario != "legacy":
         if req.scenario in ("knock_real", "decoy_clutter") and not ds.bank_available():
             raise E.InputValidationError(
-                "ESC-50 clip bank missing: run scripts/build_clip_bank.py", code=E.MISSING_FIELD
+                "ESC-50 clip bank missing: run scripts/build_clip_bank.py", code=E.BANK_MISSING
             )
         case = ds.make_case(req.scenario, req.seed, "test", snr_db=None if req.scenario == "noise_only" else req.snr_db)
         rid = uuid.uuid4().hex

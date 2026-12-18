@@ -36,10 +36,14 @@ Environment: macOS arm64, Python 3.13.9.
 ## ITERATION_002 (knock detector + clutter rejection) - run 2026-12-18 on branch `feat/knock-detector`
 | Check | Result |
 |---|---|
-| `pytest` (all) | 139 passed after the security-review fixes (115 from ITERATION_001 + 24 in `tests/test_detection.py`), 1 Starlette deprecation warning |
+| `pytest` (all) | 167 passed after the security and QA fixes (115 from ITERATION_001 + 52 in `tests/test_detection.py`), 1 Starlette deprecation warning |
 | `ruff check .` | clean |
 | `npm run typecheck`, `npm run build`, `npm test` (Vitest) | pass / pass / 4 passed |
 | Playwright e2e (network requests blocked) | 6 passed (5 existing run with the classic scenario + 1 new: knock -> CANDIDATE, generator decoy and clutter -> NO_CANDIDATE, UI equals API) |
 | Held-out evaluation | see ENGINEERING_VALIDATION.md (ITERATION_002 section) and `eval_iter002_test.json` |
 | ITERATION_001 localization unchanged | `git diff` of `src/subsurface/localization/` is empty; the old suite and its baseline guard still pass |
 Not done: independent security review of the new code, independent QA pass, third review of ITERATION_001 items, network-physically-off run, mypy. The two ESC-50-dependent tests skip if the clip bank or the (git-ignored) model is missing.
+
+
+### ITERATION_002 QA pass (2026-12-18)
+Independent qa-engineer run: 139 passed, 0 skipped at HEAD 9f0e5b5; training re-run in a scratch copy reproduced the committed model to 1.5e-15 (deterministic to floating-point rounding, not bit-identical). Mutation testing: 6 of 11 breakages survived. After the fixes: 167 passed, ruff clean; our own mutation run (scratch copy) catches threshold-bin, table swap, line suppression, `_json_safe`, degenerate guard, fold separation, L2 and short-recording breakages. Playwright (6) and Vitest (4) were last run after the verdict rename, before these Python-only changes.

@@ -34,6 +34,9 @@ SNRS = (-5.0, -7.5, -10.0)
 MODES = ("strict", "sensitive", "recall")
 
 
+NEAR_M = 1.5  # a hit counts as correct only within this distance of the buried source
+
+
 def one(job):
     kind, seed, snr, bg, nk, tag = job
     det = Detector.load()
@@ -52,8 +55,13 @@ def one(job):
         "err": ex.localization.error_m,
         "base_err": base.error_m,
     }
+    out["baseline_near"] = bool(out["baseline"] and base.error_m is not None and base.error_m < NEAR_M)
     for mode in MODES:
         out[mode] = decide(ex, det, mode)["verdict"] == "CANDIDATE"
+        # a CANDIDATE only counts as found when it is also near the true source (QA-010)
+        out[f"{mode}_near"] = bool(
+            out[mode] and ex.localization.error_m is not None and ex.localization.error_m < NEAR_M
+        )
     return out
 
 
@@ -61,10 +69,14 @@ def ub(k: int, n: int) -> float:
     return float(beta.ppf(0.975, k + 1, n - k)) if n and k < n else 1.0  # Clopper-Pearson 95% upper bound
 
 
+def lb(k: int, n: int) -> float:
+    return float(beta.ppf(0.025, k, n - k + 1)) if n and k > 0 else 0.0  # Clopper-Pearson 95% lower bound
+
+
 def rate(rows, key):
     n = len(rows)
     k = sum(r[key] for r in rows)
-    return {"k": int(k), "n": n, "rate": k / n if n else None}
+    return {"k": int(k), "n": n, "rate": k / n if n else None, "lo95": lb(int(k), n), "hi95": ub(int(k), n)}
 
 
 def main() -> int:
@@ -106,7 +118,9 @@ def main() -> int:
         res["knock_recall"][tag] = {}
         for snr in SNRS:
             rs = [r for r in rows if r["tag"] == tag and r["snr"] == snr]
-            res["knock_recall"][tag][str(snr)] = {k: rate(rs, k) for k in ("baseline", *MODES)}
+            res["knock_recall"][tag][str(snr)] = {
+                k: rate(rs, k) for k in ("baseline", *MODES, "baseline_near", *[f"{m}_near" for m in MODES])
+            }
     dec = [r for r in rows if r["tag"] == "decoy"]
     groups = {
         "noise_only": [r for r in dec if r["kind"] == "noise_only"],

@@ -106,3 +106,25 @@ What this does and does not show:
 - The real change is coherent ESC-50 clutter (a point source of engine, saw, rain, water, ...): the baseline accepts 311/400 of them; strict mode 12/400, balanced 16/400, recall mode 134/400. `water_drops` is the hardest class (isolated impulses are knock-like).
 - **The detector does not give higher recall than the baseline.** Recall mode matches the baseline for a knock in plain flood noise (150/150) and is lower when a second coherent source is present. Strict and balanced modes cut false alarms much more but lose most weak (-10 dB) knocks. The operating point is a trade-off for the developers to choose.
 - Single analysis about 0.15 s median (8 cases, one machine, not a rigorous benchmark); peak RSS of that process about 326 MB.
+
+
+### Recall counting only hits near the buried source (QA-010), with 95% Clopper-Pearson intervals
+A hit counts only if the reported position is within 1.5 m of the buried source; the plain counts above include locks onto a second source. Same 1,100 held-out fold-5 cases, rerun 2026-12-18 (all earlier counts reproduced exactly; source: `eval_iter002_test.json`, keys `*_near`, `lo95`, `hi95`).
+
+**Knock with a second coherent source (n=100 per SNR)**
+
+| SNR | baseline (any) | baseline near | strict near | balanced near | recall mode (any) | recall mode near |
+|---|---|---|---|---|---|---|
+| -5.0 dB | 91/100 (84-96%) | 69/100 (59-78%) | 44/100 (34-54%) | 48/100 (38-58%) | 80/100 (71-87%) | 67/100 (57-76%) |
+| -7.5 dB | 88/100 (80-94%) | 59/100 (49-69%) | 32/100 (23-42%) | 40/100 (30-50%) | 70/100 (60-79%) | 56/100 (46-66%) |
+| -10.0 dB | 78/100 (69-86%) | 48/100 (38-58%) | 12/100 (6-20%) | 16/100 (9-25%) | 60/100 (50-70%) | 47/100 (37-57%) |
+
+**Knock in flood noise only (n=50 per SNR)**
+
+| SNR | baseline (any) | baseline near | strict near | balanced near | recall mode (any) | recall mode near |
+|---|---|---|---|---|---|---|
+| -5.0 dB | 50/50 (93-100%) | 50/50 (93-100%) | 45/50 (78-97%) | 49/50 (89-100%) | 50/50 (93-100%) | 50/50 (93-100%) |
+| -7.5 dB | 50/50 (93-100%) | 50/50 (93-100%) | 36/50 (58-84%) | 45/50 (78-97%) | 50/50 (93-100%) | 50/50 (93-100%) |
+| -10.0 dB | 50/50 (93-100%) | 50/50 (93-100%) | 1/50 (0-11%) | 11/50 (12-36%) | 50/50 (93-100%) | 50/50 (93-100%) |
+
+Reading: with a second source present the ITERATION_001 baseline's correct-location recall is 69/59/48 out of 100, not 91/88/78, because many of its detections lock onto the wrong source. Recall mode's correct-location recall (67/56/47) is within the intervals of the baseline's. So the honest claim is: recall mode matches the baseline's correct-location recall while rejecting part of the clutter, not that it exceeds it. The ROC on the tuning fold requested by the prompt is still not produced (QA-011 open). All data synthetic geometry + ESC-50 audio.

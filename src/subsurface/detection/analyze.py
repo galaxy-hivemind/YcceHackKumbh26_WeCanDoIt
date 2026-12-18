@@ -34,6 +34,8 @@ LINE_HALF_WIDTH_HZ = 1.5
 TRAIN_FS = 4000.0
 TRAIN_BAND = (40.0, 800.0)
 TRAIN_DURATION_S = (2.0, 10.0)
+MODES = ("strict", "sensitive", "recall")
+MIN_DURATION_S = 1.0
 CAVEAT = " Absence of a candidate is not evidence that nobody is there."
 
 
@@ -79,8 +81,21 @@ def beamform(x: np.ndarray, pos: np.ndarray, src: np.ndarray, v: float, fs: floa
     return np.fft.irfft(X, x.shape[1], axis=-1).mean(axis=0)
 
 
+def _check_ground_truth(gt) -> None:
+    ok = False
+    try:
+        a = np.asarray(gt, float)
+        ok = a.shape == (3,) and bool(np.all(np.isfinite(a)))
+    except (TypeError, ValueError):
+        pass
+    if not ok:
+        raise E.InputValidationError("ground_truth must be three finite numbers (x, y, z)", code=E.BAD_PARAMETER)
+
+
 def extract(rec: Recording, cfg: LocalizeConfig | None = None, ground_truth: list[float] | None = None) -> Extraction:
     cfg = cfg or LocalizeConfig()
+    if ground_truth is not None:
+        _check_ground_truth(ground_truth)
     try:
         validate_recording(rec)
     except E.SubSurfaceError as exc:
@@ -103,6 +118,8 @@ def extract(rec: Recording, cfg: LocalizeConfig | None = None, ground_truth: lis
                 notes.append(f"resampled from {fs:g} Hz to {fs_eff:g} Hz before analysis")
                 fs = fs_eff
     dur = data.shape[1] / fs
+    if dur < MIN_DURATION_S:
+        issue = issue or f"recording is only {dur:.2f} s long; at least {MIN_DURATION_S:g} s is needed"
     if not TRAIN_DURATION_S[0] <= dur <= TRAIN_DURATION_S[1]:
         notes.append(f"recording length {dur:.1f} s is outside the 2-10 s range the detector was evaluated on")
     default_pos = np.array([sn.position_m for sn in default_sensors()])
@@ -157,6 +174,8 @@ def _json_safe(o):
 
 
 def decide(ex: Extraction, det: Detector | None, mode: str = "strict") -> dict:
+    if mode not in MODES:
+        raise E.InputValidationError(f"mode must be one of {', '.join(MODES)}", code=E.BAD_PARAMETER)
     return _json_safe(_decide(ex, det, mode))
 
 

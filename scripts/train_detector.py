@@ -70,7 +70,7 @@ def main() -> int:
     ap.add_argument("--cache", default=str(ROOT / "data/cache/beams_iter002.npz"))
     ap.add_argument("--model-out", default=str(MODEL_PATH))
     ap.add_argument(
-        "--reuse-cache", action="store_true", help="reuse data/cache/beams_iter002.pkl (same n-train/n-tune)"
+        "--reuse-cache", action="store_true", help="reuse the beam cache (refused if n-train/n-tune or the code changed)"
     )
     a = ap.parse_args()
     # Cache of our own extracted beams: plain arrays (no pickle), keyed to sizes and code version (SEC-021).

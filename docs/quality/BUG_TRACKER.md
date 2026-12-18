@@ -17,3 +17,23 @@ Status: Open · Confirmed · In Progress · Fixed · Verified · Won't Fix. A fi
 Entry template: steps to reproduce, expected vs actual, environment/commit, suspected cause, fix commit.
 
 QA-008 (error body shapes) and QA-009 (timing/memory measurement) remain Open. QA-006 note: the first zero-phase test was too weak (a causal-filter mutation survived); it was replaced by a cross-correlation lag test that fails under that mutation.
+
+## ITERATION_002 independent QA pass (2026-12-18, HEAD 9f0e5b5; qa-engineer, scratch-copy mutation testing)
+
+6 of 11 deliberate breakages survived the first test set; after the fixes below all of them (and two more) are caught. "Fixed" means fixed by the developer-side session and checked by our own mutation run, not yet re-reviewed by the qa-engineer.
+
+| ID | Title | Sev. | Status | Evidence |
+|---|---|---|---|---|
+| QA-010 | Recall counted any CANDIDATE, including locks onto a second source | Medium | Fixed | `eval_detection.py` adds `*_near` (error < 1.5 m); rerun reproduces all earlier counts; table in ENGINEERING_VALIDATION.md |
+| QA-011 | ROC on the tuning fold and recall confidence bounds missing; recall not above baseline | Medium | Partly fixed | Recall intervals added (`lo95`/`hi95`). **ROC still open.** "Recall >= baseline" target stays unmet in plain counts, and is level with the baseline on correct-location counts |
+| QA-012 | `det=None` tests could never fail | Medium | Fixed | Tests now use the real model; degenerate-beam headline asserted |
+| QA-013 | `threshold_for`, bins, modes, L2, `decoy_clutter`, `/api/analyze` 503, upload, events/timeline, `knock_real` untested | Medium | Fixed | `tests/test_detection.py::test_qa013_*`; mutations b, e, k now caught |
+| QA-014 | Line suppression, fold separation and end-to-end `_json_safe` untested | Low | Fixed | `test_qa014_*`; mutations c, g, j now caught |
+| QA-015 | `analyze()` raised bare KeyError/ValueError on bad mode or ground truth | Low | Fixed | Typed `BAD_PARAMETER`; `test_qa015_*` |
+| QA-016 | Very short recordings got a misleading "not knock-like" verdict | Low | Fixed | Under 1 s gives INSUFFICIENT_DATA; `test_qa016_*`. Layout mismatch (e.g. 4 of 8 sensors) is still only a warning, by design |
+| QA-017 | `/api/analyze` error shapes inconsistent; missing bank used the wrong code | Low | Partly fixed | New `BANK_MISSING` code and test. **Uniform error shape still open (same as QA-008)** |
+| QA-018 | Stale statements in status, audit and CLI help | Low | Fixed | Reconciled in this commit |
+| QA-019 | "Deterministic" training is only deterministic to rounding (1.5e-15) | Info | Fixed (wording) | Stated in TEST_REPORT.md |
+| QA-020 | The 326 MB memory figure is not reproducible; measured 504 MB in-process peak | Info | Open | Same gap as QA-009; no measurement script yet |
+
+Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REPORT.md), the network-physically-off run, and whether fold-5 numbers influenced the choice of the three modes and the bin edges (design was iterative; the developers should state this when presenting).
