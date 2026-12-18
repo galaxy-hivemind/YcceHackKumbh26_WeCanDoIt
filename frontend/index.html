@@ -46,6 +46,20 @@
   canvas.tl { width:100%; height:64px; background:#0b0e12; border:1px solid var(--line); margin-top:6px; }
   table { border-collapse:collapse; width:100%; font-size:12px; } td, th { padding:2px 4px; border-bottom:1px solid var(--line); text-align:left; }
   .warn { color:var(--warn); } .err { color:var(--bad); } .mut { color:var(--mut); } code { font-size:12px; }
+  #structure { flex:1; min-height:0; overflow:auto; padding:8px 12px; }
+  #st-top { display:grid; grid-template-columns:230px 1fr; gap:10px; }
+  #st-canvas { width:100%; height:230px; border:1px solid var(--line); border-radius:4px; background:#0e141b; }
+  #st-summary { font-size:12px; color:var(--mut); margin-bottom:4px; }
+  #st-warnings { margin:4px 0; padding-left:18px; font-size:12px; color:var(--warn); }
+  #st-sheet-grid { display:grid; grid-template-columns:minmax(150px,1.2fr) minmax(130px,1.4fr) 54px 74px 90px; gap:4px 8px; align-items:center; font-size:13px; }
+  #st-sheet-grid .hd { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+  #st-sheet-grid input, #st-sheet-grid select { padding:4px; }
+  .src { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; font-weight:700; border:1px solid var(--line); }
+  .src.ai { color:#04121f; background:#a78bfa; border-color:#a78bfa; } .src.manual { color:#04121f; background:var(--ok); border-color:var(--ok); }
+  .src.edited { color:#04121f; background:var(--warn); border-color:var(--warn); } .src.none { color:var(--mut); }
+  .confbar { height:6px; background:#243040; border-radius:3px; overflow:hidden; margin-top:2px; } .confbar i { display:block; height:100%; background:var(--acc); }
+  #st-actions { display:flex; gap:8px; margin:8px 0; align-items:end; } #st-actions button { width:auto; margin:0; padding:6px 12px; }
+  #st-notice { font-size:12px; color:var(--warn); margin:6px 0; }
   .legend span { display:inline-block; margin-right:10px; font-size:12px; } .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
 </style>
 </head>
@@ -94,12 +108,41 @@
   <div id="tabs" role="tablist">
     <button id="tab-map" role="tab" aria-selected="true" data-testid="tab-map">Map + depth</button>
     <button id="tab-3d" role="tab" aria-selected="false" data-testid="tab-3d">3D view</button>
+    <button id="tab-struct" role="tab" aria-selected="false" data-testid="tab-struct">Structure (Part B)</button>
   </div>
   <div id="maps">
     <figure><canvas id="plan" data-testid="plan" aria-label="Top-down map of sensors and survivor candidate"></canvas><figcaption>Map: red target = estimated spot on the ground; orange ellipse = 90% uncertainty (model-based, calibrated on synthetic data only); sensor colour and "+ms" = modelled arrival time computed from the estimate, not measured.</figcaption></figure>
     <figure><canvas id="side" data-testid="side" aria-label="Side view showing estimated depth below ground"></canvas><figcaption>Side view: how far below ground; the orange bar is the depth uncertainty.</figcaption></figure>
   </div>
   <div id="view3d" class="hidden"><canvas id="view" data-testid="view"></canvas></div>
+  <div id="structure" class="hidden" data-testid="structure">
+    <div id="st-top">
+      <div id="st-controls">
+        <label for="st-case">Rubble case (simulated)</label><select id="st-case" data-testid="st-case"></select>
+        <label for="st-seed">seed</label><input id="st-seed" type="number" min="0" max="2147483647" value="3" data-testid="st-seed" />
+        <button id="st-make" data-testid="st-make">Create scene</button>
+        <label for="st-file">...or a scene file (.json)</label><input id="st-file" type="file" accept=".json,application/json" data-testid="st-file" />
+        <button id="st-load" class="secondary" data-testid="st-load">Load scene file</button>
+        <label style="margin-top:10px"><input id="st-truth" type="checkbox" style="width:auto" data-testid="st-truth" /> show designated test truth (simulated cases)</label>
+      </div>
+      <div id="st-scene">
+        <div id="st-summary" data-testid="st-summary">No scene yet. Create a simulated case or load a scene file.</div>
+        <canvas id="st-canvas" data-testid="st-canvas" aria-label="Side view of the rubble scene"></canvas>
+        <ul id="st-warnings" data-testid="st-scene-warnings"></ul>
+        <div id="st-error" class="err" data-testid="st-error" role="alert"></div>
+      </div>
+    </div>
+    <h3>Feature sheet: what is in front of you</h3>
+    <div id="st-notice" data-testid="st-notice">Values marked AI are suggestions. Surface features only: hidden damage cannot be seen. Decision support, not an engineering approval. Scenes here are simulated.</div>
+    <div id="st-actions">
+      <button id="st-undo" class="secondary" data-testid="st-undo" disabled>Undo last edit</button>
+      <button id="st-export" class="secondary" data-testid="st-export" disabled>Export sheet</button>
+      <label style="margin:0">import sheet <input id="st-import" type="file" accept=".json,application/json" data-testid="st-import" /></label>
+    </div>
+    <ul id="st-sheet-warnings" class="nolist warn" data-testid="st-sheet-warnings"></ul>
+    <div id="st-missing" class="mut" data-testid="st-missing"></div>
+    <div id="st-sheet-grid" data-testid="st-sheet"></div>
+  </div>
   <p id="howto">How to read: 1) the banner gives the answer in words; 2) the map shows where on the ground to look; 3) the side view shows how deep. A candidate is for rescuer verification, not a confirmed finding. All accuracy figures come from simulated data.</p>
   <div id="map-summary" class="sr-only" data-testid="map-summary"></div>
 </section>
