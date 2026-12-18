@@ -262,7 +262,7 @@ export async function initStructure() {
     if (bmp.width * bmp.height > 100e6) { bmp.close(); throw new api.ApiError("BAD_IMAGE", "that image is too large (over 100 megapixels)"); }
     const { w, h } = scaledSize(bmp.width, bmp.height);
     const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-    const g = cv.getContext("2d", { willReadFrequently: true })!; g.drawImage(bmp, 0, 0, w, h); bmp.close();
+    const g = cv.getContext("2d", { willReadFrequently: true })!; g.fillStyle = "#808080"; g.fillRect(0, 0, w, h); /* transparent areas become neutral grey, not black */ g.drawImage(bmp, 0, 0, w, h); bmp.close();
     let tiles: { n: number; bytes: Uint8Array };
     try { tiles = tilePatches(g.getImageData(0, 0, w, h).data, w, h); } catch (e) { throw new api.ApiError("BAD_IMAGE", (e as Error).message); }
     const sid = current.structure_id, btn = $("st-photo-run") as HTMLButtonElement;

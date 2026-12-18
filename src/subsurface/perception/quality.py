@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import numpy as np
 
-GATE = {"min_mean_luma": 60.0, "min_contrast_std": 8.0, "min_sharpness": 15.0}
+# max_noise_ratio: median over tiles of (mean absolute neighbour difference / standard deviation). Real CODEBRIM tiles:
+# median 0.42, 99.9th percentile 0.95; independent noise: 1.13. A photo of noise or static is not a photo of a surface.
+GATE = {"min_mean_luma": 60.0, "min_contrast_std": 8.0, "min_sharpness": 15.0, "max_noise_ratio": 0.9}
 
 
 def luma(p: np.ndarray) -> np.ndarray:
@@ -20,7 +22,9 @@ def luma(p: np.ndarray) -> np.ndarray:
 def metrics(patches_u8: np.ndarray) -> dict[str, float]:
     g = luma(patches_u8.astype(np.float32))  # (N, H, W)
     lap = g[:, 1:-1, 1:-1] * 4 - g[:, :-2, 1:-1] - g[:, 2:, 1:-1] - g[:, 1:-1, :-2] - g[:, 1:-1, 2:]
+    ratio = np.abs(np.diff(g, axis=2)).mean(axis=(1, 2)) / (g.std(axis=(1, 2)) + 1e-6)
     return {
+        "noise_ratio": float(np.median(ratio)),
         "mean_luma": float(g.mean()),
         "contrast_std": float(g.std()),
         "sharpness": float(np.median(lap.reshape(len(g), -1).var(axis=1))),
@@ -37,6 +41,8 @@ def check(patches_u8: np.ndarray, gate: dict | None = None) -> dict:
         reasons.append("too little contrast (dust, fog or a flat surface)")
     if m["sharpness"] < gate["min_sharpness"]:
         reasons.append("too blurry")
+    if m["noise_ratio"] > gate.get("max_noise_ratio", 0.9):
+        reasons.append("looks like noise, not a photograph of a surface")
     return {
         "usable": not reasons,
         "reasons": reasons,

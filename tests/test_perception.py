@@ -38,8 +38,10 @@ def _fixed(db, mb):
 
 
 def _textured(n=16, seed=0, mean=130, amp=40):
+    # blocky texture (8 x 8 random cells of 4 px, light jitter): photograph-like spatial correlation, unlike pixel noise
     rng = np.random.default_rng(seed)
-    return np.clip(rng.normal(mean, amp, (n, 32, 32, 3)), 0, 255).astype(np.uint8)
+    cells = rng.normal(mean, amp, (n, 8, 8, 3)).repeat(4, axis=1).repeat(4, axis=2)
+    return np.clip(cells + rng.normal(0, 2, cells.shape), 0, 255).astype(np.uint8)
 
 
 def _b64(p):
@@ -188,9 +190,9 @@ def test_quality_gate_rejects_dark_flat_and_blurred_images_and_accepts_a_sharp_o
     flat = np.full((16, 32, 32, 3), 128, np.uint8)
     r = quality.check(flat)
     assert not r["usable"] and any("contrast" in x for x in r["reasons"]) and any("blurry" in x for x in r["reasons"])
-    blurred = np.stack([render.degrade(p.astype(np.float32), "blur", np.random.default_rng(0)) for p in sharp]).astype(
-        np.uint8
-    )
+    from scipy.ndimage import gaussian_filter
+
+    blurred = gaussian_filter(sharp.astype(np.float32), sigma=(0, 4, 4, 0)).astype(np.uint8)
     assert not quality.check(blurred)["usable"]
 
 
@@ -447,3 +449,41 @@ def test_perceive_is_refused_with_busy_when_both_slots_are_taken():
     finally:
         st._perceive_slot.release()
         st._perceive_slot.release()
+
+
+def test_pure_noise_and_gradients_are_not_usable_photographs_and_fill_nothing():
+    rng = np.random.default_rng(3)
+    noise = np.clip(rng.normal(128, 40, (150, 32, 32, 3)), 0, 255).astype(np.uint8)
+    grad = np.tile(np.linspace(40, 220, 32).astype(np.uint8)[None, None, :, None], (150, 32, 1, 3))
+    p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
+    r = S.perceive(p, noise)
+    assert not r["quality"]["usable"] and "noise" in r["message"] and r["suggestions"] == []
+    assert not S.perceive(p, grad)["quality"]["usable"]  # a smooth ramp has no sharpness
+
+
+def test_noise_ratio_of_real_codebrim_tiles_stays_below_the_gate():
+    import pathlib
+
+    f = pathlib.Path(__file__).resolve().parent.parent / "data/cache/codebrim_patches.npz"
+    if not f.exists():
+        pytest.skip("CODEBRIM patches not extracted on this machine")
+    z = np.load(f, allow_pickle=False)
+    te = z["split"] == 2
+    ids = z["image_id"][te]
+    bad = 0
+    for i in np.unique(ids):
+        tiles = z["X"][te][ids == i]
+        if len(tiles) >= 4 and quality.metrics(tiles)["noise_ratio"] > quality.GATE["max_noise_ratio"]:
+            bad += 1
+    assert bad == 0
+
+
+def test_no_patch_split_shares_a_source_photo():
+    import pathlib
+
+    f = pathlib.Path(__file__).resolve().parent.parent / "data/cache/codebrim_patches.npz"
+    if not f.exists():
+        pytest.skip("CODEBRIM patches not extracted on this machine")
+    z = np.load(f, allow_pickle=False)
+    sets = [set(z["image_id"][z["split"] == k].tolist()) for k in (0, 1, 2)]
+    assert not (sets[0] & sets[1]) and not (sets[0] & sets[2]) and not (sets[1] & sets[2])

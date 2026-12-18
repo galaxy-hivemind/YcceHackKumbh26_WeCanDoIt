@@ -328,8 +328,10 @@ async function attachCanvasPhoto(page: Page, kind: "textured" | "dark") {
     const g = cv.getContext("2d")!, im = g.createImageData(480, 320);
     let seed = 12345;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    for (let i = 0; i < im.data.length; i += 4) {
-      const v = k === "dark" ? 8 + rnd() * 6 : 100 + rnd() * 90;
+    const cell = new Float32Array(120 * 80).map(() => rnd());
+    for (let y = 0; y < 320; y++) for (let x = 0; x < 480; x++) {
+      const i = (y * 480 + x) * 4, c = cell[(y >> 2) * 120 + (x >> 2)];
+      const v = k === "dark" ? 8 + c * 6 : 100 + c * 90;
       im.data[i] = v; im.data[i + 1] = v * 0.95; im.data[i + 2] = v * 0.9; im.data[i + 3] = 255;
     }
     g.putImageData(im, 0, 0);
