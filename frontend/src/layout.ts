@@ -77,16 +77,20 @@ export interface MapModel {
   target: V3 | null; rejected: V3 | null; truth: V3 | null; errorM: number | null;
   ellipsePlan: Ellipse2 | null; ellipseSide: Ellipse2 | null;
   depthHalf: number | null; horizHalf: number | null; depthWeak: boolean;
+  uncertaintyMissing: boolean; // a candidate arrived without a 90% region: say so, never hide it
 }
 
 /** Depth is "much less certain" when its half-extent is above 1 m or above 3x the horizontal half-extent. */
+export const HORIZ_FLOOR_M = 0.05; // a (near) zero horizontal extent must not make every depth look "weak" or hide the rule
 export function isDepthWeak(depthHalf: number | null, horizHalf: number | null): boolean {
-  if (depthHalf === null || horizHalf === null) return false;
-  return depthHalf > 1 || depthHalf > 3 * horizHalf;
+  if (depthHalf === null || horizHalf === null) return false; // unknown: reported separately as "uncertainty unavailable"
+  if (!Number.isFinite(depthHalf) || !Number.isFinite(horizHalf)) return true; // fail safe: warn rather than stay silent
+  return depthHalf > 1 || depthHalf > 3 * Math.max(horizHalf, HORIZ_FLOOR_M);
 }
 
 /** Modelled arrival delay (ms) at each sensor for a source at `src` and wave speed `v`; t = 0 earliest, 1 latest. */
 export function modelledArrivals(sensors: Sensor[], src: V3, v: number): { delayMs: number; t: number }[] {
+  if (!sensors.length) return [];
   const tt = sensors.map((s) => dist(s.position_m, src) / v);
   const lo = Math.min(...tt), hi = Math.max(...tt);
   return tt.map((x) => ({ delayMs: (x - lo) * 1e3, t: hi > lo ? (x - lo) / (hi - lo) : 0 }));
@@ -97,12 +101,13 @@ export function buildModel(sensors: Sensor[], loc: Result | null, verdict: Verdi
   const cand = verdict === "CANDIDATE" && loc?.estimate_m ? loc.estimate_m : null;
   const rejected = verdict === "NO_CANDIDATE" && loc?.estimate_m ? loc.estimate_m : null;
   const anchor = cand ?? rejected;
-  const arr = anchor ? modelledArrivals(sensors, anchor, loc?.velocity_m_s || 3000) : null;
+  const v = loc?.velocity_m_s; // no silent default: without a usable fitted speed no arrival times are shown
+  const arr = anchor && typeof v === "number" && Number.isFinite(v) && v > 0 ? modelledArrivals(sensors, anchor, v) : null;
   const m: MapModel = {
     ref, refId: sensors[0]?.id ?? "S1",
     sensors: sensors.map((s, i) => ({ id: s.id, p: s.position_m, delayMs: arr ? arr[i].delayMs : null, t: arr ? arr[i].t : null })),
     target: cand, rejected, truth: cand ? truth : null, errorM: cand && truth ? dist(cand, truth) : null,
-    ellipsePlan: null, ellipseSide: null, depthHalf: null, horizHalf: null, depthWeak: false,
+    ellipsePlan: null, ellipseSide: null, depthHalf: null, horizHalf: null, depthWeak: false, uncertaintyMissing: !!cand && !loc?.credible_region,
   };
   const reg = cand ? loc?.credible_region : null;
   if (reg) {
@@ -119,30 +124,38 @@ export function buildModel(sensors: Sensor[], loc: Result | null, verdict: Verdi
 export const verdictOfStatus = (s: Result["status"]): Verdict =>
   s === "DETECTED" ? "CANDIDATE" : s === "NO_DETECTION" ? "NO_CANDIDATE" : s;
 
-export interface Banner { kind: "candidate" | "none" | "cannot"; text: string; depthNote: string | null }
+export interface Banner { kind: "candidate" | "none" | "cannot"; text: string; depthNote: string | null; caveat: string | null }
+export const VALIDATED_DEPTH_M: [number, number] = [2, 8];
 const dir = (v: number, pos: string, neg: string) => `${fmt(Math.abs(v), 1)} m ${v >= 0 ? pos : neg}`;
 
-/** Plain-language answer. Always "candidate ... for rescuer verification"; never claims a confirmed finding. */
-export function bannerFor(verdict: Verdict, headline: string, m: MapModel): Banner {
+/** Plain-language answer. Always "candidate ... for rescuer verification"; never claims a confirmed finding.
+ *  `classic` = the legacy localize-only path, which runs no decoy or clutter test. */
+export function bannerFor(verdict: Verdict, headline: string, m: MapModel, classic = false): Banner {
   if (verdict === "CANDIDATE" && m.target) {
     const e = m.target[0] - m.ref[0], n = m.target[1] - m.ref[1], d = -m.target[2];
     const depthNote = m.depthWeak && m.depthHalf !== null && m.horizHalf !== null
       ? `Depth is much less certain than horizontal position (about ±${fmt(m.depthHalf, 1)} m in depth, ±${fmt(m.horizHalf, 1)} m sideways).`
       : null;
+    const cav: string[] = [];
+    if (m.uncertaintyMissing) cav.push("Uncertainty is unavailable for this result.");
+    if (d < VALIDATED_DEPTH_M[0] || d > VALIDATED_DEPTH_M[1]) cav.push(`Depth is outside the ${VALIDATED_DEPTH_M[0]}-${VALIDATED_DEPTH_M[1]} m range this prototype was evaluated on.`);
+    if (classic) cav.push("Classic mode: no decoy or clutter test was run.");
+    const where = d >= 0 ? `about ${fmt(d, 1)} m below ground` : `at an unexpected height of ${fmt(-d, 1)} m above ground (check the input)`;
     return {
-      kind: "candidate", depthNote,
-      text: `Survivor candidate, for rescuer verification: about ${fmt(d, 1)} m below ground, ${dir(e, "east", "west")} and ${dir(n, "north", "south")} of sensor ${m.refId}.`,
+      kind: "candidate", depthNote, caveat: cav.length ? cav.join(" ") : null,
+      text: `Survivor candidate, for rescuer verification: ${where}, ${dir(e, "east", "west")} and ${dir(n, "north", "south")} of sensor ${m.refId}.`,
     };
   }
   if (verdict === "NO_CANDIDATE") {
-    const rej = m.rejected ? ` A coherent source near (${fmt(m.rejected[0] - m.ref[0], 1)}, ${fmt(m.rejected[1] - m.ref[1], 1)}) m was rejected as not knock-like.` : "";
-    return { kind: "none", depthNote: null, text: `No survivor candidate found. This does not prove nobody is there.${rej}` };
+    const rej = m.rejected ? ` A coherent source about ${dir(m.rejected[0] - m.ref[0], "east", "west")} and ${dir(m.rejected[1] - m.ref[1], "north", "south")} of sensor ${m.refId} was rejected as not knock-like.` : "";
+    return { kind: "none", depthNote: null, caveat: classic ? "Classic mode: no decoy or clutter test was run." : null, text: `No survivor candidate found. This does not prove nobody is there.${rej}` };
   }
-  return { kind: "cannot", depthNote: null, text: `Cannot decide: ${headline}` };
+  return { kind: "cannot", depthNote: null, caveat: null, text: `Cannot decide: ${headline}` };
 }
 
 /** Text equivalent of the drawings for screen readers and tests. */
 export function summaryText(b: Banner, m: MapModel): string {
-  const s = m.sensors.map((x) => `${x.id} at east ${fmt(x.p[0] - m.ref[0], 1)} m, north ${fmt(x.p[1] - m.ref[1], 1)} m${x.delayMs === null ? "" : `, arrival +${fmt(x.delayMs, 2)} ms`}`).join("; ");
-  return `${b.text}${b.depthNote ? " " + b.depthNote : ""} Sensors: ${s}.`;
+  const s = m.sensors.map((x) => `${x.id} at east ${fmt(x.p[0] - m.ref[0], 1)} m, north ${fmt(x.p[1] - m.ref[1], 1)} m${x.delayMs === null ? "" : `, modelled arrival +${fmt(x.delayMs, 2)} ms (computed from the estimate, not measured)`}`).join("; ");
+  const truth = m.truth && m.errorM !== null ? ` Test overlay: the true source is ${fmt(m.errorM, 2)} m from the estimate.` : "";
+  return `${b.text}${b.depthNote ? " " + b.depthNote : ""}${b.caveat ? " " + b.caveat : ""} Sensors: ${s}.${truth}`;
 }

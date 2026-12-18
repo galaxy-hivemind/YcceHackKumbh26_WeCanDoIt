@@ -85,7 +85,7 @@
   <button id="runfile" class="secondary">Analyse file</button>
   <h3>Legend</h3>
   <div class="legend"><span><i class="dot" style="background:#ff4d6d"></i>survivor candidate (target)</span><span><i class="dot" style="background:#f4a261"></i>90% uncertainty</span>
-  <span><i class="dot" style="background:#ffd166;border-radius:2px"></i>sensor, early</span><span><i class="dot" style="background:#5b7db1;border-radius:2px"></i>sensor, late</span>
+  <span><i class="dot" style="background:#ffd166;border-radius:2px"></i>sensor, early (modelled)</span><span><i class="dot" style="background:#3f6fd0;border-radius:2px"></i>sensor, late (modelled)</span><span><i class="dot" style="background:transparent;border:2px dashed #aab"></i>dashed circles: distance from target</span>
   <span><i class="dot" style="background:transparent;border:2px solid #4cc9f0"></i>test: true location</span><span><i class="dot" style="background:transparent;border:2px dashed #9aa7b5"></i>rejected source</span></div>
   <div class="mut" style="margin-top:4px">3D view: green = true source, red = estimate, blue = sensor, yellow = probability cloud.</div>
 </aside>
@@ -96,11 +96,11 @@
     <button id="tab-3d" role="tab" aria-selected="false" data-testid="tab-3d">3D view</button>
   </div>
   <div id="maps">
-    <figure><canvas id="plan" data-testid="plan" aria-label="Top-down map of sensors and survivor candidate"></canvas><figcaption>Map: red target = estimated spot on the ground; orange ellipse = 90% uncertainty; sensors are brighter the earlier they heard the knock.</figcaption></figure>
+    <figure><canvas id="plan" data-testid="plan" aria-label="Top-down map of sensors and survivor candidate"></canvas><figcaption>Map: red target = estimated spot on the ground; orange ellipse = 90% uncertainty (model-based, calibrated on synthetic data only); sensor colour and "+ms" = modelled arrival time computed from the estimate, not measured.</figcaption></figure>
     <figure><canvas id="side" data-testid="side" aria-label="Side view showing estimated depth below ground"></canvas><figcaption>Side view: how far below ground; the orange bar is the depth uncertainty.</figcaption></figure>
   </div>
   <div id="view3d" class="hidden"><canvas id="view" data-testid="view"></canvas></div>
-  <p id="howto">How to read: 1) the banner gives the answer in words; 2) the map shows where on the ground to look; 3) the side view shows how deep. A candidate is for rescuer verification, not a confirmed finding.</p>
+  <p id="howto">How to read: 1) the banner gives the answer in words; 2) the map shows where on the ground to look; 3) the side view shows how deep. A candidate is for rescuer verification, not a confirmed finding. All accuracy figures come from simulated data.</p>
   <div id="map-summary" class="sr-only" data-testid="map-summary"></div>
 </section>
 <section id="right">

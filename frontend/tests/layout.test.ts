@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Result, Sensor } from "../src/api";
-import { bannerFor, buildModel, ellipse2, ellipsePoints, fitBounds, isDepthWeak, makeProjector, makeProjectorStretch, modelledArrivals, niceStep, regionCov, summaryText, verdictOfStatus } from "../src/layout";
+import { VALIDATED_DEPTH_M, bannerFor, buildModel, ellipse2, ellipsePoints, fitBounds, isDepthWeak, makeProjector, makeProjectorStretch, modelledArrivals, niceStep, regionCov, summaryText, verdictOfStatus } from "../src/layout";
 
 const S = (id: string, x: number, y: number, z = 0): Sensor => ({ id, position_m: [x, y, z], type: "geophone" });
 const sensors = [S("S1", 1, 1), S("S2", 5, 1), S("S3", 1, 5), S("S4", 5, 5)];
@@ -126,5 +126,77 @@ describe("answer banner wording", () => {
   });
   it("legacy status maps to verdicts", () => {
     expect(verdictOfStatus("DETECTED")).toBe("CANDIDATE"); expect(verdictOfStatus("NO_DETECTION")).toBe("NO_CANDIDATE"); expect(verdictOfStatus("INVALID_INPUT")).toBe("INVALID_INPUT");
+  });
+});
+
+describe("review fixes (QA-021..027, SEC-033..038)", () => {
+  it("depth rule: exact boundaries and each rule alone", () => {
+    expect(isDepthWeak(1, 1)).toBe(false); expect(isDepthWeak(1.01, 1)).toBe(true); // the 1 m rule is strict: exactly 1 m is not weak
+    expect(isDepthWeak(1.2, 0.9)).toBe(true); // 1 m rule alone (1.2 < 3 x 0.9)
+    expect(isDepthWeak(0.75, 0.25)).toBe(false); expect(isDepthWeak(0.76, 0.25)).toBe(true); // 3x rule alone, strict boundary (exact in binary)
+    expect(isDepthWeak(0.7, 0.5)).toBe(false); expect(isDepthWeak(0.7, 0.2)).toBe(true); expect(isDepthWeak(0.5, 0.2)).toBe(false);
+  });
+  it("depth rule fails safe on non-finite input and ignores a zero horizontal extent", () => {
+    expect(isDepthWeak(NaN, 0.3)).toBe(true); expect(isDepthWeak(0.3, Infinity)).toBe(true);
+    expect(isDepthWeak(0.1, 0)).toBe(false); // 0.1 < 3 x floor(0.05) would be 0.15
+    expect(isDepthWeak(0.2, 0)).toBe(true);
+  });
+  it("side-view ellipse and depth half-extent with tilted axes", () => {
+    const r = Math.SQRT1_2, dirs: [number, number, number][] = [[r, 0, r], [0, 1, 0], [-r, 0, r]];
+    const C = regionCov([1, 1, 3], dirs);
+    expect(Math.sqrt(C[2][2])).toBeCloseTo(Math.sqrt(0.5 * 1 + 0.5 * 9), 9);
+    const side = ellipse2(C, 0, 2);
+    expect(side.a).toBeCloseTo(3, 9); expect(side.b).toBeCloseTo(1, 9); // axes (1,3) rotated 45 degrees in the x-z plane
+    const m = buildModel(sensors, { status: "DETECTED", estimate_m: [3, 3, -5], velocity_m_s: 3000, credible_region: { level: 0.9, semi_axes_m: [1, 1, 3], axes_directions: dirs } } as unknown as Result, "CANDIDATE", null);
+    expect(m.depthHalf).toBeCloseTo(Math.sqrt(5), 9); expect(m.ellipseSide!.a).toBeCloseTo(3, 9);
+  });
+  it("a rejected source exists only for NO_CANDIDATE", () => {
+    for (const v of ["INSUFFICIENT_DATA", "INVALID_INPUT"] as const) expect(buildModel(sensors, loc([3, 3, -5], [0.2, 0.3, 1.4]), v, null).rejected).toBeNull();
+  });
+  it("the stretch limit defaults to 3", () => {
+    const q = makeProjectorStretch({ x0: 0, x1: 20, y0: -2, y1: 0 }, 400, 900, { l: 0, r: 0, t: 0, b: 0 });
+    expect(q.scaleY / q.scale).toBeCloseTo(3, 9);
+  });
+  it("no default speed: without a usable fitted speed no arrival times are shown or claimed", () => {
+    for (const v of [0, -5, NaN]) {
+      const m = buildModel(sensors, loc([3, 3, -5], [0.2, 0.3, 0.4], v), "CANDIDATE", null);
+      expect(m.sensors.every((x) => x.delayMs === null)).toBe(true);
+      expect(summaryText(bannerFor("CANDIDATE", "", m), m)).not.toContain("arrival");
+    }
+  });
+  it("arrival wording says modelled and not measured", () => {
+    const m = buildModel(sensors, loc([3, 3, -5], [0.2, 0.3, 0.4]), "CANDIDATE", null);
+    const t = summaryText(bannerFor("CANDIDATE", "", m), m);
+    expect(t).toContain("modelled arrival +"); expect(t).toContain("not measured");
+    expect(t).toMatch(/modelled arrival \+\d+\.\d\d ms/); // value-level: two decimals
+  });
+  it("missing region: banner and model say uncertainty is unavailable", () => {
+    const r = { status: "DETECTED", estimate_m: [3, 3, -5], velocity_m_s: 3000, credible_region: null } as unknown as Result;
+    const m = buildModel(sensors, r, "CANDIDATE", null);
+    expect(m.uncertaintyMissing).toBe(true); expect(bannerFor("CANDIDATE", "", m).caveat).toContain("Uncertainty is unavailable");
+  });
+  it("depth outside the evaluated range gets a caveat, inside does not", () => {
+    for (const z of [-1.5, -9]) expect(bannerFor("CANDIDATE", "", buildModel(sensors, loc([3, 3, z], [0.2, 0.2, 0.3]), "CANDIDATE", null)).caveat).toContain(`${VALIDATED_DEPTH_M[0]}-${VALIDATED_DEPTH_M[1]} m`);
+    for (const z of [-2, -5, -8]) expect(bannerFor("CANDIDATE", "", buildModel(sensors, loc([3, 3, z], [0.2, 0.2, 0.3]), "CANDIDATE", null)).caveat).toBeNull();
+  });
+  it("classic mode says no decoy test was run", () => {
+    const m = buildModel(sensors, loc([3, 3, -5], [0.2, 0.2, 0.3]), "CANDIDATE", null);
+    expect(bannerFor("CANDIDATE", "", m, true).caveat).toContain("no decoy or clutter test");
+    expect(bannerFor("CANDIDATE", "", m).caveat).toBeNull();
+  });
+  it("zero offsets read east/north, and an estimate above ground is flagged, not called 'below ground'", () => {
+    const m0 = buildModel(sensors, loc([1, 1, -4], [0.2, 0.2, 0.3]), "CANDIDATE", null);
+    expect(bannerFor("CANDIDATE", "", m0).text).toContain("0.0 m east");
+    const up = bannerFor("CANDIDATE", "", buildModel(sensors, loc([1, 1, 2], [0.2, 0.2, 0.3]), "CANDIDATE", null)).text;
+    expect(up).toContain("above ground"); expect(up).not.toContain("below ground");
+  });
+  it("the summary includes the depth note and the test overlay", () => {
+    const m = buildModel(sensors, loc([3, 3, -5], [0.2, 0.3, 1.4]), "CANDIDATE", [3, 3, -5.5]);
+    const t = summaryText(bannerFor("CANDIDATE", "", m), m);
+    expect(t).toContain("much less certain"); expect(t).toContain("0.50 m from the estimate");
+  });
+  it("a rejected source is described relative to the reference sensor", () => {
+    const m = buildModel(sensors, loc([3, 4, -5], [0.2, 0.3, 0.4]), "NO_CANDIDATE", null);
+    expect(bannerFor("NO_CANDIDATE", "", m).text).toContain("2.0 m east and 3.0 m north of sensor S1");
   });
 });

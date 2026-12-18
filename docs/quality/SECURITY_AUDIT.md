@@ -109,5 +109,12 @@ No Critical, High or Medium. SEC-018, 019, 021, 022, 023, 024: **Verified** (cod
 | SEC-030 | Info | Bank size cap is on file size, not decompressed size | Accepted | Local, git-ignored, built by our own script (uncompressed) |
 | SEC-031 | Info | `_json_safe` ignored numpy float32/arrays; UI `toFixed` on null score | Fixed | numpy branches added and tested; UI uses `fmt()` |
 | SEC-032 | Low | Test gaps (decoy marker, 44.1/48 kHz, model-skipped test) and UI hides the ~33% clutter cost of `recall` | Partly fixed | Tests added (marker, 44.1/48 kHz). **Open:** the UI option text still does not state the clutter false-alarm cost (a wording decision, D-015) and no UI test covers the upload switch |
+| SEC-033 | Medium | ITERATION_004: per-sensor arrival labels/colours are modelled from the estimate but read as measurements; silent `|| 3000` speed default | Fixed (not independently retested) | Labelled "modelled arrival"; caption, legend, summary say "computed from the estimate, not measured"; no arrival shown without a fitted speed (tests: wording, speeds 0/-5/NaN) |
+| SEC-034 | Low | `fail()` left the previous candidate on screen; a throw in `showAnswer` left the result panel unrendered | Fixed (not independently retested) | `clearMaps()` on error; `showAnswer` wrapped in try/catch with a "cannot draw" banner; e2e checks the maps clear after an API error |
+| SEC-035 | Low | Missing 90% region hidden silently; "90% region" not marked model-based/synthetic; no validated-range caveat | Fixed (not independently retested) | "uncertainty unavailable" on banner and both drawings; caption says model-based, synthetic-calibrated; caveat when depth is outside 2-8 m |
+| SEC-036 | Low | "dig here" imperative label | Fixed | Now "candidate spot (verify first)"; e2e and unit tests assert "dig here" never appears |
+| SEC-037 | Low | "not to scale" note and depth warning could overlap on narrow canvases | Fixed | On separate lines; unit test checks the vertical gap |
+| SEC-038 | Info | Classic mode shows the candidate banner without saying no decoy test ran | Fixed | Banner caveat "Classic mode: no decoy or clutter test was run." |
+| SEC-039 | Info | Plan/side grid loops unbounded for ~1e15 coordinates | Fixed | Hard cap of 60 grid lines; unit tests draw with 1e15, 1e6 and 1e-4 extents |
 
 Not verified by the auditor or by us: runtime memory/time of the resample path, a network-physically-off run, dependency advisories.
