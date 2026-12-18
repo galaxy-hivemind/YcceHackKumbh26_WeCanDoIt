@@ -101,9 +101,69 @@ def test_store_is_bounded_by_bytes(monkeypatch):
     assert len(store) <= 3
 
 
-def test_zip_header_forgery_still_cannot_expand():
+def test_oversized_uncompressed_member_rejected():
     # A valid zip whose members are real; extra stored member pushes total over the uncompressed cap.
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("data.npy", b"\0" * (70 * 1024 * 1024))
     assert _code(lambda: load_recording_npz(buf.getvalue())) == E.FILE_TOO_LARGE
+
+
+def test_hijacking_member_named_data_is_refused():
+    buf = io.BytesIO()
+    small = io.BytesIO()
+    np.save(small, np.zeros((4, 100)))
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("data.npy", small.getvalue())
+        z.writestr("data", b"\0" * 1000)
+        z.writestr("fs.npy", b"")
+    assert _code(lambda: load_recording_npz(buf.getvalue())) == E.BAD_FILE_FORMAT
+
+
+def test_huge_sensor_positions_header_rejected_before_allocation():
+    blob = _npz(np.zeros((4, 100)), np.zeros((10_000_000, 3), dtype=np.int8), compressed=True)
+    assert _code(lambda: load_recording_npz(blob)) == E.SHAPE_MISMATCH
+
+
+def test_total_element_budget():
+    blob = _npz(np.zeros((32, 200_000), dtype=np.float32), _pos(32), compressed=True)
+    assert _code(lambda: load_recording_npz(blob)) == E.SHAPE_MISMATCH
+
+
+def test_grid_budget_runs_before_pairwise_correlation(monkeypatch):
+    from subsurface.localization import pipeline
+    from subsurface.localization.types import Recording, Sensor
+
+    def boom(*a, **k):
+        raise AssertionError("GCC-PHAT must not run for a rejected geometry")
+
+    monkeypatch.setattr(pipeline, "gcc_phat", boom)
+    rng = np.random.default_rng(4)
+    pos = rng.uniform(-95, 95, (16, 3))
+    rec = Recording(2000.0, [Sensor(f"S{i}", tuple(p)) for i, p in enumerate(pos)], rng.standard_normal((16, 4000)))
+    with pytest.raises(E.InputValidationError) as e:
+        pipeline.localize(rec, pipeline.LocalizeConfig())
+    assert e.value.code == E.GRID_TOO_LARGE
+
+
+def test_busy_returns_503(client, monkeypatch):
+    for _ in range(2):
+        assert api_app._localize_slots.acquire(blocking=False)
+    try:
+        s = client.post("/api/synth", json={}).json()
+        r = client.post("/api/localize", json={"recording_id": s["recording_id"]})
+        assert r.status_code == 503 and r.json()["detail"]["code"] == "BUSY"
+    finally:
+        api_app._localize_slots.release()
+        api_app._localize_slots.release()
+    assert api_app._localize_slots.acquire(blocking=False)  # slots were not leaked
+    api_app._localize_slots.release()
+
+
+@pytest.mark.parametrize("host", ["LOCALHOST:8765", "localhost.:8765", "127.0.0.1", "127.0.0.1:9999", "testserver"])
+def test_host_variants_refused(client, host):
+    assert client.get("/api/health", headers={"host": host}).status_code == 403
+
+
+def test_origin_null_refused(client):
+    assert client.post("/api/synth", json={}, headers={"origin": "null"}).status_code == 403

@@ -7,9 +7,9 @@ Last updated: 2026-12-18 · Updated by: ITERATION_001 session (Developer unconfi
 | Phase | 1 — ITERATION_001 victim localization implemented, status VERIFYING (not COMPLETED) |
 | Milestone | M0: workflow, docs, quality and security infrastructure |
 | Latest completed iteration | none. ITERATION_001 is VERIFYING: implemented and tested, see gaps below |
-| Latest test result | 69 pytest, 4 Vitest, 4 Playwright pass; ruff clean (see [TEST_REPORT.md](../quality/TEST_REPORT.md)). Synthetic data only |
+| Latest test result | 80 pytest, 4 Vitest, 4 Playwright pass; ruff clean (see [TEST_REPORT.md](../quality/TEST_REPORT.md)). Synthetic data only |
 | Offline validation | Automated: browser non-loopback requests blocked and counted (0), Python non-loopback sockets blocked. Not yet tried with the network physically disabled |
-| Open Critical/High security findings | 0. SEC-001..011 (Medium and below) from the independent review: most fixed, retest pending — [SECURITY_AUDIT.md](../quality/SECURITY_AUDIT.md) |
+| Open Critical/High security findings | 0. SEC-001..014 (Medium and below): retested once, 5 verified, rest partly fixed or fixed awaiting re-retest — [SECURITY_AUDIT.md](../quality/SECURITY_AUDIT.md) |
 | Open functional bugs | 0 recorded — [BUG_TRACKER.md](../quality/BUG_TRACKER.md) |
 
 ## Git state
@@ -23,7 +23,7 @@ Last updated: 2026-12-18 · Updated by: ITERATION_001 session (Developer unconfi
 
 ## In progress
 - ITERATION_001 (branch `feat/victim-localization`, local commits, not pushed): synthetic generator, GCC-PHAT, consistency check, TDOA grid + Gauss-Newton, uncertainty, FastAPI, Three.js UI. Measured on synthetic data only ([ENGINEERING_VALIDATION.md](../quality/ENGINEERING_VALIDATION.md)).
-- **Why not COMPLETED:** (1) the fixes for SEC-001..010 have no independent retest; (2) the `qa-engineer` agent was not run; (3) no regression-guard test from the evaluation baseline yet; (4) never run with the network physically off; (5) SEC-004/008 wording decisions (e.g. renaming DETECTED) are for the developers.
+- **Why not COMPLETED:** (1) the first-round fixes were retested (5 verified); the SEC-012/013 follow-up fixes have no second retest; (2) the `qa-engineer` agent was not run; (3) no regression-guard test from the evaluation baseline yet; (4) never run with the network physically off; (5) SEC-004/008 wording decisions (e.g. renaming DETECTED) are for the developers.
 - Review of PR #1 and of PRD open questions (see PRD §24).
 
 ## Pending

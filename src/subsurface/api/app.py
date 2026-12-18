@@ -31,7 +31,7 @@ MAX_RECORDINGS = 32
 MAX_RESULTS = 64
 MAX_STORE_BYTES = 256 * 1024 * 1024
 MAX_BODY_BYTES = MAX_FILE_BYTES + 1024 * 1024  # multipart framing overhead
-ALLOWED_HOSTS = {"127.0.0.1:8765", "localhost:8765", "testserver"}  # exact Host values (anti DNS-rebinding)
+ALLOWED_HOSTS = {"127.0.0.1:8765", "localhost:8765"}  # exact Host values (anti DNS-rebinding)
 _localize_slots = threading.BoundedSemaphore(2)
 
 app = FastAPI(

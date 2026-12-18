@@ -71,7 +71,7 @@ def validate_recording(rec: Recording) -> None:
         raise E.InputValidationError(
             f"need at least {MIN_CHANNELS} channels for 3-D TDOA, got {n}", code=E.TOO_FEW_CHANNELS
         )
-    if n > MAX_CHANNELS or t > MAX_SAMPLES or t < 16:
+    if n > MAX_CHANNELS or t > MAX_SAMPLES or t < 16 or n * t > MAX_ELEMENTS:
         raise E.InputValidationError(f"unsupported size: {n} channels x {t} samples", code=E.SHAPE_MISMATCH)
     if len(rec.sensors) != n:
         raise E.InputValidationError(
@@ -114,19 +114,45 @@ def recording_to_npz_bytes(rec: Recording) -> bytes:
     return buf.getvalue()
 
 
-def _check_data_header(blob: bytes) -> None:
-    """Read only the .npy header of ``data`` and reject oversized shapes before any allocation."""
+ALLOWED_MEMBERS = {"data.npy", "fs.npy", "sensor_positions.npy", "meta_json.npy"}
+MAX_ELEMENTS = 4_000_000  # channels x samples
+
+
+def _check_member_headers(blob: bytes) -> None:
+    """Reject unexpected zip members and oversized arrays from their .npy headers, before any allocation.
+
+    Unexpected member names are refused outright: numpy resolves ``npz["data"]`` through a name table that a
+    raw member called ``data`` could hijack, so the member we checked would not be the one loaded."""
     try:
-        with zipfile.ZipFile(io.BytesIO(blob)) as z, z.open("data.npy") as fh:
-            version = np.lib.format.read_magic(fh)
-            reader = np.lib.format.read_array_header_1_0 if version == (1, 0) else np.lib.format.read_array_header_2_0
-            shape, _, dtype = reader(fh)
+        with zipfile.ZipFile(io.BytesIO(blob)) as z:
+            names = {i.filename for i in z.infolist()}
+            if not names <= ALLOWED_MEMBERS:
+                raise E.InputValidationError("unexpected member in NPZ file", code=E.BAD_FILE_FORMAT)
+            shapes = {}
+            for name in ("data.npy", "sensor_positions.npy"):
+                if name not in names:
+                    continue
+                with z.open(name) as fh:
+                    version = np.lib.format.read_magic(fh)
+                    reader = (
+                        np.lib.format.read_array_header_1_0
+                        if version == (1, 0)
+                        else np.lib.format.read_array_header_2_0
+                    )
+                    shape, _, dtype = reader(fh)
+                if dtype.kind not in "fiu":
+                    raise E.InputValidationError(f"{name} must be numeric", code=E.BAD_FILE_FORMAT)
+                shapes[name] = shape
+    except E.SubSurfaceError:
+        raise
     except Exception as exc:  # noqa: BLE001
-        raise E.InputValidationError("could not read data header", code=E.BAD_FILE_FORMAT) from exc
-    if dtype.kind not in "fiu":
-        raise E.InputValidationError("data must be numeric", code=E.BAD_FILE_FORMAT)
-    if len(shape) != 2 or shape[0] > MAX_CHANNELS or shape[1] > MAX_SAMPLES:
-        raise E.InputValidationError(f"unsupported data shape {shape}", code=E.SHAPE_MISMATCH)
+        raise E.InputValidationError("could not read array headers", code=E.BAD_FILE_FORMAT) from exc
+    d = shapes.get("data.npy")
+    if d is not None and (len(d) != 2 or d[0] > MAX_CHANNELS or d[1] > MAX_SAMPLES or d[0] * d[1] > MAX_ELEMENTS):
+        raise E.InputValidationError(f"unsupported data shape {d}", code=E.SHAPE_MISMATCH)
+    p = shapes.get("sensor_positions.npy")
+    if p is not None and (len(p) != 2 or p[0] > MAX_CHANNELS or p[1] != 3):
+        raise E.InputValidationError(f"unsupported sensor_positions shape {p}", code=E.SHAPE_MISMATCH)
 
 
 def load_recording_npz(blob: bytes) -> Recording:
@@ -138,6 +164,7 @@ def load_recording_npz(blob: bytes) -> Recording:
             total = sum(i.file_size for i in z.infolist())
             if total > MAX_UNCOMPRESSED_BYTES:
                 raise E.InputValidationError("uncompressed size too large", code=E.FILE_TOO_LARGE)
+        _check_member_headers(blob)
         npz = np.load(io.BytesIO(blob), allow_pickle=False)
         keys = set(npz.files)
     except E.SubSurfaceError:
@@ -148,7 +175,7 @@ def load_recording_npz(blob: bytes) -> Recording:
         if k not in keys:
             raise E.InputValidationError(f"missing field '{k}'", code=E.MISSING_FIELD)
     try:
-        _check_data_header(blob)  # shape/dtype checked BEFORE the array is materialised
+        _check_member_headers(blob)  # shapes/dtypes checked BEFORE any array is materialised
         data = np.asarray(npz["data"])
         if data.dtype.kind not in "fiu":
             raise E.InputValidationError("data must be numeric", code=E.BAD_FILE_FORMAT)

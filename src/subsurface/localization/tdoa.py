@@ -53,10 +53,10 @@ def _pairs_arrays(pairs: list[tuple[int, int]]) -> tuple[np.ndarray, np.ndarray]
 
 
 MAX_VOXELS = 2_000_000
-MAX_VOXEL_PAIRS = 20_000_000  # voxels x pairs float64 matrix ~ 160 MB per copy
+MAX_VOXEL_PAIRS = 8_000_000  # voxels x pairs; solve_tdoa holds ~5 such float64 matrices at once (~320 MB)
 
 
-def _check_grid_budget(pos: np.ndarray, n_pairs: int, cfg: TdoaConfig) -> None:
+def check_grid_budget(pos: np.ndarray, n_pairs: int, cfg: TdoaConfig) -> None:
     span = pos[:, :2].max(axis=0) - pos[:, :2].min(axis=0) + 2 * cfg.margin_m
     nz = int((cfg.z_max_depth_m - cfg.z_min_depth_m) / cfg.grid_step_z_m) + 1
     voxels = (span[0] / cfg.grid_step_xy_m + 1) * (span[1] / cfg.grid_step_xy_m + 1) * nz
@@ -86,7 +86,7 @@ def solve_tdoa(
     """Grid posterior (marginalised over v) followed by Gauss-Newton refinement."""
     I, J = _pairs_arrays(pairs)
     v0, sv = cfg.v_prior
-    _check_grid_budget(pos, len(pairs), cfg)
+    check_grid_budget(pos, len(pairs), cfg)
     xs, ys, zs, pts = _grid(pos, cfg)
     dist = np.linalg.norm(pts[:, None, :] - pos[None, :, :], axis=2)  # (M, N)
     dd = dist[:, I] - dist[:, J]  # (M, P)

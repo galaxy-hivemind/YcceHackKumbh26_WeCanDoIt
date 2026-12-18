@@ -8,7 +8,7 @@ Environment: macOS arm64, Python 3.13.9, NumPy 2.5.5, SciPy 1.18.1, Node 26, Chr
 
 | Command | Result |
 |---|---|
-| `uv run pytest` | 69 passed (synthetic generator, GCC-PHAT, consistency, TDOA, pipeline, negative inputs, API, offline guard, 13 security-hardening regressions), 1 deprecation warning from Starlette's TestClient |
+| `uv run pytest` | 80 passed (synthetic generator, GCC-PHAT, consistency, TDOA, pipeline, negative inputs, API, offline guard, 24 security-hardening regressions), 1 deprecation warning from Starlette's TestClient |
 | `uv run ruff check .` | All checks passed |
 | `npm --prefix frontend run typecheck` / `test` | clean / 4 passed (Vitest) |
 | `npm --prefix frontend run e2e` | 4 passed (Playwright, non-loopback requests aborted and recorded: 0) |

@@ -22,7 +22,7 @@ from ..signal.filters import bandpass_zero_phase, check_band
 from ..signal.qc import channel_qc, geometry_quality
 from .consistency import reject_inconsistent
 from .gccphat import gcc_phat
-from .tdoa import TdoaConfig, credible_ellipsoid, solve_tdoa
+from .tdoa import TdoaConfig, check_grid_budget, credible_ellipsoid, solve_tdoa
 from .types import LocalizationResult, PairDelay, Recording, validate_recording
 
 SOFTWARE_VERSION = "0.1.0-iter001"
@@ -102,6 +102,7 @@ def localize(
     v0, sv = cfg.tdoa.v_prior
     v_min = max(v0 - 3 * sv, 0.2 * v0)
 
+    check_grid_budget(pos, n * (n - 1) // 2, cfg.tdoa)  # fail fast, before the expensive pairwise loop
     tau: dict[tuple[int, int], float] = {}
     sig: dict[tuple[int, int], float] = {}
     psr: dict[tuple[int, int], float] = {}

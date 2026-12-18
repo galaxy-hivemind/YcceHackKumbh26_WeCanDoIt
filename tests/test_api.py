@@ -8,7 +8,7 @@ from subsurface.api import app as appmod
 from subsurface.localization.synth import SynthConfig, generate
 from subsurface.localization.types import recording_to_npz_bytes
 
-client = TestClient(appmod.app)
+client = TestClient(appmod.app, headers={"host": "127.0.0.1:8765"})
 
 
 def test_synth_then_localize_roundtrip():
@@ -69,7 +69,7 @@ def test_unknown_ids_404_without_internals():
 def test_cross_origin_post_refused_same_origin_allowed():
     r = client.post("/api/synth", json={}, headers={"Origin": "http://evil.example"})
     assert r.status_code == 403 and r.json()["code"] == "FORBIDDEN_ORIGIN"
-    ok = client.post("/api/synth", json={}, headers={"Origin": "http://testserver"})
+    ok = client.post("/api/synth", json={}, headers={"Origin": "http://127.0.0.1:8765"})
     assert ok.status_code == 200
 
 
@@ -85,7 +85,7 @@ def test_internal_errors_do_not_leak(monkeypatch):
         raise RuntimeError("secret path /Users/x/internal")
 
     monkeypatch.setattr(appmod, "localize", boom)
-    c = TestClient(appmod.app, raise_server_exceptions=False)
+    c = TestClient(appmod.app, raise_server_exceptions=False, headers={"host": "127.0.0.1:8765"})
     s = c.post("/api/synth", json={}).json()
     r = c.post("/api/localize", json={"recording_id": s["recording_id"]})
     assert r.status_code == 500 and "secret" not in r.text and r.json()["code"] == "INTERNAL_ERROR"
