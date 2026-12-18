@@ -120,7 +120,7 @@ function renderAnalysis(a: Analysis) {
   analysis = a; highlight = new Set();
   const rows = a.ranking.map((e) => ({ r: rankingRow(e), e }));
   $("st-rank").innerHTML = '<table><thead><tr><th>#</th><th>element</th><th>status</th><th>keystone in</th><th>drops</th><th>movement</th><th>reserve left</th><th>why</th></tr></thead><tbody>'
-    + rows.map(({ r, e }) => `<tr data-testid="rank-row" data-id="${esc(r.id)}" data-status="${esc(e.status)}"><td>${r.rank}</td><td>${esc(r.id)}</td>`
+    + rows.map(({ r, e }) => `<tr data-testid="rank-row" data-id="${esc(r.id)}" data-status="${esc(e.status)}"><td>${esc(String(r.rank))}</td><td>${esc(r.id)}</td>`
       + `<td><span class="stat ${esc(e.status)}">${esc(r.status)}</span></td><td>${esc(r.share)}</td><td>${esc(r.dropped)}</td><td>${esc(r.movement)}</td><td>${esc(r.reserve)}</td><td>${esc(e.reason)}</td></tr>`).join("")
     + "</tbody></table>";
   const s = a.settings;
@@ -128,10 +128,11 @@ function renderAnalysis(a: Analysis) {
     + `Red = keystone in at least ${pct(s.red_share)} of runs, amber = at least ${pct(s.amber_share)}. The intact scene stands in ${pct(a.intact_stands_share)} of runs.`
     + (a.intact_stands_share < 1 ? " WARNING: in the other runs the scene already loses pieces, so every element is flagged." : "");
   const top = Object.entries(a.sensitivity.top3_share).map(([i, v]) => `${esc(a.elements[Number(i)]?.id ?? i)} ${pct(v)}`).join(", ");
-  $("st-sens").innerHTML = `Ranking sensitivity: the three lowest-risk elements stay in the top three in this share of ${a.sensitivity.variants} other friction and damage assumptions: ${top}.`;
+  $("st-sens").innerHTML = `Ranking sensitivity: the three lowest-risk elements stay in the top three in this share of ${esc(String(a.sensitivity.variants))} other friction and damage assumptions: ${top}.`;
   $("st-damage").innerHTML = (a.damage_applied.length
-    ? "Damage factors applied (UNREVIEWED engineering assumptions, to be checked by a civil engineer): " + a.damage_applied.map((d) => `${esc(d.field)}=${esc(String(d.value))} x${d.factor} (${esc(d.source)}, conf ${d.confidence})`).join("; ")
+    ? "Damage factors applied (UNREVIEWED engineering assumptions, to be checked by a civil engineer): " + a.damage_applied.map((d) => `${esc(d.field)}=${esc(String(d.value))} x${esc(String(d.factor))} (${esc(d.source)}, conf ${esc(String(d.confidence))})`).join("; ")
     : "No damage factors applied (feature sheet empty or no matching values).")
+    + ` Damage table status: ${esc(a.damage_table_status)}.`
     + (a.low_confidence_inputs.length ? ` Low-confidence AI inputs, treated conservatively: ${a.low_confidence_inputs.map(esc).join(", ")}.` : "");
   redrawStructure();
 }

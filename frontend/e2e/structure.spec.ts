@@ -187,6 +187,8 @@ test("analyse the arch: crown is red, loose block is green and first to remove, 
   await expect(page.getByTestId("st-canvas")).toHaveAttribute("data-analysed", "12");
   await expect(page.getByTestId("st-banner")).toContainText("not a safety statement");
   await expect(page.getByTestId("st-damage")).toContainText("No damage factors applied");
+  await expect(page.getByTestId("st-assumptions")).toContainText("not reviewed by a civil engineer");
+  await expect(page.getByTestId("st-damage")).toContainText("Damage table status: unreviewed");
   // numbers on screen equal the API numbers
   const apiCrown = api.elements.find((e: { id: string }) => e.id === crown);
   await expect(page.locator(`[data-testid="rank-row"][data-id="${crown}"]`)).toContainText(`${Math.round(apiCrown.p_keystone * 100)}%`);

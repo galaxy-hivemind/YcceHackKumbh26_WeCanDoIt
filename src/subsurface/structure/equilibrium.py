@@ -33,6 +33,7 @@ from .scene import CONTACT_TOL_M, Scene, _bad
 G = 9.81
 N_GEN = 8
 MAX_BLOCKS_ANALYSED = 60
+MAX_LP_COLUMNS = 20000  # contact points x 8 generators; above this the scene is refused (time and memory cap)
 MAX_POINTS_PER_CONTACT = 12
 LAMBDA_CAP = 5.0
 _ANG = np.arange(N_GEN) * (2 * np.pi / N_GEN)
@@ -83,7 +84,9 @@ def _hull_corners_2d(pts: np.ndarray, n: np.ndarray) -> np.ndarray:
         return pts[[k[0], k[-1]]]
 
 
-def build_contacts(scene: Scene, tol: float = CONTACT_TOL_M) -> tuple[list[Contact], list[str]]:
+def build_contacts(
+    scene: Scene, tol: float = CONTACT_TOL_M, deadline: float | None = None
+) -> tuple[list[Contact], list[str]]:
     """Contact patches between blocks and with the ground. Contacts whose geometry is not a face/edge/vertex resting on
     a plane (e.g. edge-on-edge) are skipped and reported: a missing contact only removes support (conservative)."""
     els = scene.elements
@@ -99,6 +102,8 @@ def build_contacts(scene: Scene, tol: float = CONTACT_TOL_M) -> tuple[list[Conta
             p[:, 2] = scene.ground_z
             out.append(Contact(i, -1, np.array([0.0, 0.0, 1.0]), _hull_corners_2d(p, np.array([0.0, 0.0, 1.0]))))
     for i, j in scene.near_pairs(tol):
+        if deadline is not None and time.monotonic() > deadline:
+            raise _bad("analysis time budget exceeded", E.ANALYSIS_TIMEOUT)
         a, b = els[i], els[j]
         patch = _patch(a, b, tol)
         if patch is None:
@@ -128,18 +133,20 @@ class EquilibriumModel:
     def __init__(self, scene: Scene, deadline: float | None = None):
         self.scene = scene
         self.nb = len(scene.elements)
-        self.contacts, self.skipped = build_contacts(scene)
+        self.deadline = deadline
+        self.contacts, self.skipped = build_contacts(scene, deadline=deadline)
         self.w = np.array([e.mass_kg * G for e in scene.elements])
         self.wn = self.w / self.w.sum()  # weights normalised to total 1
         self.c = np.array([e.centroid for e in scene.elements])
         lo = np.min([e.vertices.min(axis=0) for e in scene.elements], axis=0)
         hi = np.max([e.vertices.max(axis=0) for e in scene.elements], axis=0)
         self.L = float(max(np.linalg.norm(hi - lo), 1e-3))
-        self.deadline = deadline
         self._build_columns()
 
     # ---- LP columns: col = Cn + mu * Cd (rows 6 per block: fx fy fz, mx my mz / L) --------------------------------
     def _build_columns(self) -> None:
+        if sum(len(c.points) for c in self.contacts) * N_GEN > MAX_LP_COLUMNS:
+            raise _bad(f"too many contact points to analyse (limit {MAX_LP_COLUMNS // N_GEN})", E.SCENE_TOO_LARGE)
         rows, cols, vn, vd = [], [], [], []
         owner_i, owner_j = [], []
         k = 0
@@ -185,7 +192,20 @@ class EquilibriumModel:
 
     def _check_time(self) -> None:
         if self.deadline is not None and time.monotonic() > self.deadline:
-            raise _bad("analysis time budget exceeded", E.SCENE_TOO_LARGE)
+            raise _bad("analysis time budget exceeded", E.ANALYSIS_TIMEOUT)
+
+    def _lp(self, *args, **kw):
+        """linprog with the remaining time budget passed to HiGHS (interrupts a long solve, not only between solves)."""
+        opts = {}
+        if self.deadline is not None:
+            remaining = self.deadline - time.monotonic()
+            if remaining <= 0:
+                raise _bad("analysis time budget exceeded", E.ANALYSIS_TIMEOUT)
+            opts["time_limit"] = float(remaining)
+        r = linprog(*args, method="highs", options=opts, **kw)
+        if r.status == 1:
+            raise _bad("analysis time budget exceeded", E.ANALYSIS_TIMEOUT)
+        return r
 
     # ---- residual (is this standing set admissible?) ---------------------------------------------------------------
     def residuals(self, standing: np.ndarray, mu: float) -> np.ndarray:
@@ -202,7 +222,7 @@ class EquilibriumModel:
         eye = sparse.identity(m, format="csr")
         a_eq = sparse.hstack([a, eye, -eye], format="csr")
         cost = np.concatenate([np.zeros(n), np.ones(2 * m)])
-        r = linprog(cost, A_eq=a_eq, b_eq=rhs, bounds=(0, None), method="highs")
+        r = self._lp(cost, A_eq=a_eq, b_eq=rhs, bounds=(0, None))
         if r.status != 0:
             raise _bad("equilibrium solve failed", E.SCENE_TOO_LARGE)
         slack = r.x[n : n + m] + r.x[n + m :]
@@ -303,7 +323,12 @@ class EquilibriumModel:
             a_eq = sparse.hstack([a, sparse.csr_matrix(q[rows].reshape(-1, 1))], format="csr")
             cost = np.zeros(n + 1)
             cost[-1] = -1.0
-            r = linprog(cost, A_eq=a_eq, b_eq=base[rows], bounds=[(0, None)] * n + [(0, LAMBDA_CAP)], method="highs")
-            lam = float(r.x[-1]) if r.status == 0 else 0.0
+            r = self._lp(cost, A_eq=a_eq, b_eq=base[rows], bounds=[(0, None)] * n + [(0, LAMBDA_CAP)])
+            if r.status == 2:  # infeasible even without load: no reserve
+                lam = 0.0
+            elif r.status == 0:
+                lam = float(r.x[-1])
+            else:  # numerical trouble: never read as "no loss"
+                raise _bad("margin solve failed", E.SCENE_TOO_LARGE)
             best = min(best, lam)
         return max(best, 0.0)

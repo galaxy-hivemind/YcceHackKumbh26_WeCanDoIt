@@ -302,3 +302,37 @@ def test_standing_set_after_removal_is_admissible_and_maximal(case, seed, mu):
                 t = s1.copy()
                 t[b] = True
                 assert not m.admissible(t, mu)[0], f"{sc.elements[b].id} could stand after removing {sc.elements[x].id}"
+
+
+# ---- ITERATION_008 security review fixes (SEC-052..054) --------------------------------------------------------------
+def test_zero_reserve_before_removal_is_not_read_as_no_loss(monkeypatch):
+    sc = generate("pancake_stack", 1)
+    an = Analyzer(sc)
+    monkeypatch.setattr(type(an.model), "margin", lambda self, s, mu: 0.0)
+    o = an.removal(an.ids.index("sp1_1"), 0.6)
+    assert o.fallen == [] and o.margin_ratio == 0.0
+
+
+def test_pieces_that_are_already_unstable_are_flagged_red_with_a_reason():
+    sc = generate("arch_with_keystone", 3)
+    sheet = {
+        "wetness": _rec("flooded"),
+        "connection_state": _rec("failed"),
+        "heat_fire": _rec("burned"),
+        "trend": _rec("growing"),
+    }
+    r = analyze(sc, sheet, runs=20, seed=0)
+    bad = [e for e in r["elements"] if not e["intact_standing"]]
+    assert bad, "this sheet should make the arch fail at typical friction"
+    for e in bad:
+        assert e["status"] == "red" and e["reason"].startswith("Already unstable") and e["p_keystone"] == 1.0
+
+
+def test_whatif_friction_is_limited_to_the_sampled_range_and_reports_the_table_status():
+    sc = generate("lintel_on_two_columns", 0)
+    for mu in (0.81, 1.0, 1.5):
+        with pytest.raises(E.InputValidationError):
+            whatif(sc, "lintel", mu)
+    w = whatif(sc, "lintel", 0.6)
+    assert w["mu_in_sampled_range"] is True and w["damage_table_status"] == "unreviewed"
+    assert whatif(sc, "lintel", 0.2)["mu_in_sampled_range"] is False

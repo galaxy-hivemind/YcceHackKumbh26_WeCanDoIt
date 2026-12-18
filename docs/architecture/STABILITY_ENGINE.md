@@ -1,0 +1,40 @@
+# Stability engine (Part B, ITERATION_008)
+
+**Screening estimate on simulated or entered data. Decision support only; not an engineering approval; says nothing about hidden damage.** Wording rule: "lower risk to remove first", never "safe".
+
+## What it answers
+1. Which elements are **keystones**: removing them makes other elements lose static equilibrium (red = keystone in at least 20 % of runs, amber 5-20 %, green below 5 %).
+2. In what order to remove elements, lowest risk first (a ranking with a reason and the numbers behind it).
+3. What happens if a chosen element is removed (what-if) and whether the ranking survives other assumptions (sensitivity).
+
+## Method (files in `src/subsurface/structure/`)
+- `equilibrium.py`: rigid convex blocks, dry Coulomb friction, **no tension and no cohesion**. Contact patches come from the intersection of the two blocks grown by 2 cm; the contact normal is the face plane that separates the blocks. Each contact point carries force generators `beta * (n + mu * d_k)`, `beta >= 0`, with 8 tangent directions 45 degrees apart (linearised cone: exact on the tangent axes, at worst cos 22.5 degrees = 0.924 of mu in between). A linear programme (SciPy HiGHS) balances force and moment of every standing block under gravity and an optional horizontal load.
+  - `residuals` / `admissible`: minimum unbalanced force and moment per block (L1 slack LP). Admissible = all residuals below 1e-5 of the block's weight.
+  - `standing_set`: drop blocks with residual, repeat, then **repair** (re-add dropped blocks, singly and as connected groups, while the set stays admissible). Admissible sets are closed under union, so the largest one is unique; the repair step makes the result maximal (tested).
+  - `margin`: largest horizontal load factor (fraction of own weight) resisted in +-x and +-y, the minimum of the four.
+- `removal.py`: for each element, `standing_set` without it. Fallen = blocks standing before and not after. **Movement potential** = the free vertical drop of the fallen blocks to the next surface below; if a falling block currently rests on something the bound is *unknown* and is treated as 5 cm or more. **Keystone (screening rule)** = at least one block falls and (movement unknown or at least 5 cm). This is not a measured displacement and not a dynamic simulation.
+- `damage.py`: friction multiplier from the feature sheet (one table, rationale per row, status **unreviewed**), base friction 0.45-0.75, Monte Carlo over `runs` (default 200, seeded). Random numbers are drawn in a fixed order (common random numbers), so more damage, or lower confidence in an AI value, can only lower friction for the same seed.
+- Monte Carlo is evaluated by lookup: every removal is solved at the friction grid points (0.05 steps) that some run falls on; each run takes the nearest grid value **below** its friction (conservative). In runs where the **intact** structure already loses blocks, every element counts as a keystone.
+- Ranking score (lower = remove earlier): `1.0 * share_keystone + 0.5 * fallen_mass_fraction + 0.3 * reserve_lost + 0.05 * relative_mass`. A certain keystone always ranks after a certain non-keystone. Victim benefit (ITERATION_009) and trend are not yet terms (trend acts through the damage table).
+
+## Verified against closed-form answers (tests/test_structure_equilibrium.py)
+- Flat block margin = min(mu, b/h) (sliding or tipping) for five geometries.
+- Block on an incline stands iff tan(theta) <= mu (flips between theta = atan(mu) -+ 0.3 degrees for four friction values).
+- Stacked blocks: stand with the centre of mass inside the edge, fall outside it. Lintel and arch behave as expected.
+
+## Measured agreement with the generator's designated truth
+141 critical and 122 non-critical elements over 30 generated scenes (5 cases x 6 seeds): precision 1.0, recall 1.0, F1 1.0 (0 false positives, 0 false negatives). **This is a best case**: the scenes and the solver share the same simplifications (rigid blocks, dry friction, no tension), and the flat-case truth uses a rest model written by the same developers. It shows the solver is consistent with those assumptions; it says nothing about real rubble. The fast regression (9 scenes, 70 elements) is in `tests/test_structure_removal.py`.
+
+## Found by the solver in the 007 generator
+The `lean_to_slab` scene of ITERATION_007 leaned **away** from the wall and had a 0.5 m wall that tips under the slab's push; neither was visible until a solver ran. Fixed (slab leans onto the wall, wall 1 m thick). The 007 truth was never verified by a solver, so this correction is recorded here.
+
+## Limits (state these to judges)
+1. Rigid convex blocks; no block fracture, no dynamics, no impact, no vibration, no water load.
+2. No tension, no cohesion: pessimistic for mortared masonry and reinforced elements, reasonable for loose rubble. Beams, slabs, props and reinforced-concrete behaviour (OpenSees) come in ITERATION_011.
+3. One friction coefficient for the whole scene; damage factors are global (the sheet has one set of values per structure).
+4. Damage factors are developer assumptions, **not reviewed by a civil engineer**, and not from a code.
+5. The CNN (ITERATION_010) does not exist yet: all sheet values are manual.
+6. Edge-on-edge contacts are not modelled (missing support is conservative); the count of skipped contacts is reported.
+7. Friction cone linearisation: up to 7.6 % pessimistic between the axes.
+8. Analysis is limited to 60 elements and a 90 s time budget.
+9. All results come from simulated scenes. Nothing here has been validated on a real collapse.

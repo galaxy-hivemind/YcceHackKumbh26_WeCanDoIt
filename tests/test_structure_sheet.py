@@ -442,3 +442,16 @@ def test_api_oversized_scene_analysis_is_refused_with_a_typed_error(client):
     sid = client.post("/api/structure/scene", json={"scene": {"elements": els}}).json()["structure_id"]
     r = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20})
     assert r.status_code == 422 and r.json()["code"] == E.SCENE_TOO_LARGE
+
+
+def test_api_requests_reject_unknown_fields_and_bad_ids_and_cache_results(client):
+    sid = client.post("/api/structure/scene", json={"case": "lintel_on_two_columns", "seed": 1}).json()["structure_id"]
+    assert client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "extra": 1}).status_code == 422
+    assert client.post(f"/api/structure/{sid}/whatif", json={"element_id": "a b"}).status_code == 422
+    assert client.post(f"/api/structure/{sid}/whatif", json={"element_id": "lintel", "mu": 0.9}).status_code == 422
+    first = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "seed": 2}).json()
+    second = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "seed": 2}).json()
+    assert first == second  # identical request: served from the cache, including the elapsed time field
+    client.patch(f"/api/structure/{sid}/sheet", json={"field": "wetness", "value": "wet"})
+    third = client.post(f"/api/structure/{sid}/analyze", json={"runs": 20, "seed": 2}).json()
+    assert third["damage_applied"] and not first["damage_applied"]

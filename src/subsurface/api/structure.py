@@ -5,6 +5,7 @@ Every error is typed (code + message); bodies are size-capped by the app middlew
 
 from __future__ import annotations
 
+import json
 import re
 import threading
 import uuid
@@ -12,7 +13,7 @@ from collections import OrderedDict
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
 
 from .. import errors as E
 from ..structure import features as F
@@ -52,13 +53,15 @@ class SheetEdit(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     runs: StrictInt = Field(200, ge=10, le=R.MAX_RUNS)
     seed: StrictInt = Field(0, ge=0, le=2**31 - 1)
 
 
 class WhatIfRequest(BaseModel):
-    element_id: str = Field(max_length=64)
-    mu: StrictFloat | StrictInt = Field(0.6, ge=0.05, le=1.5)
+    model_config = ConfigDict(extra="forbid")
+    element_id: str = Field(max_length=64, pattern=r"^[A-Za-z0-9_.\-]{1,64}$")
+    mu: StrictFloat | StrictInt = Field(0.6, ge=0.05, le=R.WHATIF_MU_MAX)
 
 
 class SheetImport(BaseModel):
@@ -184,7 +187,13 @@ def analyze_structure(sid: str, req: AnalyzeRequest | None = None):
     try:
         with _lock:
             fields = {k: dict(v) for k, v in item["sheet"].fields.items()}
-        result = R.analyze(item["scene"], fields, runs=req.runs, seed=req.seed)
+        key = (json.dumps(fields, sort_keys=True), req.runs, req.seed)
+        cached = item.get("analysis_cache")
+        if cached and cached[0] == key:
+            result = cached[1]  # same scene, sheet, runs and seed: no need to solve again
+        else:
+            result = R.analyze(item["scene"], fields, runs=req.runs, seed=req.seed)
+            item["analysis_cache"] = (key, result)
     finally:
         _analysis_slot.release()
     return {"structure_id": sid, **result}

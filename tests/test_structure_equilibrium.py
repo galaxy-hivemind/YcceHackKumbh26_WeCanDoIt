@@ -126,10 +126,59 @@ def test_refuses_oversized_scenes():
     assert ei.value.code == E.SCENE_TOO_LARGE
 
 
-def test_time_budget_is_enforced():
-    m = EquilibriumModel(generate("pancake_stack", 0), deadline=0.0)
+def test_time_budget_is_enforced_with_its_own_error_code():
+    with pytest.raises(E.InputValidationError) as ei:
+        EquilibriumModel(generate("pancake_stack", 0), deadline=0.0)
+    assert ei.value.code == E.ANALYSIS_TIMEOUT
+    m = EquilibriumModel(generate("pancake_stack", 0), deadline=1e18)
+    m.deadline = 0.0
     with pytest.raises(E.InputValidationError) as ei:
         m.standing_set(0.6)
+    assert ei.value.code == E.ANALYSIS_TIMEOUT
+
+
+def test_lp_time_limit_is_passed_to_highs(monkeypatch):
+    import subsurface.structure.equilibrium as EQ
+
+    seen = {}
+    real = EQ.linprog
+
+    def spy(*a, **k):
+        seen["opts"] = k.get("options")
+        return real(*a, **k)
+
+    monkeypatch.setattr(EQ, "linprog", spy)
+    m = EquilibriumModel(generate("lintel_on_two_columns", 0), deadline=__import__("time").monotonic() + 50)
+    m.standing_set(0.6)
+    assert 0 < seen["opts"]["time_limit"] <= 50
+
+
+def test_solver_timeout_status_becomes_a_timeout_error(monkeypatch):
+    import subsurface.structure.equilibrium as EQ
+
+    m = EquilibriumModel(generate("lintel_on_two_columns", 0))
+    monkeypatch.setattr(EQ, "linprog", lambda *a, **k: type("R", (), {"status": 1, "x": None})())
+    with pytest.raises(E.InputValidationError) as ei:
+        m.standing_set(0.6)
+    assert ei.value.code == E.ANALYSIS_TIMEOUT
+
+
+def test_margin_numerical_failure_is_an_error_not_zero(monkeypatch):
+    import subsurface.structure.equilibrium as EQ
+
+    m = EquilibriumModel(generate("lintel_on_two_columns", 0))
+    s = m.standing_set(0.6)
+    monkeypatch.setattr(EQ, "linprog", lambda *a, **k: type("R", (), {"status": 4, "x": None})())
+    with pytest.raises(E.InputValidationError):
+        m.margin(s, 0.6)
+
+
+def test_too_many_contact_points_are_refused(monkeypatch):
+    import subsurface.structure.equilibrium as EQ
+
+    monkeypatch.setattr(EQ, "MAX_LP_COLUMNS", 16)
+    with pytest.raises(E.InputValidationError) as ei:
+        EquilibriumModel(generate("pancake_stack", 0))
     assert ei.value.code == E.SCENE_TOO_LARGE
 
 

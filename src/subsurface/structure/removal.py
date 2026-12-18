@@ -23,6 +23,7 @@ DISPLACEMENT_LIMIT_M = 0.05  # rubric threshold for "keystone removal displaceme
 RED_SHARE = 0.20
 AMBER_SHARE = 0.05
 MU_GRID = np.round(np.arange(0.05, 0.801, 0.05), 3)
+WHATIF_MU_MAX = float(MU_GRID[-1])  # beyond the sampled and justified friction range the result is refused
 MAX_RUNS = 1000
 TIME_BUDGET_S = 90.0
 WEIGHTS = {"p_keystone": 1.0, "fallen_mass": 0.5, "margin_loss": 0.3, "effort": 0.05}
@@ -101,7 +102,8 @@ class Analyzer:
         else:
             mv, keystone = 0.0, False
             before, after = m.margin(s0, mu), m.margin(s1, mu)
-            ratio = 1.0 if before <= 1e-9 else float(min(1.0, after / before))
+            # no reserve before means nothing to lose but also nothing to spare: never read it as "no loss"
+            ratio = 0.0 if before <= 1e-9 else float(min(1.0, after / before))
         return Outcome(self.ids[x], [self.ids[i] for i in fallen], mass, mv, keystone, ratio)
 
 
@@ -149,6 +151,8 @@ def analyze(scene: Scene, sheet_fields: dict | None = None, runs: int = 200, see
     nominal = [an.removal(x, mu_nom) for x in range(n)]
     masses = np.array([e.mass_kg for e in scene.elements])
     total = float(masses.sum())
+    # a piece that does not even stay in place at typical friction is flagged red (never a low-risk reading)
+    p = np.where(an.intact(mu_nom), p, 1.0)
     risk = np.array(
         [
             _risk(p[x], nominal[x].fallen_mass_kg / total, nominal[x].margin_ratio, masses[x] / masses.max())
@@ -164,6 +168,8 @@ def analyze(scene: Scene, sheet_fields: dict | None = None, runs: int = 200, see
     def reason(x: int) -> str:
         o = nominal[x]
         pct = round(100 * p[x])
+        if not an.intact(mu_nom)[x]:
+            return "Already unstable: this piece does not stay in place at typical friction, even before removal."
         if o.fallen:
             mv = (
                 "movement not bounded (treated as 5 cm or more)"
@@ -269,8 +275,8 @@ def whatif(scene: Scene, element_id: str, mu: float = 0.6) -> dict:
         x = an.ids.index(element_id)
     except ValueError:
         raise _bad(f"unknown element '{element_id}'", E.BAD_PARAMETER) from None
-    if isinstance(mu, bool) or not isinstance(mu, (int, float)) or not (0.05 <= float(mu) <= 1.5):
-        raise _bad("mu must be between 0.05 and 1.5", E.BAD_PARAMETER)
+    if isinstance(mu, bool) or not isinstance(mu, (int, float)) or not (0.05 <= float(mu) <= WHATIF_MU_MAX):
+        raise _bad(f"mu must be between 0.05 and {WHATIF_MU_MAX:g} (the sampled friction range)", E.BAD_PARAMETER)
     mu = float(mu)
     o = an.removal(x, mu)
     s0 = an.intact(mu)
@@ -284,5 +290,7 @@ def whatif(scene: Scene, element_id: str, mu: float = 0.6) -> dict:
         "movement_unknown": bool(o.fallen) and o.movement_potential_m is None,
         "margin_ratio": round(o.margin_ratio, 4),
         "already_fallen_at_this_friction": [an.ids[i] for i in range(len(s0)) if not s0[i]],
+        "mu_in_sampled_range": bool(damage.MU_BASE_RANGE[0] * 0.5 <= mu <= damage.MU_BASE_RANGE[1]),
+        "damage_table_status": damage.REVIEW_STATUS,
         "notice": "Screening estimate on simulated or entered data; not an engineering approval.",
     }
