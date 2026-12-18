@@ -1,7 +1,7 @@
 ---
 iteration: 002
 title: Trained knock detector + generator/clutter decoy rejection, integrated into the running localization website
-status: IMPLEMENTING
+status: COMPLETED
 created: 2026-12-18
 author: unconfirmed
 prd: FR-LOC-010, FR-LOC-011, FR-LOC-013 (simple form), FR-UI-002 (partial), FR-EVAL-002 (partial)
@@ -79,3 +79,6 @@ Hard time box requested: ~1 hour for working code and the running site (M1 datas
 - 2026-12-18: APPROVED by developer (exact `APPROVE ITERATION_002`; file unchanged on disk since REVIEW draft, mtime 17:25:01). Default answers Q1-Q4 accepted. Status -> IMPLEMENTING. Moved to approved/.
 - 2026-12-18 (amendment, append-only): implementation deviated from section 4 items 1-5 because a per-channel sliding-window detector cannot see a -5..-10 dB knock. The detector classifies a delay-and-sum beam steered at the ITERATION_001 localization (D-011). Additions: per-beam-strength thresholds, three operating points (strict / balanced / recall) because one zero-false-alarm threshold lost most weak knocks (D-012), `CANDIDATE` verdict kept as in Q1. Not met as drafted: acceptance 2 target 'recall >= baseline on the same cases' holds only in recall mode for plain flood noise; second-source cases are lower. Status stays VERIFYING; security review, QA pass and docs polish remain open.
 - 2026-12-18 (amendment, append-only): developer decided to rename the negative verdict `NO_SURVIVOR_SIGNAL` to `NO_CANDIDATE` (SEC-019). Earlier text in this file keeps the old name.
+
+## Amendment 2026-12-18 (append-only): completion
+Marked COMPLETED on the developer's instruction ("Mark COMPLETED"). Gates: tests pass (174 pytest, 4 Vitest, 6 Playwright, ruff clean); independent security review plus re-test (SEC-018..032) and independent QA pass (QA-010..020) done; docs updated; no-network run done under an outbound-deny sandbox, not a physically switched-off network. Caveats carried forward, not hidden: target "recall at least the ITERATION_001 baseline" is NOT met in plain counts and is level on correct-location counts; zero false alarms holds for noise and the generator decoy (0/250) but not for ESC-50 clutter (strict 3%, balanced 4%, default recall mode 33.5%); all data synthetic geometry + ESC-50 audio; no type checker configured; ROC on the tuning fold, uniform API error shape, memory measurement and SEC-009 remain open. Earlier text in this file keeps the old verdict name NO_SURVIVOR_SIGNAL (now NO_CANDIDATE, D-014).
