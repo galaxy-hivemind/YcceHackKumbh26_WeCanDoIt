@@ -23,7 +23,7 @@ Last updated: 2026-12-18 · Updated by: ITERATION_001 session (Developer unconfi
 
 ## In progress
 - ITERATION_001 (branch `feat/victim-localization`, local commits, not pushed): synthetic generator, GCC-PHAT, consistency check, TDOA grid + Gauss-Newton, uncertainty, FastAPI, Three.js UI. Measured on synthetic data only ([ENGINEERING_VALIDATION.md](../quality/ENGINEERING_VALIDATION.md)).
-- **Why not COMPLETED:** (1) the first-round fixes were retested (5 verified); the SEC-012/013 follow-up fixes have no second retest; (2) the `qa-engineer` agent was not run; (3) no regression-guard test from the evaluation baseline yet; (4) never run with the network physically off; (5) SEC-004/008 wording decisions (e.g. renaming DETECTED) are for the developers.
+- **Why not COMPLETED:** (1) the first-round fixes were retested (5 verified); the SEC-012/013 follow-up fixes have no second retest; (2) the `qa-engineer` pass ran and found 9 gaps (QA-001..009 in BUG_TRACKER.md; 4 Medium: criterion-2 SNR test, no regression guard, untested z<0 refinement constraint, thin UI e2e); (3) no regression-guard test from the evaluation baseline yet; (4) never run with the network physically off; (5) SEC-004/008 wording decisions (e.g. renaming DETECTED) are for the developers.
 - Review of PR #1 and of PRD open questions (see PRD §24).
 
 ## Pending
