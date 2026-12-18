@@ -280,3 +280,30 @@ test("suggest props and show the Factor of Safety for the staged cavity roof", a
   expect(text.toLowerCase()).not.toMatch(/\bsafe\b/);
   expect(external).toEqual([]);
 });
+
+test("commander screen: preliminary then refined result, victim, routes, FoS and limitations, all offline", async ({ page }) => {
+  const external: string[] = [];
+  page.on("request", (r) => { if (!r.url().startsWith("http://127.0.0.1")) external.push(r.url()); });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByTestId("tab-cmd").click();
+  await expect(page.getByTestId("commander")).toBeVisible();
+  await expect(page.getByTestId("cmd-banner")).toContainText("Not a certified safety assessment");
+  await expect(page.getByTestId("cmd-limit").first()).toBeVisible();
+  await page.getByTestId("cmd-run").click();
+  await expect(page.getByTestId("cmd-stage")).toContainText("PRELIMINARY", { timeout: 60000 });
+  await expect(page.getByTestId("cmd-stage")).toContainText("REFINED (200 runs)", { timeout: 120000 });
+  await expect(page.getByTestId("cmd-removal-row").first()).toContainText("keystone in");
+  await expect(page.getByTestId("cmd-route-row").first()).toContainText("Route 1");
+  await expect(page.getByTestId("cmd-victim")).toContainText("given by the scene, not measured");
+  await expect(page.getByTestId("cmd-fos")).toContainText("FoS");
+  await expect(page.getByTestId("cmd-fos-note")).toContainText("Beam only");
+  await expect(page.getByTestId("cmd-plan")).toBeVisible();
+  await expect(page.getByTestId("cmd-legend")).toContainText("red = keystone: avoid");
+  const all = (await page.getByTestId("commander").innerText()).toLowerCase();
+  expect(all).not.toMatch(/\b(is|are|be|deemed|certified|confirmed)\s+safe\b/);
+  expect(all).not.toMatch(/\bconfirmed (survivor|victim|finding)\b/);
+  expect(errors).toEqual([]);
+  expect(external).toEqual([]);
+});

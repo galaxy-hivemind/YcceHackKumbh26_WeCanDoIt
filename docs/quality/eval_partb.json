@@ -1,0 +1,197 @@
+{
+ "environment": {
+  "python": "3.13.9",
+  "machine": "arm64",
+  "system": "Darwin"
+ },
+ "data": "simulated scenes from the repository generator; designated truth shares the solver's simplifications",
+ "keystone": {
+  "per_case": {
+   "arch_with_keystone": {
+    "tp": 53,
+    "fp": 0,
+    "fn": 0,
+    "tn": 5,
+    "scenes": 5
+   },
+   "lintel_on_two_columns": {
+    "tp": 10,
+    "fp": 0,
+    "fn": 0,
+    "tn": 10,
+    "scenes": 5
+   },
+   "lean_to_slab": {
+    "tp": 5,
+    "fp": 0,
+    "fn": 0,
+    "tn": 10,
+    "scenes": 5
+   },
+   "pancake_stack": {
+    "tp": 24,
+    "fp": 0,
+    "fn": 0,
+    "tn": 61,
+    "scenes": 5
+   },
+   "staged_cavity": {
+    "tp": 25,
+    "fp": 0,
+    "fn": 0,
+    "tn": 15,
+    "scenes": 5
+   }
+  },
+  "tp": 117,
+  "fp": 0,
+  "fn": 0,
+  "tn": 101,
+  "scenes": 25,
+  "runs": 30,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "n_elements": 218
+ },
+ "shoring": [
+  {
+   "scene": "staged_cavity (seed 0)",
+   "element": "roof_slab",
+   "origin": "generated",
+   "material": "reinforced_concrete",
+   "fos_before": 17.405760063734018,
+   "governing_before": "shear",
+   "fos_after": 17.405760063734018,
+   "governing_after": "shear",
+   "props": 0,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 1
+  },
+  {
+   "scene": "lintel_on_two_columns (seed 0)",
+   "element": "lintel",
+   "origin": "generated",
+   "material": "reinforced_concrete",
+   "fos_before": 14.520613438024428,
+   "governing_before": "shear",
+   "fos_after": 14.520613438024428,
+   "governing_after": "shear",
+   "props": 0,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 1
+  },
+  {
+   "scene": "pancake_stack (seed 0)",
+   "element": "slab0",
+   "origin": "generated",
+   "material": "reinforced_concrete",
+   "fos_before": 2.4329302936063204,
+   "governing_before": "shear",
+   "fos_after": 2.4329302936063204,
+   "governing_after": "shear",
+   "props": 0,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 1
+  },
+  {
+   "scene": "pancake_stack (seed 0)",
+   "element": "slab1",
+   "origin": "generated",
+   "material": "reinforced_concrete",
+   "fos_before": 3.5568950974546327,
+   "governing_before": "shear",
+   "fos_after": 3.5568950974546327,
+   "governing_after": "shear",
+   "props": 0,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 2
+  },
+  {
+   "scene": "pancake_stack (seed 0)",
+   "element": "slab2",
+   "origin": "generated",
+   "material": "reinforced_concrete",
+   "fos_before": 6.562893287208871,
+   "governing_before": "shear",
+   "fos_after": 6.562893287208871,
+   "governing_after": "shear",
+   "props": 0,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 1
+  },
+  {
+   "scene": "pancake_stack (seed 0)",
+   "element": "slab3",
+   "origin": "generated",
+   "material": "reinforced_concrete",
+   "fos_before": 18.992481909748996,
+   "governing_before": "shear",
+   "fos_after": 18.992481909748996,
+   "governing_after": "shear",
+   "props": 0,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 2
+  },
+  {
+   "scene": "lean_to_slab (seed 0)",
+   "element": "slab",
+   "origin": "generated",
+   "modelled": false,
+   "reason": "element 'slab' is not box-like enough to treat as a beam"
+  },
+  {
+   "scene": "constructed light beam: timber 8.0 m",
+   "element": "span",
+   "origin": "constructed",
+   "material": "timber",
+   "fos_before": 1.6788010405745044,
+   "governing_before": "bending",
+   "fos_after": 3.5419049476333866,
+   "governing_after": "bending",
+   "props": 1,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 1
+  },
+  {
+   "scene": "constructed light beam: timber 7.0 m",
+   "element": "span",
+   "origin": "constructed",
+   "material": "timber",
+   "fos_before": 1.3124768942580238,
+   "governing_before": "bending",
+   "fos_after": 2.877860217608615,
+   "governing_after": "bending",
+   "props": 1,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 1
+  },
+  {
+   "scene": "constructed light beam: steel 6.0 m",
+   "element": "span",
+   "origin": "constructed",
+   "material": "steel",
+   "fos_before": 1.5909408599760926,
+   "governing_before": "bending",
+   "fos_after": 3.0800606188574418,
+   "governing_after": "bending",
+   "props": 1,
+   "reached_target": true,
+   "modelled": true,
+   "warnings": 1
+  }
+ ],
+ "fast_mode_timing_s": {
+  "analyze_20_runs_s": 0.58,
+  "analyze_100_runs_s": 0.59
+ },
+ "wall_time_s": 44.2
+}
