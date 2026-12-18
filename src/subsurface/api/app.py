@@ -28,12 +28,14 @@ from ..localization.pipeline import LocalizeConfig, localize
 from ..localization.synth import SynthConfig, default_sensors, generate
 from ..localization.tdoa import TdoaConfig
 from ..localization.types import MAX_FILE_BYTES, Recording, Sensor, load_recording_npz
+from . import structure as structure_api
 
 NOTICE = "Decision-support estimate from a prototype. Not a certified safety assessment."
 MAX_RECORDINGS = 32
 MAX_RESULTS = 64
 MAX_STORE_BYTES = 256 * 1024 * 1024
 MAX_BODY_BYTES = MAX_FILE_BYTES + 1024 * 1024  # multipart framing overhead
+MAX_STRUCTURE_BODY_BYTES = 2 * 1024 * 1024  # Part B scenes and sheets are small JSON documents
 ALLOWED_HOSTS = {"127.0.0.1:8765", "localhost:8765"}  # exact Host values (anti DNS-rebinding)
 _localize_slots = threading.BoundedSemaphore(2)
 
@@ -112,7 +114,8 @@ async def _guard(request: Request, call_next):
             length = int(request.headers.get("content-length", "0") or 0)
         except ValueError:
             length = -1
-        if length < 0 or length > MAX_BODY_BYTES:
+        limit = MAX_STRUCTURE_BODY_BYTES if request.url.path.startswith("/api/structure") else MAX_BODY_BYTES
+        if length < 0 or length > limit:
             return JSONResponse({"code": E.FILE_TOO_LARGE, "message": "request body too large"}, status_code=413)
         if "content-length" not in request.headers and request.headers.get("transfer-encoding"):
             return JSONResponse({"code": E.FILE_TOO_LARGE, "message": "chunked bodies not accepted"}, status_code=411)
@@ -298,6 +301,8 @@ def get_result(rid: str):
         raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "unknown result"})
     return out
 
+
+app.include_router(structure_api.router)
 
 _dist = Path(__file__).resolve().parents[3] / "frontend" / "dist"
 if _dist.is_dir():

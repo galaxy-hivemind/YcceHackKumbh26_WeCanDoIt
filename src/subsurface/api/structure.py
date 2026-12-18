@@ -1,0 +1,162 @@
+"""Part B API (ITERATION_007): scenes and the editable feature sheet. Local only, same hardening as the Part A API.
+
+Every error is typed (code + message); bodies are size-capped by the app middleware; nothing is fetched from outside.
+"""
+
+from __future__ import annotations
+
+import re
+import threading
+import uuid
+from collections import OrderedDict
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
+
+from .. import errors as E
+from ..structure import features as F
+from ..structure.generator import CASES, generate
+from ..structure.scene import Scene
+
+router = APIRouter(prefix="/api/structure")
+MAX_STRUCTURES = 16
+_lock = threading.Lock()
+_store: OrderedDict[str, dict] = OrderedDict()
+_slots = threading.BoundedSemaphore(2)  # scene validation runs optimisation problems: at most two at once
+_SID = re.compile(r"^[0-9a-f]{32}$")
+NOTICE = "Decision support only. Scenes here are simulated or entered; nothing is an engineering approval."
+
+
+class SceneRequest(BaseModel):
+    case: str | None = Field(None, max_length=40)
+    seed: int = Field(0, ge=0, le=2**31 - 1)
+    scene: dict | None = None
+
+    @model_validator(mode="after")
+    def _one_source(self):
+        if (self.case is None) == (self.scene is None):
+            raise ValueError("give either 'case' or 'scene'")
+        return self
+
+
+class SheetEdit(BaseModel):
+    field: str = Field(max_length=40)
+    value: StrictStr | StrictFloat | StrictInt | StrictBool | None = None
+    unit: str | None = Field(None, max_length=16)
+    source: Literal["manual", "ai"] = "manual"
+    confidence: StrictFloat | StrictInt | None = None
+    updated_by: str = Field("operator", max_length=64)
+
+
+class SheetImport(BaseModel):
+    sheet: dict
+
+
+def _get(sid: str) -> dict:
+    with _lock:
+        item = _store.get(sid) if _SID.fullmatch(sid) else None
+        if item is not None:
+            _store.move_to_end(sid)
+    if item is None:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": "unknown structure"})
+    return item
+
+
+def _payload(sid: str, item: dict) -> dict:
+    sc: Scene = item["scene"]
+    return {
+        "structure_id": sid,
+        "scene": {
+            "summary": sc.summary(),
+            "ground_z": sc.ground_z,
+            "elements": [
+                {
+                    "id": e.id,
+                    "kind": e.kind,
+                    "material": e.material,
+                    "mass_kg": round(e.mass_kg, 1),
+                    "vertices": [[round(float(c), 4) for c in v] for v in e.vertices],
+                }
+                for e in sc.elements
+            ],
+            "cavity": None if not sc.cavity else {"min": list(sc.cavity[0]), "max": list(sc.cavity[1])},
+            "victim_m": None if not sc.victim_m else list(sc.victim_m),
+        },
+        "warnings": item["warnings"],
+        "truth": sc.truth,  # designated truth of generated test cases only; the UI labels it as a test overlay
+        "sheet": item["sheet"].view(),
+        "notice": NOTICE,
+    }
+
+
+@router.get("/cases")
+def cases():
+    return {"cases": [{"name": k, "description": v} for k, v in CASES.items()], "notice": NOTICE}
+
+
+@router.get("/schema")
+def schema():
+    return {"fields": F.schema(), "core_fields": list(F.CORE_FIELDS)}
+
+
+@router.post("/scene")
+def make_scene(req: SceneRequest):
+    if not _slots.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "server busy, try again"})
+    try:
+        sc = generate(req.case, req.seed) if req.case is not None else Scene.from_dict(req.scene, allow_truth=False)
+        warnings = sc.validate()  # cached: the scene was already checked once when it was built
+    finally:
+        _slots.release()
+    sid = uuid.uuid4().hex
+    item = {"scene": sc, "sheet": F.Sheet(), "warnings": warnings}
+    with _lock:
+        _store[sid] = item
+        while len(_store) > MAX_STRUCTURES:
+            _store.popitem(last=False)
+    return _payload(sid, item)
+
+
+@router.get("/{sid}")
+def get_structure(sid: str):
+    return _payload(sid, _get(sid))
+
+
+@router.patch("/{sid}/sheet")
+def patch_sheet(sid: str, edit: SheetEdit):
+    item = _get(sid)
+    with _lock:
+        item["sheet"].set(
+            edit.field,
+            edit.value,
+            unit=edit.unit,
+            source=edit.source,
+            confidence=edit.confidence,
+            updated_by=edit.updated_by,
+        )
+        return item["sheet"].view()
+
+
+@router.post("/{sid}/sheet/undo")
+def undo_sheet(sid: str):
+    item = _get(sid)
+    with _lock:
+        item["sheet"].undo()
+        return item["sheet"].view()
+
+
+@router.get("/{sid}/sheet/export")
+def export_sheet(sid: str):
+    item = _get(sid)
+    with _lock:
+        return item["sheet"].export()
+
+
+@router.post("/{sid}/sheet/import")
+def import_sheet(sid: str, body: SheetImport):
+    item = _get(sid)
+    new = F.Sheet.from_export(body.sheet)  # validated in full before anything is replaced
+    with _lock:
+        item["sheet"].replace_all(new)
+        return item["sheet"].view()

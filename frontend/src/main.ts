@@ -4,6 +4,7 @@ import { dist, fmt } from "./geometry";
 import type { V3 } from "./geometry";
 import { View } from "./scene";
 import { esc } from "./text";
+import { initStructure, redrawStructure } from "./structureui";
 import { drawPlan, drawSection } from "./draw";
 import { buildModel, bannerFor, summaryText, verdictOfStatus } from "./layout";
 import type { MapModel, Verdict } from "./layout";
@@ -46,14 +47,19 @@ function redrawMaps() {
   drawPlan($("plan") as HTMLCanvasElement, model);
   drawSection($("side") as HTMLCanvasElement, model);
 }
-function selectTab(map: boolean) {
-  $("maps").classList.toggle("hidden", !map); $("view3d").classList.toggle("hidden", map);
-  $("tab-map").setAttribute("aria-selected", String(map)); $("tab-3d").setAttribute("aria-selected", String(!map));
+type Tab = "map" | "3d" | "struct";
+function selectTab(tab: Tab) {
+  $("maps").classList.toggle("hidden", tab !== "map"); $("view3d").classList.toggle("hidden", tab !== "3d"); $("structure").classList.toggle("hidden", tab !== "struct");
+  $("answer").classList.toggle("hidden", tab === "struct"); $("howto").classList.toggle("hidden", tab === "struct");
+  $("tab-map").setAttribute("aria-selected", String(tab === "map")); $("tab-3d").setAttribute("aria-selected", String(tab === "3d"));
+  $("tab-struct").setAttribute("aria-selected", String(tab === "struct"));
   window.dispatchEvent(new Event("resize"));
-  if (map) requestAnimationFrame(redrawMaps);
+  if (tab === "map") requestAnimationFrame(redrawMaps);
+  if (tab === "struct") requestAnimationFrame(redrawStructure);
 }
-$("tab-map").addEventListener("click", () => selectTab(true));
-$("tab-3d").addEventListener("click", () => selectTab(false));
+$("tab-map").addEventListener("click", () => selectTab("map"));
+$("tab-3d").addEventListener("click", () => selectTab("3d"));
+$("tab-struct").addEventListener("click", () => selectTab("struct"));
 new ResizeObserver(() => redrawMaps()).observe($("maps"));
 
 function setBusy(b: boolean) { ($("run") as HTMLButtonElement).disabled = b; ($("runfile") as HTMLButtonElement).disabled = b; }
@@ -176,3 +182,4 @@ function syncScenario() {
 }
 $("scenario").addEventListener("change", syncScenario);
 syncScenario();
+initStructure().catch((e) => console.error(e));

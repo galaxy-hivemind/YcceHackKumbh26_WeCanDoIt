@@ -15,6 +15,7 @@
 | Feature | Iteration | Entry |
 |---|---|---|
 | Victim localization (synthetic data → GCC-PHAT → TDOA → cloud → UI) | ITERATION_001 | [below](#iteration_001--victim-localization) |
+| Part B scene model, rubble generator, editable feature sheet | ITERATION_007 | [below](#iteration_007--part-b-scene-model-rubble-generator-and-editable-feature-sheet) |
 
 ## Update rule
 
@@ -107,3 +108,34 @@ Data travels as a `Recording` (channels x samples + sensor positions) → pairwi
 **Defend honestly.** The map shows a model estimate from synthetic-validated methods; the 90% region is calibrated on synthetic data only. The side view is not to scale when it says so. The flat-array and 6-sensor cases have much larger depth uncertainty and the warning line appears.
 
 **Amendment 2026-12-18 (review fixes).** The sensor labels "S4 +4.35 ms" are *modelled* arrival times (distance from the estimate divided by the fitted speed), not measured delays; the UI says so, and shows none when the fitted speed is missing. `draw.ts` now has `placeBlock` (pure) which places the candidate text so it never covers the marker, a sensor or a sensor label; `MIN_FONT_PX` keeps text at 12 px or more; grid loops are capped at 60 lines. `text.ts` holds the tested `esc` function. `main.ts` clears both drawings on any error (`clearMaps`). New tests: `tests/draw.test.ts` (mock canvas) and an extended `tests/layout.test.ts`.
+
+
+## ITERATION_007 — Part B scene model, rubble generator and editable feature sheet
+
+**What it does, in one breath.** Part B needs something to analyse. This iteration defines what a rubble scene *is* (convex solid pieces with a material and a mass), generates six reproducible simulated scenes whose "critical pieces" are known by construction, and lets a soldier fill in or correct what they see (cracks, tilt, material ...) with every value tagged manual, AI or edited. It does **not** judge stability yet: that is ITERATION_008.
+
+**Files**
+- `src/subsurface/structure/scene.py`
+  - `Element.from_dict` (line 79) / `Element.build`: checks one piece; a convex hull (`scipy.spatial.ConvexHull`) gives volume, so `mass = density × volume`; a piece whose points are not all hull corners is refused as non-convex.
+  - `_hull_centroid` (137): volume centroid by summing tetrahedra.
+  - `_overlap_radius` (159): a linear programme finds the largest ball inside two pieces at once; above 1 cm it means interpenetration. `_touching` (167) asks whether the pieces, each grown by 2 cm, share a point (a contact).
+  - `Scene.from_dict` (192), `validate` (259): strict checks (finite numbers, caps, ids, ground, overlaps, cavity free, victim not inside a piece) and non-fatal warnings (a piece with no chain of contacts to the ground).
+  - `near_pairs` (297) filters piece pairs by bounding box first and refuses scenes with more than 20 000 near pairs (time cap); `contacts` (309) is cached; `supported_ids` (325) follows contacts down to the ground.
+  - `content_hash` (248): sha256 of the scene rounded to 6 decimals, so the same scene gives the same hash.
+- `src/subsurface/structure/generator.py`: `generate(case, seed)` (256) with one builder per case (`_arch` 111, `_lintel` 148, `_lean_to` 164, `_pancake` 188, `_random_pile` 210, `_staged` 224). `rest_model_falls` (45) is an independent, deliberately simple "does it fall" rule (centre of mass over the support polygon of what remains, cascading) used to write the truth for the flat cases; it shares no code with the future solver.
+- `src/subsurface/structure/features.py`: `FIELDS` (the field list with units and ranges), `check_value` (96), `consistency_warnings` (130, rules R1-R7), `Sheet.set` (188; manual change of an AI value becomes `edited`; an AI value cannot overwrite a person's), `undo` (246), `export`/`from_export` (275/279, re-validates every record, size cap, fresh log).
+- `src/subsurface/api/structure.py`: routes under `/api/structure` (cases, schema, scene, get, sheet patch/undo/export/import). Scene creation runs behind a 2-slot semaphore (`BUSY` if both are taken) and results are kept in a 16-entry in-memory store.
+- Frontend: `src/structure.ts` (pure helpers: `hull2d`, `sideOutlines`, `fieldEditPayload`, `confidenceBand`), `src/structureui.ts` (the "Structure (Part B)" tab: side view drawing, sheet form, undo/export/import), `src/main.ts` (three-way tab switch).
+
+**Worked example (redo by hand).** A 2 × 1 × 1 m concrete box: volume 2 m³, mass 2 × 2400 = 4800 kg (test `test_box_volume_mass_and_centroid_match_hand_calculation`). Lintel case: if the left column goes, the lintel's centre of mass (x = 0) is no longer over the remaining support (the right column, at x = half the span, 1.3 to 1.7 m), so the rest model says it falls: column critical, lintel not.
+
+**Defend honestly.**
+- Truth is correct by construction under simplifications (rigid blocks, centre-of-mass rule, low-friction mechanism argument for arch and lean-to). It is a *best case*, not a field result.
+- Scenes are simulated. Pieces are convex, so real broken rubble is only approximated.
+- AI values do not exist yet (ITERATION_010 adds the CNN); the `ai` source and `PROTECTED_VALUE` rule are built and tested ahead of it.
+- Consistency warnings are plain rules written by us, not engineering code limits. They warn; the soldier decides.
+- Likely question: "How do you know the keystone is the keystone?" Answer: here by design; ITERATION_008 will compute it with a limit-equilibrium solver and compare it with this designated truth, and we will say where they disagree.
+
+**After review (2026-12-18).** Scene validation runs once and is cached, with a 20 s budget (`_tick`, `VALIDATE_BUDGET_S`); `truth` in an uploaded scene is refused (`allow_truth=False`), so only generated cases show a designated truth; sheet import is one undoable step (`Sheet.replace_all`); huge integers and unhashable JSON values give typed errors; "busy" is HTTP 503. `edited` means a person changed an AI value or an already-edited value; a first entry stays `manual`.
+
+**Tests.** `tests/test_structure_scene.py` (46), `tests/test_structure_sheet.py` (60), `frontend/tests/structure.test.ts` (11 Vitest), `frontend/e2e/structure.spec.ts` (6 Playwright).
