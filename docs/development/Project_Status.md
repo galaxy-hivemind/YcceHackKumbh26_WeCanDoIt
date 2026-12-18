@@ -4,7 +4,7 @@ Last updated: 2026-12-18 · Updated by: initialization session (Developer unconf
 
 | Field | Value |
 |---|---|
-| Phase | 0 — Development environment initialization (awaiting team review) |
+| Phase | 0 — Development environment initialization and PRD (PR #1 open, awaiting review) |
 | Milestone | M0: workflow, docs, quality and security infrastructure |
 | Latest completed iteration | none (no product iteration exists) |
 | Latest test result | Workflow validation script only: see [TEST_REPORT.md](../quality/TEST_REPORT.md). No product tests exist. |
@@ -13,19 +13,24 @@ Last updated: 2026-12-18 · Updated by: initialization session (Developer unconf
 | Open functional bugs | 0 recorded — [BUG_TRACKER.md](../quality/BUG_TRACKER.md) |
 
 ## Git state
-- Branch `chore/dev-environment-init`; initialization committed **locally** as `56fdafb` (later amended to add these status corrections, so the current hash differs; use `git log -1`): `chore(workflow): initialize Claude Code dev environment and project docs`.
-- **Not pushed. No pull request opened. Not merged. Nothing deployed.** Remote `main` is still empty.
+- Branch `chore/dev-environment-init`, pushed to `origin`. **PR #1 is open** (https://github.com/galaxy-hivemind/YcceHackKumbh26_WeCanDoIt/pull/1), base `main`, **not merged**. Nothing deployed.
+- Remote `main` was created as an empty root commit so the PR has a base; it was merged into the branch (no force-push).
+- A later local commit adds `PRD.md` (v0.2) and these status updates. **That commit is not pushed**; PR #1 does not contain it until pushed.
 
 ## Completed
-- Repository audit, stack proposal, architecture, workflow tooling: committed locally on the branch only.
+- Repository audit, stack proposal, architecture, workflow tooling (in PR #1, unmerged).
+- `PRD.md` v0.2 written from handbook pp. 38–40 (committed locally, unpushed). Specification only; no requirement is implemented or verified.
 
 ## In progress
-- Push, PR and team review of this setup branch (not started).
+- Review of PR #1 and of PRD open questions (see PRD §24).
 
 ## Pending
 See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No product feature is implemented.
 
 ## Blocked / decisions needed
+- PRD §24 open questions (blind-file format, SNR definition, keystone ground truth, localization pass threshold).
+- Spikes: PyBullet/OpenSeesPy on Python 3.13 arm64 offline, Yjs LAN sync.
+- Revise D-002 and the P2P-unscoped notes (they conflict with the handbook; see PRD §24).
 - Confirm the stack (D-001) and repo visibility (public) with both developers.
 - Install scanners on both machines; confirm runtime versions.
 
