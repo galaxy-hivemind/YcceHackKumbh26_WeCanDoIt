@@ -1,7 +1,7 @@
 ---
 iteration: 011
 title: Shoring placement and Factor of Safety under a 200 kg rescuer load
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: Part B (structural assessment)
@@ -42,3 +42,4 @@ Cantilever and simply supported beam deflection and bending moment against close
 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_011`.
+- 2026-12-18: developer typed `APPROVE ITERATION_011`; file unchanged since 498149b. Status IMPLEMENTING.
