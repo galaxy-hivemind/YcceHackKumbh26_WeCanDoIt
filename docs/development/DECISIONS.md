@@ -36,7 +36,7 @@ Vite + TypeScript + Three.js, Vitest for unit tests, Playwright (Chromium headle
 ## D-011 — Knock-vs-clutter detector works on a steered beam (2026-12-18) — Accepted for ITERATION_002
 At -5..-10 dB a knock is invisible in one channel, so a per-channel sliding-window detector (the first draft) cannot work. The detector therefore classifies a delay-and-sum beam steered at the localized source, using character-only features (impulsiveness, intermittency, comb, event shape/timing, spectral balance). PSR/coherence are not features (they encode SNR, not source type). NumPy logistic regression; weights are a small `.npz` (no pickle). Amends the approved prompt (dated note there).
 
-## D-012 — Operating points and default (2026-12-18) — Proposed, developers to confirm
+## D-012 — Operating points and default (2026-12-18) — Accepted (developer confirmed `recall` as default, 2026-12-18)
 Thresholds are chosen per beam-strength bin on ESC-50 fold 4. Modes: `strict` (0 false alarms on tuning decoys), `balanced` (<= 2%), `recall` (keeps ~95% of tuning knocks; default). `recall` was chosen because strict/balanced miss most -10 dB knocks in plain flood noise, which is the blind-test scenario. Cost: coherent clutter false alarms of about 33% in recall mode (3-4% in strict/balanced).
 
 ## D-013 — ESC-50 data and trained weights stay out of git (2026-12-18) — Accepted
@@ -44,3 +44,6 @@ ESC-50 is CC BY-NC. `data/cache/` (resampled clip bank, cached beams) and `model
 
 ## D-014 — Negative verdict is `NO_CANDIDATE` (2026-12-18) — Accepted (developer decision)
 Renamed from `NO_SURVIVOR_SIGNAL` because that name could be read as proof of absence (SEC-019). Every negative headline also states that absence of a candidate is not evidence that nobody is there. The default operating point (D-012) is still to be confirmed.
+
+## D-015 — Default operating point stays `recall` (2026-12-18) — Accepted (developer decision)
+Confirms D-012. Known cost, accepted: about a third of coherent ESC-50 clutter is passed as CANDIDATE in this mode (134/400 on held-out fold 5); the UI offers `balanced` and `strict`. The UI text says the mode is tuned on synthetic data.
