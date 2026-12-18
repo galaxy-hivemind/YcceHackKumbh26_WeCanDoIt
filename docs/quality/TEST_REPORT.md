@@ -50,3 +50,10 @@ Independent qa-engineer run: 139 passed, 0 skipped at HEAD 9f0e5b5; training re-
 
 ### After the security re-test (2026-12-18)
 174 pytest passed, ruff clean, typecheck/build ok, 4 Vitest, 6 Playwright passed (network blocked in the e2e run).
+
+### No-network run (2026-12-18)
+**Method and limit:** the network could not be physically switched off from the session. Instead every command ran under a macOS `sandbox-exec` profile that denies all outbound network except loopback and local sockets. Proven first: with the profile, connections to 1.1.1.1 and 93.184.216.34 on port 443 failed with `PermissionError` and `curl https://example.com` failed (exit 6); loopback worked. Name resolution still answered through the system resolver, but no connection could follow. This is process-level denial, not a switched-off network card; repeat with Wi-Fi off before judging if you want the physical demonstration.
+
+**Results under the profile:** 174 pytest passed; typecheck/build earlier; 4 Vitest passed; 6 Playwright passed (the e2e tests also assert no external requests); the real server started inside the sandbox and `/api/synth` + `/api/analyze` returned CANDIDATE for `knock_real` seed 3 and NO_CANDIDATE for `decoy_generator` seed 3; the UI page returned 200. A scan of the built page and JavaScript found no `http(s)://` URLs other than the W3C namespace strings.
+
+Not covered: a real disconnected machine, other browsers, and the fresh-clone case (the ESC-50 bank and trained model are local-only and must be built offline from the downloaded dataset).
