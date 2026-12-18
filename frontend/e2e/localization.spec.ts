@@ -161,3 +161,105 @@ test("ITERATION_002: buried knock -> CANDIDATE; generator decoy and clutter -> N
   expect(external, `external requests: ${external.join(", ")}`).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+// ---- ITERATION_004: judge-readable position view -------------------------------------------------------------
+async function runBoth(page: Page, scenario: string, seed: number, snr: number, mode = "recall") {
+  await page.getByTestId("scenario").selectOption(scenario);
+  await page.getByTestId("mode").selectOption(mode);
+  await page.locator("#seed").fill(String(seed));
+  await page.locator("#snr").fill(String(snr));
+  const [syn, ana] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/synth")),
+    page.waitForResponse((r) => r.url().endsWith("/api/analyze")),
+    page.getByTestId("run").click(),
+  ]);
+  return { synth: await syn.json(), analyze: await ana.json() };
+}
+/** colour of the canvas pixel at the recorded target position (device pixels) */
+const targetPixel = (page: Page, id: string) => page.getByTestId(id).evaluate((c: HTMLCanvasElement) => {
+  const [x, y] = (c.dataset.targetPx ?? "").split(",").map(Number);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const d = c.getContext("2d")!.getImageData(Math.max(0, x - 1), Math.max(0, y - 1), 3, 3).data;
+  return [d[0], d[1], d[2], d[3]];
+});
+
+test("ITERATION_004: answer banner, top-down map and side view agree with the API and read at a glance", async ({ page }) => {
+  const external = await blockExternal(page);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await expect(page.getByTestId("answer-banner")).toContainText("Choose a scenario");
+
+  const { synth, analyze } = await runBoth(page, "knock_synth", 3, -5);
+  expect(analyze.verdict).toBe("CANDIDATE");
+  const est: number[] = analyze.localization.estimate_m, ref: number[] = synth.sensors[0].position_m;
+  const banner = page.getByTestId("answer-text");
+  await expect(banner).toContainText("for rescuer verification");
+  await expect(banner).toContainText(`about ${(-est[2]).toFixed(1)} m below ground`);
+  const east = est[0] - ref[0], north = est[1] - ref[1];
+  await expect(banner).toContainText(`${Math.abs(east).toFixed(1)} m ${east >= 0 ? "east" : "west"}`);
+  await expect(banner).toContainText(`${Math.abs(north).toFixed(1)} m ${north >= 0 ? "north" : "south"}`);
+  await expect(banner).toContainText(`sensor ${synth.sensors[0].id}`);
+  expect(await page.getByTestId("plan").getAttribute("data-target-m")).toBe(`${est[0].toFixed(2)},${est[1].toFixed(2)}`);
+  expect(await page.getByTestId("side").getAttribute("data-depth-m")).toBe((-est[2]).toFixed(2));
+
+  // the drawn target marker is really on the canvas (a red-ish pixel at the recorded position) in both views
+  for (const id of ["plan", "side"]) {
+    const px = await targetPixel(page, id);
+    expect(px, `${id} target pixel`).not.toBeNull();
+    expect(px![0], `${id} red`).toBeGreaterThan(200); expect(px![1], `${id} green`).toBeLessThan(140); expect(px![3]).toBe(255);
+  }
+  // the test overlay (true location) is shown for synthetic knocks and the summary lists every sensor
+  const summary = await page.getByTestId("map-summary").textContent();
+  expect(summary).toContain(`${synth.sensors.length > 0 ? synth.sensors[synth.sensors.length - 1].id : ""} at east`);
+  expect(`${await banner.textContent()}`).not.toMatch(/confirm|victim detected/i);
+
+  // decoy: no target, banner says absence is not proof, nothing drawn at a target position
+  const dec = await runBoth(page, "decoy_generator", 0, 5);
+  expect(dec.analyze.verdict).toBe("NO_CANDIDATE");
+  await expect(banner).toContainText("does not prove nobody is there");
+  expect(await page.getByTestId("plan").getAttribute("data-target-m")).toBe("");
+  expect(await targetPixel(page, "plan")).toBeNull();
+
+  // clutter that the localizer found but the detector rejected: shown as a rejected source, not as a target
+  const clu = await runBoth(page, "decoy_clutter", 0, 5);
+  expect(clu.analyze.verdict).toBe("NO_CANDIDATE");
+  await expect(banner).toContainText("rejected as not knock-like");
+  expect(await page.getByTestId("plan").getAttribute("data-target-m")).toBe("");
+
+  // the 3D view is still available as a tab and the map hides while it is open
+  await page.getByTestId("tab-3d").click();
+  await expect(page.locator("#view3d")).toBeVisible(); await expect(page.locator("#maps")).toBeHidden();
+  await page.getByTestId("tab-map").click();
+  await expect(page.locator("#maps")).toBeVisible();
+
+  expect(external, `external requests: ${external.join(", ")}`).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("ITERATION_004: the depth-uncertainty warning shows exactly when the depth half-extent is large, and not for a well-constrained depth", async ({ page }) => {
+  const depthHalf = (r: { semi_axes_m: number[]; axes_directions: number[][] }) =>
+    Math.sqrt(r.semi_axes_m.reduce((acc, a, k) => acc + a * a * r.axes_directions[k][2] ** 2, 0));
+  await page.goto("/");
+  // flat array: depth is genuinely ambiguous -> warning
+  await page.getByTestId("scenario").selectOption("legacy");
+  await page.getByTestId("coplanar").check();
+  const [flat] = await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/localize")), page.getByTestId("run").click()]);
+  const f = await flat.json();
+  const dh = depthHalf(f.credible_region);
+  expect(dh, "flat array must have a large depth half-extent").toBeGreaterThan(1);
+  await expect(page.getByTestId("depth-warning")).toContainText("much less certain than horizontal position");
+  await expect(page.getByTestId("depth-warning")).toContainText(`±${dh.toFixed(1)} m in depth`);
+  // full 3-D array, knock seed 3: depth well constrained (about +/-0.5 m) -> no warning
+  await page.getByTestId("coplanar").uncheck();
+  const { analyze } = await runBoth(page, "knock_synth", 3, -5);
+  expect(depthHalf(analyze.localization.credible_region)).toBeLessThan(1);
+  await expect(page.getByTestId("depth-warning")).toHaveCount(0);
+});
+
+test("ITERATION_004: an API error is shown in the banner, not a blank screen", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#file").setInputFiles({ name: "bad.npz", mimeType: "application/octet-stream", buffer: Buffer.from("not an npz") });
+  await page.locator("#runfile").click();
+  await expect(page.getByTestId("answer-banner")).toContainText("Cannot analyse");
+});

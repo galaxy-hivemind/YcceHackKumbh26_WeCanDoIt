@@ -15,7 +15,20 @@
   #offline { margin-left:auto; font-size:12px; color:var(--mut); }
   aside, section { padding:10px; overflow:auto; background:var(--panel); border-right:1px solid var(--line); }
   #left { grid-area:left; } #right { grid-area:right; border-right:0; border-left:1px solid var(--line); }
-  #main { grid-area:main; position:relative; padding:0; background:#0b0e12; }
+  #main { grid-area:main; position:relative; padding:0; background:#0b0e12; display:flex; flex-direction:column; overflow:hidden; }
+  #answer { padding:10px 14px; font-size:16px; line-height:1.4; border-bottom:3px solid var(--line); background:#121a23; }
+  #answer.candidate { border-bottom-color:var(--ok); } #answer.none { border-bottom-color:var(--warn); } #answer.cannot { border-bottom-color:var(--bad); }
+  #answer .depthnote { display:block; margin-top:4px; color:var(--warn); font-size:14px; font-weight:600; }
+  #tabs { display:flex; gap:4px; padding:6px 10px 0; background:#0b0e12; }
+  #tabs button { width:auto; margin:0; padding:5px 12px; background:#1a222d; color:var(--text); font-weight:500; border-radius:4px 4px 0 0; }
+  #tabs button[aria-selected="true"] { background:var(--acc); color:#04121f; font-weight:700; }
+  #maps { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 10px; }
+  #maps figure { margin:0; display:flex; flex-direction:column; min-height:0; min-width:0; }
+  #maps canvas { flex:1; min-height:0; width:100%; border:1px solid var(--line); border-radius:4px; }
+  #maps figcaption { font-size:12px; color:var(--mut); padding-top:3px; }
+  #howto { margin:0; padding:6px 12px 8px; font-size:12px; color:var(--mut); border-top:1px solid var(--line); }
+  #view3d { flex:1; min-height:0; position:relative; } .hidden { display:none !important; }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   #bottom { grid-area:bot; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px; background:var(--panel); border-top:1px solid var(--line); }
   canvas.plot { width:100%; height:130px; background:#0b0e12; border:1px solid var(--line); }
   #view { width:100%; height:100%; display:block; }
@@ -71,10 +84,25 @@
   <input id="file" type="file" accept=".npz" />
   <button id="runfile" class="secondary">Analyse file</button>
   <h3>Legend</h3>
-  <div class="legend"><span><i class="dot" style="background:#3fb950"></i>true source</span><span><i class="dot" style="background:#f85149"></i>estimate</span>
-  <span><i class="dot" style="background:#58a6ff"></i>sensor</span><span><i class="dot" style="background:#e3b341"></i>probability cloud</span></div>
+  <div class="legend"><span><i class="dot" style="background:#ff4d6d"></i>survivor candidate (target)</span><span><i class="dot" style="background:#f4a261"></i>90% uncertainty</span>
+  <span><i class="dot" style="background:#ffd166;border-radius:2px"></i>sensor, early</span><span><i class="dot" style="background:#5b7db1;border-radius:2px"></i>sensor, late</span>
+  <span><i class="dot" style="background:transparent;border:2px solid #4cc9f0"></i>test: true location</span><span><i class="dot" style="background:transparent;border:2px dashed #9aa7b5"></i>rejected source</span></div>
+  <div class="mut" style="margin-top:4px">3D view: green = true source, red = estimate, blue = sensor, yellow = probability cloud.</div>
 </aside>
-<section id="main"><canvas id="view" data-testid="view"></canvas></section>
+<section id="main">
+  <div id="answer" class="none" data-testid="answer-banner" role="status"><span class="mut">Choose a scenario and press "Generate &amp; analyse" to see where a survivor candidate is.</span></div>
+  <div id="tabs" role="tablist">
+    <button id="tab-map" role="tab" aria-selected="true" data-testid="tab-map">Map + depth</button>
+    <button id="tab-3d" role="tab" aria-selected="false" data-testid="tab-3d">3D view</button>
+  </div>
+  <div id="maps">
+    <figure><canvas id="plan" data-testid="plan" aria-label="Top-down map of sensors and survivor candidate"></canvas><figcaption>Map: red target = estimated spot on the ground; orange ellipse = 90% uncertainty; sensors are brighter the earlier they heard the knock.</figcaption></figure>
+    <figure><canvas id="side" data-testid="side" aria-label="Side view showing estimated depth below ground"></canvas><figcaption>Side view: how far below ground; the orange bar is the depth uncertainty.</figcaption></figure>
+  </div>
+  <div id="view3d" class="hidden"><canvas id="view" data-testid="view"></canvas></div>
+  <p id="howto">How to read: 1) the banner gives the answer in words; 2) the map shows where on the ground to look; 3) the side view shows how deep. A candidate is for rescuer verification, not a confirmed finding.</p>
+  <div id="map-summary" class="sr-only" data-testid="map-summary"></div>
+</section>
 <section id="right">
   <div id="verdict" data-testid="verdict"></div>
   <div class="mut" id="scn-note" data-testid="scn-note"></div>

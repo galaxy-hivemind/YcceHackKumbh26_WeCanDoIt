@@ -85,3 +85,23 @@ Data travels as a `Recording` (channels x samples + sensor positions) → pairwi
 **Why a beam:** at -10 dB one channel looks like noise; averaging 8 aligned channels gives about 9 dB.
 **Training** (`scripts/train_detector.py`, `dataset.py`): synthetic geometry + ESC-50 audio (knock-like clips vs clutter clips and a generator comb, each as a coherent point source). Folds 1-3 train, fold 4 sets thresholds per beam-strength bin, fold 5 is only used by `scripts/eval_detection.py`.
 **Judge Q&A.** *Why not a neural network?* No real through-rubble data; a 17-feature logistic regression is explainable and small. *Is 0% false alarms proven?* No: 0/150 generator decoys has a 95% upper bound of about 2.4%. *Did recall go up?* No: see ENGINEERING_VALIDATION.md; the gain is clutter rejection. *Is the score a probability?* No. *Real data?* None used.
+
+
+## ITERATION_004 — Judge-readable victim position view (`frontend/src/layout.ts`, `draw.ts`, `main.ts`)
+
+**What it does, in one breath.** After an analysis, the main area shows (1) a sentence answering "is there a candidate, where, how deep", (2) a top-down map and (3) a side view of depth. The old 3D scene is still there as a second tab. Nothing in the algorithms changed: every number is read from the `/api/analyze` (or `/api/localize`) result.
+
+**Files (all in `frontend/`)**
+- `src/layout.ts`: pure functions, unit-tested in `tests/layout.test.ts` (22 Vitest tests in total with the geometry tests).
+  - `regionCov` and `ellipse2`: turn the 90% credible region (`semi_axes_m`, `axes_directions`) into the matrix C of the ellipsoid {x : x'C⁻¹x ≤ 1} and project it onto the map (east/north) or the side view (east/up). `sqrt(C[2][2])` is the depth half-extent.
+  - `niceStep`, `fitBounds`, `makeProjector` (same scale on both axes, north up) and `makeProjectorStretch` (the side view may exaggerate depth up to 3x; the drawing says so).
+  - `modelledArrivals`: arrival delay at each sensor if the source were at the estimate (distance / fitted speed). It colours the sensors (earliest = bright) and is labelled "+x ms". It is derived from the estimate, not a separate measurement.
+  - `isDepthWeak`: depth half-extent above 1 m, or above 3x the horizontal half-extent.
+  - `buildModel`, `bannerFor`, `summaryText`: build what is drawn and the wording. Wording rules (tested): always "for rescuer verification"; a negative says it "does not prove nobody is there"; never "confirmed".
+- `src/draw.ts`: Canvas 2D drawing (`drawPlan`, `drawSection`). It records `data-target-px`, `data-target-m` and `data-depth-m` on the canvases so Playwright can check the drawn position against the API. Labels flip to the other side of the marker when there is no room (a pixel test caught a label hiding the marker).
+- `src/main.ts`: `showAnswer`, `redrawMaps`, tab switching; errors also appear in the banner.
+- `e2e/screens.spec.ts`: regenerates `docs/quality/screens/*.png` with `SCREENSHOTS=1 npm run e2e` (synthetic data only).
+
+**Where to point judges.** Banner first, then the red target on the map ("east 13.3 m, north 2.1 m of S1"), then the side view ("estimated depth 2.0 m", orange bar = depth uncertainty). Orange text states the horizontal uncertainty in numbers when the ellipse is too small to see.
+
+**Defend honestly.** The map shows a model estimate from synthetic-validated methods; the 90% region is calibrated on synthetic data only. The side view is not to scale when it says so. The flat-array and 6-sensor cases have much larger depth uncertainty and the warning line appears.

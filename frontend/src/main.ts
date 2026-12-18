@@ -3,21 +3,51 @@ import type { Channel, RecordingSummary, Result } from "./api";
 import { dist, fmt } from "./geometry";
 import type { V3 } from "./geometry";
 import { View } from "./scene";
+import { drawPlan, drawSection } from "./draw";
+import { buildModel, bannerFor, summaryText, verdictOfStatus } from "./layout";
+import type { MapModel, Verdict } from "./layout";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const view = new View($("view") as HTMLCanvasElement);
 let rec: RecordingSummary | null = null;
 let res: Result | null = null;
+let model: MapModel | null = null;
 const BAND: [number, number] = [40, 800];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 const num = (id: string) => Number(($(id) as HTMLInputElement).value);
+
+/** ITERATION_004: plain-language answer + top-down map + depth cross-section, all from the API result only. */
+function showAnswer(sensors: api.Sensor[], loc: Result, verdict: Verdict, headline: string, truth: V3 | null) {
+  model = buildModel(sensors, loc, verdict, truth);
+  const b = bannerFor(verdict, headline, model);
+  const el = $("answer");
+  el.className = b.kind;
+  el.innerHTML = `<span data-testid="answer-text">${esc(b.text)}</span>${b.depthNote ? `<span class="depthnote" data-testid="depth-warning">${esc(b.depthNote)}</span>` : ""}`;
+  $("map-summary").textContent = summaryText(b, model);
+  redrawMaps();
+}
+function redrawMaps() {
+  if (!model || $("maps").classList.contains("hidden")) return;
+  drawPlan($("plan") as HTMLCanvasElement, model);
+  drawSection($("side") as HTMLCanvasElement, model);
+}
+function selectTab(map: boolean) {
+  $("maps").classList.toggle("hidden", !map); $("view3d").classList.toggle("hidden", map);
+  $("tab-map").setAttribute("aria-selected", String(map)); $("tab-3d").setAttribute("aria-selected", String(!map));
+  window.dispatchEvent(new Event("resize"));
+  if (map) requestAnimationFrame(redrawMaps);
+}
+$("tab-map").addEventListener("click", () => selectTab(true));
+$("tab-3d").addEventListener("click", () => selectTab(false));
+new ResizeObserver(() => redrawMaps()).observe($("maps"));
 
 function setBusy(b: boolean) { ($("run") as HTMLButtonElement).disabled = b; ($("runfile") as HTMLButtonElement).disabled = b; }
 function fail(e: unknown) {
   const err = e as api.ApiError;
   $("status").innerHTML = `<span class="badge INVALID_INPUT" data-testid="error">ERROR ${esc(err.code ?? "")}</span>`;
   $("result").innerHTML = `<p class="err">${esc(err.message ?? String(e))}</p>`;
+  $("answer").className = "cannot"; $("answer").textContent = `Cannot analyse: ${err.message ?? String(e)}`;
 }
 
 function renderResult(r: Result) {
@@ -94,6 +124,7 @@ async function analyse(r: RecordingSummary, forceNew = false) {
     const loc = a.localization;
     res = a.verdict === "CANDIDATE" ? loc : { ...loc, estimate_m: null, credible_region: null, cloud: null, covariance_m2: null };
     view.show(r.sensors, truth, res);
+    showAnswer(r.sensors, loc, a.verdict, a.headline, truth);
     renderResult(res);
     $("status").innerHTML = a.verdict !== "CANDIDATE" && loc.estimate_m ? `<div class="warn" data-testid="rejected-source">coherent source at (${loc.estimate_m.map((v) => v.toFixed(1)).join(", ")}) m was rejected: not knock-like</div>` : "";
     await showChannel();
@@ -102,6 +133,7 @@ async function analyse(r: RecordingSummary, forceNew = false) {
   $("verdict").innerHTML = "";
   res = await api.localize(req);
   view.show(r.sensors, truth, res);
+  showAnswer(r.sensors, res, verdictOfStatus(res.status), res.reasons.join("; "), truth);
   renderResult(res);
   await showChannel();
   if (res.estimate_m && truth) console.debug("distance", dist(res.estimate_m, truth));
