@@ -144,6 +144,8 @@
       <div class="row">
         <label style="margin:0">runs <input id="st-runs" type="number" min="10" max="1000" value="100" data-testid="st-runs" /></label>
         <button id="st-analyze" data-testid="st-analyze" disabled>Analyse (can take up to a minute)</button>
+        <label style="margin:0">shore <select id="st-sh-el" data-testid="st-sh-el" disabled></select></label>
+        <button id="st-shore" class="secondary" data-testid="st-shore" disabled>Suggest props, show FoS</button>
         <button id="st-routes" class="secondary" data-testid="st-routes" disabled>Find routes to the victim</button>
         <label style="margin:0">what if we remove <select id="st-wi-el" data-testid="st-wi-el" disabled></select></label>
         <button id="st-wi" class="secondary" data-testid="st-wi" disabled>Show what happens</button>
@@ -154,6 +156,8 @@
       <div id="st-whatif-out" data-testid="st-whatif-out"></div>
       <div id="st-rank" data-testid="st-rank"></div>
       <div id="st-sens" data-testid="st-sens"></div>
+      <div id="st-shore-out" class="mut" data-testid="st-shore-out" role="status"></div>
+      <div id="st-shore-note" class="warn hidden" data-testid="st-shore-note"></div>
       <canvas id="st-plan" data-testid="st-plan" class="hidden" aria-label="Plan view of routes to the victim"></canvas>
       <div id="st-routes-out" class="mut" data-testid="st-routes-out" role="status"></div>
       <div id="st-routes-list" data-testid="st-routes-list"></div>

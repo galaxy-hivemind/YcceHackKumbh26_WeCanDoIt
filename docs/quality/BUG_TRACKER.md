@@ -75,3 +75,11 @@ Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REP
 | QA-052 | 009: ranks 1 and 2 on the staged cavity are mirror routes with equal score (tie broken by order) | Low | Open | Acceptance "second is worse" holds only as "not better" on this scene; rank 1 is strictly better than rank 5 |
 | QA-053 | 009: retreat check is a static width and height test, not a reverse-path search | Info | Documented | Cells are symmetric so the reverse path exists whenever the forward one does |
 | QA-054 | 009: removal of blocks to dig a route and the synthetic drone-shot depth images were not built | Info | Deferred | See amendment to the approved prompt |
+| QA-055 | 011: span axis chosen by the longer extent, so the staged roof (on walls 2.5 m apart along x) was modelled as a 4.4 m double cantilever | High | Fixed | Axis follows the spread of the supports; staged roof now spans wall to wall; test, hand strip check |
+| QA-056 | 011: rescuer worst position not searched well (not above props or beside supports); shear and prop factors overstated up to 2x | High | Fixed | Positions include supports, props, +-0.15 m beside them, quarter points; each check is taken at its own worst position; brute-force comparison test |
+| QA-057 | 011: uplift not flagged, a prop counted as taking tension | Medium | Fixed | See SEC-067 |
+| QA-058 | 011: walls under the span not checked or warned about | Medium | Partly fixed | See SEC-065 |
+| QA-059 | 011: adding a prop can lower the governing Factor (prop attracts load) and shear can fall when a prop adds a rescuer position | Low | Documented | Greedy accepts only improvements; the "never lowers" test covers bending only |
+| QA-060 | 011: single support taken as fixed, not shown | Low | Fixed | Refused |
+| QA-061 | 011: greedy search may not find the fewest props (3 cases checked against brute force: equal in 2, none reached in the third) | Info | Open | Not proven optimal |
+| QA-062 | 011: the demo case where shoring matters needs a light long beam (timber, steel); generated cases have strong reinforced slabs (Factor 2.4 to 17 unshored) | Info | Documented | Tests build their own scenes |

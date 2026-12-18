@@ -47,3 +47,14 @@ Screening estimate on simulated or entered scenes. "Lower risk", never "safe".
 - **Exposure:** per cell, max over elements of p_keystone (from the ITERATION_008 analysis) x max(0, 1 - distance/0.4 m); x1.25 when AI inputs are low-confidence. A route is `lower_risk_route` only if exposure is 0 everywhere, a casualty can be backed out (width at least 0.8 m), and it exists.
 - **Score** (lower is better): 0.5 exposure + 0.2 clearance + 0.15 length + 0.15 retreat; weights adjustable and normalised. All constants are developer assumptions.
 - **Not built:** photo-to-3-D mapping, synthetic drone-shot depth images, removing blocks to dig a route. Routes use existing void only.
+
+# Shoring and Factor of Safety (ITERATION_011, `src/subsurface/structure/shoring.py`)
+Screening estimate on simulated or entered scenes. **Beam only.** Not an engineering approval.
+- **Model:** a box-like element (not tilted) is a one-way beam along the axis where the supports under it are spread apart (at least two needed; no cantilevers). A 1 m wide strip is analysed, so the 200 kg rescuer is not spread over a wide slab. OpenSeesPy `elasticBeamColumn` (3-D), checked against closed forms (simply supported UDL and point load, cantilever, two-span prop reaction) to 1e-6.
+- **Loads:** self weight and everything resting on the beam (also what rests on those), a rescuer point load placed at the worst of many positions, a lateral aftershock load (default 10 % of the dead load, adjustable).
+- **Stages:** dead load first on the supports; props installed snug at their current deflection; then the rescuer and aftershock loads. Props therefore carry only the later loads and cannot undo existing overstress. A prop or wall that would have to pull the beam down is left out (unilateral contact).
+- **Factor of Safety** = capacity / demand for the governing check: bending (vertical and lateral, linear interaction), shear (1.5 V / A), prop (Euler or yield with a 0.5 knock-down), bearing under each support. Each check is taken at its own worst rescuer position.
+- **Prop search:** greedy over candidate positions (0.2 to 0.8 of each span); stops at the target (default 2.0) or when nothing improves. May not be optimal.
+- **Damage:** the feature sheet lowers strength and stiffness through `STRENGTH_TABLE` (product, floored at 0.3); material strengths, prop values and loads are **unreviewed assumptions**.
+- **Not checked:** wall stability, connections, punching, ground, dynamics, load spreading, load from storeys beyond what rests on the beam. The `+-20 %` range is a sensitivity of the beam strength only.
+- **Honest result for the staged scene:** the roof slab (reinforced concrete) comes out with a large Factor (shear governs) and no props are suggested. The demo of shoring needs a light, long beam; see QA-062.

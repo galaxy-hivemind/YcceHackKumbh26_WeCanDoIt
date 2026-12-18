@@ -19,6 +19,7 @@ from .. import errors as E
 from ..structure import features as F
 from ..structure import removal as R
 from ..structure import routes as RT
+from ..structure import shoring as SH
 from ..structure.generator import CASES, generate
 from ..structure.scene import Scene
 
@@ -77,6 +78,15 @@ class RoutesRequest(BaseModel):
     zone_radius_m: StrictFloat | StrictInt = Field(0.5, ge=0.1, le=5.0)
     victim_m: list[StrictFloat | StrictInt] | None = Field(None, min_length=3, max_length=3)
     weights: dict[str, StrictFloat | StrictInt] | None = Field(None, max_length=8)
+
+
+class ShoreRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    element_id: str = Field(max_length=64, pattern=r"^[A-Za-z0-9_.\-]{1,64}$")
+    rescuer_kg: StrictFloat | StrictInt = Field(SH.RESCUER_KG_DEFAULT, ge=0, le=400)
+    aftershock_pct: StrictFloat | StrictInt = Field(SH.AFTERSHOCK_FRAC_DEFAULT * 100, ge=0, le=50)
+    target_fos: StrictFloat | StrictInt = Field(SH.TARGET_FOS_DEFAULT, ge=1.2, le=5.0)
+    max_props: StrictInt = Field(6, ge=0, le=SH.MAX_PROPS)
 
 
 class SheetImport(BaseModel):
@@ -266,3 +276,29 @@ def route_structure(sid: str, req: RoutesRequest | None = None):
         "keystone_notice": an["notice"],
         "damage_table_status": an["damage_table_status"],
     }
+
+
+@router.post("/{sid}/shore")
+def shore_structure(sid: str, req: ShoreRequest):
+    """Factor of Safety of one beam-like element before and after suggested props (screening estimate)."""
+    item = _get(sid)
+    if not _analysis_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "an analysis is already running"})
+    try:
+        with _lock:
+            fields = {k: dict(v) for k, v in item["sheet"].fields.items()}
+        cached = item.get("analysis_cache")  # reuse a keystone analysis if one was run; never start one here
+        risk = {e["id"]: float(e["p_keystone"]) for e in cached[1]["elements"]} if cached else None
+        result = SH.shore(
+            item["scene"],
+            req.element_id,
+            fields,
+            rescuer_kg=float(req.rescuer_kg),
+            aftershock_frac=float(req.aftershock_pct) / 100.0,
+            target=float(req.target_fos),
+            max_props=req.max_props,
+            support_risk=risk,
+        )
+    finally:
+        _analysis_slot.release()
+    return {"structure_id": sid, **result}

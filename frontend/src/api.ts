@@ -100,4 +100,12 @@ export interface Routes {
   settings: { width_m: number; height_m: number; retreat_width_m: number; zone_radius_m: number; weights: Record<string, number>; exposure_margin_m: number; assumptions: string };
 }
 export const structRoutes = (sid: string, p: { runs: number; seed: number; k: number }) => post<Routes>(`/api/structure/${sid}/routes`, p);
+export interface ShoreCheckSet { fos: number; governing: string; checks: Record<string, number | null>; max_deflection_m: number; rescuer_at_m: number; range: { low: number; high: number } }
+export interface Shore {
+  structure_id: string; element_id: string; reached_target: boolean; target: number; summary: string; notice: string; warnings: string[];
+  before: ShoreCheckSet; after: ShoreCheckSet;
+  props: { x_m: number; position_m: number[]; height_m: number; lines_across: number; load_n: number }[];
+  settings: { rescuer_kg: number; aftershock_fraction: number; strength_factor: number; review_status: string; definition: string; damage_rows_applied: { field: string; value: unknown; factor: number; why: string }[] };
+}
+export const structShore = (sid: string, p: { element_id: string; rescuer_kg: number; aftershock_pct: number; target_fos: number }) => post<Shore>(`/api/structure/${sid}/shore`, p);
 export const structWhatIf = (sid: string, p: { element_id: string; mu: number }) => post<WhatIf>(`/api/structure/${sid}/whatif`, p);

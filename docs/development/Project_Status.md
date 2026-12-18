@@ -76,3 +76,9 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 - Short independent security review (SEC-059..062) and QA pass (QA-048..054) done; High and Medium findings fixed. **Fixes not independently re-reviewed.**
 - Not built: synthetic drone-shot depth images, digging routes by removing blocks, a 3-D route overlay (plan view only). Clearance and score constants are assumptions. Open: QA-050, QA-052.
 - Verified at this commit: 375 pytest, 91 Vitest, 19 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile. pytest not run under the sandbox.
+
+## ITERATION_011 update (2026-12-18, branch `feat/shoring-fos`)
+- Status **IMPLEMENTING -> VERIFYING**: OpenSeesPy beam model, Factor of Safety (bending, shear, prop, bearing), greedy prop search, `/api/structure/{sid}/shore`, UI button and prop overlay. See `docs/architecture/STABILITY_ENGINE.md`.
+- Short independent security review (SEC-063..072) and QA pass (QA-055..062) done; the High findings were design errors (wrong span axis, rescuer worst position, props credited with dead load, rescuer spread over the width) and are fixed. **Fixes not independently re-reviewed.**
+- Honest state: the generated cases have strong reinforced elements, so the staged roof needs no props (shear governs, large Factor). Shoring matters only for light long beams; the live test scenario is unknown. Walls, connections and ground are not checked; strengths and prop values are unreviewed. Open: SEC-065 (partly), QA-061.
+- Verified at this commit: 408 pytest, 92 Vitest, 20 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile. pytest not run under the sandbox.
