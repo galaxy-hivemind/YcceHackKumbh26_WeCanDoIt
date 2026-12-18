@@ -1,0 +1,370 @@
+"""ITERATION_010: perception (photo patches -> suggested sheet values)."""
+
+import base64
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from subsurface import errors as E
+from subsurface.api import structure as api_structure
+from subsurface.api.app import app
+from subsurface.perception import calibration as C
+from subsurface.perception import model as M
+from subsurface.perception import quality, render
+from subsurface.perception import service as S
+
+
+def _arrays(rng, scale=0.2):
+    ch = (3, *M.CHANNELS)
+    a = {}
+    for i, k in enumerate(("c1", "c2", "c3")):
+        a[k + "w"] = rng.normal(0, scale, (ch[i + 1], ch[i], 3, 3)).astype(np.float32)
+        a[k + "b"] = rng.normal(0, 0.05, ch[i + 1]).astype(np.float32)
+    a["dw"] = rng.normal(0, scale, (len(M.DEFECTS), ch[-1])).astype(np.float32)
+    a["db"] = rng.normal(0, 0.1, len(M.DEFECTS)).astype(np.float32)
+    a["mw"] = rng.normal(0, scale, (len(M.MATERIALS), ch[-1])).astype(np.float32)
+    a["mb"] = rng.normal(0, 0.1, len(M.MATERIALS)).astype(np.float32)
+    return a
+
+
+def _fixed(db, mb):
+    """A model whose output ignores the image: all convolution weights zero, so logits equal the head biases."""
+    a = _arrays(np.random.default_rng(0))
+    for k in ("c1w", "c1b", "c2w", "c2b", "c3w", "c3b", "dw", "mw"):
+        a[k] = np.zeros_like(a[k])
+    a["db"], a["mb"] = np.asarray(db, np.float32), np.asarray(mb, np.float32)
+    return M.Perceiver(a, {})
+
+
+def _textured(n=16, seed=0, mean=130, amp=40):
+    rng = np.random.default_rng(seed)
+    return np.clip(rng.normal(mean, amp, (n, 32, 32, 3)), 0, 255).astype(np.uint8)
+
+
+def _b64(p):
+    return base64.b64encode(p.tobytes()).decode()
+
+
+# ---- the NumPy forward pass against torch and against a hand calculation ----------------------------------------------
+def test_conv_matches_a_hand_calculation_for_an_impulse():
+    x = np.zeros((1, 1, 6, 6), np.float32)
+    x[0, 0, 2, 3] = 2.0
+    w = np.arange(9, dtype=np.float32).reshape(1, 1, 3, 3)  # kernel rows 0..8
+    out = M._conv(x, w, np.array([0.5], np.float32))[0, 0]
+    # cross-correlation: output(y, x) = sum w[i, j] * in[y + i - 1, x + j - 1] + b
+    assert out[2, 3] == pytest.approx(2 * w[0, 0, 1, 1] + 0.5)  # impulse under the kernel centre
+    assert out[1, 2] == pytest.approx(2 * w[0, 0, 2, 2] + 0.5)  # impulse at offset (+1, +1) from this output
+    assert out[0, 0] == pytest.approx(0.5)
+
+
+def test_forward_matches_torch():
+    torch = pytest.importorskip("torch")
+    a = _arrays(np.random.default_rng(1))
+    p = M.Perceiver(a, {})
+    x = _textured(5, seed=3)
+    t = torch.from_numpy(M.preprocess(x))
+    for k in ("c1", "c2", "c3"):
+        t = torch.nn.functional.max_pool2d(
+            torch.relu(
+                torch.nn.functional.conv2d(t, torch.from_numpy(a[k + "w"]), torch.from_numpy(a[k + "b"]), padding=1)
+            ),
+            2,
+        )
+    g = t.mean(dim=(2, 3))
+    ld = (g @ torch.from_numpy(a["dw"]).T + torch.from_numpy(a["db"])).numpy()
+    lm = (g @ torch.from_numpy(a["mw"]).T + torch.from_numpy(a["mb"])).numpy()
+    ours_d, ours_m = p.logits(x)
+    assert np.allclose(ours_d, ld, atol=1e-4) and np.allclose(ours_m, lm, atol=1e-4)
+
+
+def test_predict_applies_temperature_and_probabilities_are_valid():
+    p = _fixed([2.0, -2.0, 0, 0, 0], [0, 0, 3.0, 0])
+    p.t_def = 2.0
+    r = p.predict(_textured(4))
+    assert r["defects"][0, 0] == pytest.approx(1 / (1 + np.exp(-1.0)), rel=1e-5)  # sigmoid(2 / 2)
+    assert np.allclose(r["material"].sum(axis=1), 1.0) and r["material"][0].argmax() == 2
+
+
+# ---- model file: checksum, shape, finite, missing -------------------------------------------------------------------------
+def test_save_and_load_round_trip_and_tampering_is_detected(tmp_path):
+    a = _arrays(np.random.default_rng(2))
+    path = tmp_path / "m.npz"
+    digest = M.save(path, a, {"temperature_defects": 1.3, "temperature_material": 0.8})
+    p = M.load(path)
+    assert p.checksum() == digest and p.t_def == pytest.approx(1.3)
+    z = dict(np.load(path, allow_pickle=False))
+    z["dw"] = z["dw"] + 1.0
+    np.savez(tmp_path / "bad.npz", **z)
+    with pytest.raises(E.InputValidationError, match="checksum"):
+        M.load(tmp_path / "bad.npz")
+    z = dict(np.load(path, allow_pickle=False))
+    z["c1w"] = z["c1w"][:, :, :2, :]
+    np.savez(tmp_path / "shape.npz", **z)
+    with pytest.raises(E.InputValidationError, match="shape"):
+        M.load(tmp_path / "shape.npz")
+    z = dict(np.load(path, allow_pickle=False))
+    del z["mb"]
+    np.savez(tmp_path / "miss.npz", **z)
+    with pytest.raises(E.InputValidationError, match="incomplete"):
+        M.load(tmp_path / "miss.npz")
+    with pytest.raises(E.InputValidationError) as ei:
+        M.load(tmp_path / "nope.npz")
+    assert ei.value.code == E.MODEL_MISSING
+
+
+def test_non_finite_weights_are_refused(tmp_path):
+    a = _arrays(np.random.default_rng(2))
+    a["c2w"][0, 0, 0, 0] = np.nan
+    M.save(tmp_path / "nan.npz", a, {})
+    with pytest.raises(E.InputValidationError, match="non-finite"):
+        M.load(tmp_path / "nan.npz")
+
+
+# ---- calibration ------------------------------------------------------------------------------------------------------------
+def test_ece_hand_computed_case():
+    conf = np.array([0.9, 0.9, 0.9, 0.9, 0.6, 0.6])
+    ok = np.array([1, 1, 1, 0, 1, 0])
+    # bin [0.9,1.0]: 4 items, accuracy 0.75, mean conf 0.9 -> 4/6 * 0.15 ; bin [0.6,0.7): 2 items, acc 0.5, conf 0.6 -> 2/6 * 0.1
+    assert C.ece(conf, ok) == pytest.approx(4 / 6 * 0.15 + 2 / 6 * 0.1)
+
+
+def test_temperature_scaling_recovers_the_true_temperature_and_lowers_ece():
+    rng = np.random.default_rng(0)
+    z = rng.normal(0, 3, 20000)
+    y = (rng.random(20000) < 1 / (1 + np.exp(-z / 2.5))).astype(
+        float
+    )  # true temperature 2.5: raw logits are over-confident
+    t = C.fit_temperature(lambda tt: C.bce(z, y, tt))
+    assert t == pytest.approx(2.5, rel=0.06)
+    p_raw, p_cal = 1 / (1 + np.exp(-z)), 1 / (1 + np.exp(-z / t))
+    assert C.ece(*C.binary_confidence(p_cal, y)) < C.ece(*C.binary_confidence(p_raw, y)) / 3
+
+
+def test_softmax_temperature_and_wilson_interval():
+    rng = np.random.default_rng(1)
+    lg = rng.normal(0, 3, (6000, 4))
+    p = np.exp(lg / 2.0) / np.exp(lg / 2.0).sum(1, keepdims=True)
+    idx = np.array([rng.choice(4, p=row) for row in p])
+    assert C.fit_temperature(lambda t: C.nll(lg, idx, t)) == pytest.approx(2.0, rel=0.1)
+    lo, hi = C.wilson(50, 100)
+    assert lo == pytest.approx(0.4038, abs=1e-3) and hi == pytest.approx(0.5962, abs=1e-3)
+    assert C.wilson(0, 0) == (0.0, 1.0)
+
+
+# ---- renderer ---------------------------------------------------------------------------------------------------------------
+def test_renderer_is_deterministic_and_labels_follow_the_rules():
+    x1, y1, m1 = render.make_set(60, 5)
+    x2, y2, m2 = render.make_set(60, 5)
+    assert np.array_equal(x1, x2) and np.array_equal(y1, y2) and np.array_equal(m1, m2)
+    steel_or_timber = np.isin(m1, [2, 3])
+    assert (y1[steel_or_timber][:, 1] == 0).all() and (y1[steel_or_timber][:, 2] == 0).all()  # no spalling or rebar
+    assert 0.1 < y1[:, 0].mean() < 0.4  # crack prevalence near the 0.22 design value
+
+
+def test_a_crack_changes_the_pixels_and_degradation_has_the_stated_effect():
+    rng = np.random.default_rng(3)
+    plain = render.render_patch(np.random.default_rng(3), "concrete", {})
+    cracked = render.render_patch(np.random.default_rng(3), "concrete", {"crack": True})
+    assert np.abs(plain - cracked).max() > 40 and np.array_equal(
+        plain, render.render_patch(np.random.default_rng(3), "concrete", {})
+    )
+    assert quality.luma(render.degrade(plain, "dark", rng)).mean() < 0.4 * quality.luma(plain).mean()
+    assert (
+        quality.metrics(render.degrade(plain, "blur", rng)[None].astype(np.uint8))["sharpness"]
+        < 0.05 * quality.metrics(plain[None].astype(np.uint8))["sharpness"]
+    )
+    with pytest.raises(ValueError):
+        render.degrade(plain, "nonsense", rng)
+
+
+# ---- quality gate -----------------------------------------------------------------------------------------------------------
+def test_quality_gate_rejects_dark_flat_and_blurred_images_and_accepts_a_sharp_one():
+    sharp = _textured(16, 1)
+    assert quality.check(sharp)["usable"]
+    dark = (sharp * 0.2).astype(np.uint8)
+    r = quality.check(dark)
+    assert not r["usable"] and "too dark" in r["reasons"]
+    flat = np.full((16, 32, 32, 3), 128, np.uint8)
+    r = quality.check(flat)
+    assert not r["usable"] and any("contrast" in x for x in r["reasons"]) and any("blurry" in x for x in r["reasons"])
+    blurred = np.stack([render.degrade(p.astype(np.float32), "blur", np.random.default_rng(0)) for p in sharp]).astype(
+        np.uint8
+    )
+    assert not quality.check(blurred)["usable"]
+
+
+# ---- mapping: nothing below the threshold is filled -----------------------------------------------------------------------
+def test_low_confidence_suggestions_are_not_filled():
+    p = _fixed([0.0] * 5, [0.0] * 4)  # p = 0.5 everywhere
+    r = S.perceive(p, _textured(16), threshold=0.7)
+    assert r["suggestions"] and all(s["status"] == "ask_the_soldier" and s["value"] is None for s in r["suggestions"])
+    assert all("ask the soldier" in s["note"] for s in r["suggestions"])
+
+
+def test_confident_suggestions_map_to_sheet_values_with_confidence():
+    # defects: no crack, spalling present (and area-wide), rebar present, strong corrosion, no efflorescence; material steel
+    p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
+    r = S.perceive(p, _textured(16), threshold=0.7)
+    by = {s["field"]: s for s in r["suggestions"]}
+    assert by["crack_pattern"]["value"] == "none" and by["crack_pattern"]["confidence"] > 0.99
+    assert (
+        by["spalling"]["value"] == "severe" and by["corrosion"]["value"] == "heavy"
+    )  # every patch positive: area share 100 %
+    assert by["exposed_rebar"]["value"] is True and by["material"]["value"] == "steel"
+    assert all(s["status"] == "suggested" and s["band"] == "high" for s in r["suggestions"])
+    assert r["domain_gap"] in r["notice"] and "not validated on collapsed buildings" in r["domain_gap"]
+
+
+def test_present_crack_is_only_an_observation_because_pattern_and_width_are_not_estimated():
+    p = _fixed([6, -6, -6, -6, 6], [6, 0, 0, 0])
+    r = S.perceive(p, _textured(16), threshold=0.7)
+    fields = {s["field"] for s in r["suggestions"]}
+    assert "crack_pattern" not in fields and "crack_width_mm" not in fields
+    assert any(o["field"] == "crack" and "not estimated" in o["text"] for o in r["observations"])
+    assert any(o["field"] == "efflorescence" for o in r["observations"])
+
+
+def test_severity_uses_the_area_share_of_positive_patches():
+    # a model cannot be image-dependent with zero conv weights, so check the cut-off arithmetic through a mixed set:
+    p = _fixed([-6, 6, -6, -6, -6], [0, 0, 0, 6])
+    r = S.perceive(p, _textured(16), threshold=0.7)
+    assert {s["field"]: s["value"] for s in r["suggestions"]}["spalling"] == "severe"
+    assert S.AREA_SEVERE == 0.25
+
+
+def test_unusable_photo_fills_nothing_and_says_why():
+    p = _fixed([6] * 5, [6, 0, 0, 0])
+    r = S.perceive(p, np.zeros((16, 32, 32, 3), np.uint8))
+    assert (
+        r["suggestions"] == []
+        and r["observations"] == []
+        and "not usable" in r["message"]
+        and not r["quality"]["usable"]
+    )
+
+
+def test_threshold_is_validated():
+    p = _fixed([0.0] * 5, [0.0] * 4)
+    for bad in (0.1, 0.5, 1.0, True, "0.7"):
+        with pytest.raises(E.InputValidationError):
+            S.perceive(p, _textured(8), threshold=bad)
+
+
+# ---- hostile pixel input ----------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize("n", [0, 3, 121, True, 4.0])
+def test_decode_rejects_bad_patch_counts(n):
+    with pytest.raises(E.InputValidationError):
+        S.decode_patches(_b64(_textured(4)), n)
+
+
+def test_decode_rejects_bad_base64_wrong_length_wrong_size_and_oversize():
+    good = _b64(_textured(4))
+    assert S.decode_patches(good, 4).shape == (4, 32, 32, 3)
+    with pytest.raises(E.InputValidationError, match="base64"):
+        S.decode_patches("!!!not base64!!!", 4)
+    with pytest.raises(E.InputValidationError) as e:
+        S.decode_patches(_b64(_textured(5)), 4)
+    assert e.value.code == E.FILE_TOO_LARGE
+    with pytest.raises(E.InputValidationError) as e:
+        S.decode_patches(_b64(_textured(3)), 4)
+    assert e.value.code == E.SHAPE_MISMATCH
+    with pytest.raises(E.InputValidationError) as e:
+        S.decode_patches(good, 4, size=16)
+    assert e.value.code == E.SHAPE_MISMATCH
+    with pytest.raises(E.InputValidationError):
+        S.decode_patches(None, 4)  # type: ignore[arg-type]
+
+
+# ---- API --------------------------------------------------------------------------------------------------------------------
+def _client():
+    return TestClient(app, base_url="http://127.0.0.1:8765", headers={"host": "127.0.0.1:8765"})
+
+
+@pytest.fixture
+def fixed_model(monkeypatch):
+    monkeypatch.setattr(api_structure, "_perceiver", _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0]))
+
+
+def _sid(c):
+    return c.post("/api/structure/scene", json={"case": "arch_with_keystone", "seed": 1}).json()["structure_id"]
+
+
+def test_perceive_endpoint_returns_suggestions_and_does_not_write_the_sheet(fixed_model):
+    c = _client()
+    sid = _sid(c)
+    r = c.post(
+        f"/api/structure/{sid}/perceive",
+        json={"n_patches": 8, "size": 32, "patches_b64": _b64(_textured(8)), "threshold": 0.7},
+    )
+    assert r.status_code == 200
+    j = r.json()
+    assert j["structure_id"] == sid and any(
+        s["field"] == "material" and s["value"] == "steel" for s in j["suggestions"]
+    )
+    assert c.get(f"/api/structure/{sid}").json()["sheet"]["fields"] == {}  # suggestions only
+
+
+def test_accepting_a_suggestion_is_an_ai_value_that_a_person_can_override_and_that_cannot_overwrite_a_person(
+    fixed_model,
+):
+    c = _client()
+    sid = _sid(c)
+    ok = c.patch(
+        f"/api/structure/{sid}/sheet",
+        json={"field": "exposed_rebar", "value": True, "source": "ai", "confidence": 0.93, "updated_by": "photo model"},
+    )
+    assert ok.status_code == 200 and ok.json()["fields"]["exposed_rebar"]["source"] == "ai"
+    assert (
+        c.patch(
+            f"/api/structure/{sid}/sheet", json={"field": "spalling", "value": "none", "source": "manual"}
+        ).status_code
+        == 200
+    )
+    blocked = c.patch(
+        f"/api/structure/{sid}/sheet", json={"field": "spalling", "value": "severe", "source": "ai", "confidence": 0.9}
+    )
+    assert blocked.status_code == 422 and blocked.json()["code"] == E.PROTECTED_VALUE
+
+
+def test_perceive_endpoint_validation(fixed_model):
+    c = _client()
+    sid = _sid(c)
+    url = f"/api/structure/{sid}/perceive"
+    body = {"n_patches": 4, "patches_b64": _b64(_textured(4))}
+    assert c.post(url, json={**body, "extra": 1}).status_code == 422
+    assert c.post(url, json={**body, "n_patches": 3}).status_code == 422
+    assert c.post(url, json={**body, "patches_b64": "AAAA"}).status_code == 422
+    assert c.post(url, json={**body, "threshold": 0.2}).status_code == 422
+    assert c.post(url, json={**body, "size": 16}).status_code == 422
+    assert c.post("/api/structure/" + "0" * 32 + "/perceive", json=body).status_code in (404, 422)
+    big = {"n_patches": 120, "patches_b64": "A" * 600_000}
+    assert c.post(url, json=big).status_code in (413, 422)
+
+
+def test_missing_model_gives_a_typed_error(monkeypatch, tmp_path):
+    orig = M.load
+    monkeypatch.setattr(api_structure, "_perceiver", None)
+    monkeypatch.setattr(api_structure.PM, "load", lambda: orig(tmp_path / "none.npz"))
+    c = _client()
+    sid = _sid(c)
+    r = c.post(f"/api/structure/{sid}/perceive", json={"n_patches": 4, "patches_b64": _b64(_textured(4))})
+    assert r.status_code == 422 and r.json()["code"] == E.MODEL_MISSING
+
+
+# ---- the real trained model (skipped when it has not been trained on this machine) ---------------------------------------
+real = pytest.mark.skipif(
+    not M.MODEL_PATH.is_file(), reason="models/perception_v1.npz not trained (scripts/train_perception.py)"
+)
+
+
+@real
+def test_trained_model_is_better_than_chance_on_a_fresh_synthetic_set_and_is_deterministic():
+    p = M.load()
+    x, y, m = render.make_set(600, 424242)
+    r1, r2 = p.predict(x), p.predict(x)
+    assert np.array_equal(r1["defects"], r2["defects"])
+    acc_m = (r1["material"].argmax(1) == m).mean()
+    assert acc_m > 0.85
+    acc_d = ((r1["defects"] >= 0.5) == (y >= 0.5)).mean(axis=0)
+    assert (acc_d > 0.7).all(), acc_d

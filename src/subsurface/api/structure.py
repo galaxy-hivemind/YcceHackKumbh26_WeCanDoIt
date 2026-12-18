@@ -17,6 +17,8 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, Stri
 
 from .. import errors as E
 from ..limitations import DECISION_SUPPORT, LIMITATIONS
+from ..perception import model as PM
+from ..perception import service as PS
 from ..structure import features as F
 from ..structure import removal as R
 from ..structure import routes as RT
@@ -53,6 +55,26 @@ class SheetEdit(BaseModel):
     source: Literal["manual", "ai"] = "manual"
     confidence: StrictFloat | StrictInt | None = None
     updated_by: str = Field("operator", max_length=64)
+
+
+class PerceiveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    n_patches: StrictInt = Field(ge=PS.MIN_PATCHES, le=PS.MAX_PATCHES)
+    size: StrictInt = PS.PATCH
+    patches_b64: StrictStr = Field(max_length=PS.MAX_PATCHES * PS.PATCH * PS.PATCH * 4 + 64)
+    threshold: StrictFloat | StrictInt = PS.DEFAULT_THRESHOLD
+
+
+_perceiver = None
+_perceiver_lock = threading.Lock()
+
+
+def _model():
+    global _perceiver
+    with _perceiver_lock:
+        if _perceiver is None:
+            _perceiver = PM.load()
+        return _perceiver
 
 
 class AnalyzeRequest(BaseModel):
@@ -206,6 +228,16 @@ def import_sheet(sid: str, body: SheetImport):
     with _lock:
         item["sheet"].replace_all(new)
         return item["sheet"].view()
+
+
+@router.post("/{sid}/perceive")
+def perceive_photo(sid: str, req: PerceiveRequest):
+    """Suggest feature-sheet values from photo patches. Suggestions only: nothing is written to the sheet here."""
+    _get(sid)
+    patches = PS.decode_patches(req.patches_b64, req.n_patches, req.size)
+    out = PS.perceive(_model(), patches, float(req.threshold))
+    out["structure_id"] = sid
+    return out
 
 
 @router.post("/{sid}/analyze")
