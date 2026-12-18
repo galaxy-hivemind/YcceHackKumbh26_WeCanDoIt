@@ -1,7 +1,7 @@
 ---
 iteration: 004
 title: Judge-readable victim position view (plan map + depth cross-section + plain-language answer)
-status: DRAFT
+status: IMPLEMENTING
 created: 2026-12-18
 author: unconfirmed
 prd: FR-UI-002, FR-UI-003 (partial), FR-LOC-011 (display of uncertainty)
@@ -50,3 +50,6 @@ Vitest: world-to-screen mapping, auto-scale, ellipse from semi-axes and directio
 - Q1: Reference point for east/north offsets: sensor S1 (default) or the centre of the array?
 - Q2: Keep the existing 3D scene as a tab (default yes) or remove it?
 - Q3: Do this before ITERATION_003 (default: yes, it is what judges see first)?
+
+## Change log
+- 2026-12-18: developer typed `APPROVE ITERATION_004`; file re-read from disk (unchanged since commit 05cfd56); moved to approved/. Defaults used for Q1-Q3: offsets from sensor S1, 3D scene kept as a tab, done before ITERATION_003.
