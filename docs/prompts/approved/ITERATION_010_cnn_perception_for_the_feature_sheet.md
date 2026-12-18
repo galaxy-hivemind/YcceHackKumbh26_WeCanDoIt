@@ -51,3 +51,11 @@ Determinism; split leakage check (no image id in two splits); metrics against a 
 ## Change log
 - 2026-12-18: draft written. Not approved. Implementation starts only after the developer types `APPROVE ITERATION_010`.
 - 2026-12-19: APPROVED by the developer (exact command typed); implementation started on branch feat/cnn-perception. Developer answered Q1 (torch may be used; already installed) and Q2 (CODEBRIM may be downloaded; resumed the partial 8.3 GB original-images zip).
+
+## Amendment 2026-12-19 (append-only, recorded at implementation)
+- Inference is NumPy; training is torch (Q1 yes) on CODEBRIM (Q2 yes, resumed download, md5 verified) plus our own renderer. See D-025.
+- Classes: crack, spalling, exposed rebar, corrosion stain, efflorescence (multi-label, CODEBRIM) and material (4 classes, simulated patches only). The draft's crack none/hairline/wide is not possible: CODEBRIM has no width, and cracks are not detected on real photos (tile recall 0.01), so crack pattern and width are never filled.
+- Material is never filled from a photo (D-026). Absence is never filled. Severity uses an assumed 25% area cut-off.
+- Deviation: calibration did not reduce the defect head's error (D-027). Deviation: FR-8 "boxes on the photo" is a list of suggestions with accept buttons, not drawn boxes.
+- FR-7 robustness is measured on blur, dust and low-light copies of the real test patches (EVAL_REPORT.md section 5b). The quality gate rejects blur and darkness but mostly not dust or haze.
+- Not validated: collapsed buildings, brick/steel/timber photos, hidden damage.

@@ -197,7 +197,7 @@ def test_quality_gate_rejects_dark_flat_and_blurred_images_and_accepts_a_sharp_o
 # ---- mapping: nothing below the threshold is filled -----------------------------------------------------------------------
 def test_low_confidence_suggestions_are_not_filled():
     p = _fixed([0.0] * 5, [0.0] * 4)  # p = 0.5 everywhere
-    r = S.perceive(p, _textured(16), threshold=0.7)
+    r = S.perceive(p, _textured(100), threshold=0.7)
     assert r["suggestions"] and all(s["status"] == "ask_the_soldier" and s["value"] is None for s in r["suggestions"])
     assert all("ask the soldier" in s["note"].lower() for s in r["suggestions"])
 
@@ -205,7 +205,7 @@ def test_low_confidence_suggestions_are_not_filled():
 def test_confident_suggestions_map_to_sheet_values_with_the_measured_photo_precision():
     # defects: spalling, rebar and corrosion present in every tile; no crack; material steel
     p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
-    r = S.perceive(p, _textured(16), threshold=0.7)
+    r = S.perceive(p, _textured(100), threshold=0.7)
     by = {s["field"]: s for s in r["suggestions"]}
     assert (
         by["spalling"]["value"] == "severe" and by["corrosion"]["value"] == "heavy"
@@ -224,13 +224,13 @@ def test_confident_suggestions_map_to_sheet_values_with_the_measured_photo_preci
 
 def test_a_higher_requested_confidence_than_the_measured_precision_fills_nothing():
     p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
-    r = S.perceive(p, _textured(16), threshold=0.9)
+    r = S.perceive(p, _textured(100), threshold=0.9)
     assert all(s["status"] == "ask_the_soldier" and s["value"] is None for s in r["suggestions"])
 
 
 def test_cracks_are_never_detected_from_photos_and_there_is_no_width_field():
     p = _fixed([6, -6, -6, -6, 6], [6, 0, 0, 0])  # the model says crack and efflorescence everywhere
-    r = S.perceive(p, _textured(16), threshold=0.7)
+    r = S.perceive(p, _textured(100), threshold=0.7)
     fields = {s["field"] for s in r["suggestions"]}
     assert "crack_width_mm" not in fields
     by = {s["field"]: s for s in r["suggestions"]}
@@ -275,7 +275,7 @@ def test_measured_precision_constants_equal_the_recorded_whole_photo_evaluation(
 def test_severity_uses_the_area_share_of_positive_patches():
     # a model cannot be image-dependent with zero conv weights, so check the cut-off arithmetic through a mixed set:
     p = _fixed([-6, 6, -6, -6, -6], [0, 0, 0, 6])
-    r = S.perceive(p, _textured(16), threshold=0.7)
+    r = S.perceive(p, _textured(100), threshold=0.7)
     assert {s["field"]: s["value"] for s in r["suggestions"]}["spalling"] == "severe"
     assert S.AREA_SEVERE == 0.25
 
@@ -414,3 +414,36 @@ def test_trained_model_is_better_than_chance_on_a_fresh_synthetic_set_and_is_det
     assert acc_m > 0.85
     acc_d = ((r1["defects"] >= 0.5) == (y >= 0.5)).mean(axis=0)
     assert (acc_d > 0.7).all(), acc_d
+
+
+def test_photos_far_outside_the_measured_tile_count_get_no_suggestions():
+    p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
+    for n in (4, 20, 74):
+        r = S.perceive(p, _textured(n), threshold=0.7)
+        assert all(s["status"] == "ask_the_soldier" and s["value"] is None for s in r["suggestions"])
+        assert "only measured" in r["message"]
+    r = S.perceive(p, _textured(80), threshold=0.7)
+    assert any(s["status"] == "suggested" for s in r["suggestions"])
+
+
+def test_suggestion_note_states_the_measured_interval_and_severity_caveat():
+    p = _fixed([-6, 6, 6, 6, -6], [0, 0, 6, 0])
+    by = {s["field"]: s for s in S.perceive(p, _textured(100), threshold=0.7)["suggestions"]}
+    assert "95% interval 0.65 to 0.84" in by["spalling"]["note"] and "confirm it" in by["spalling"]["note"]
+
+
+def test_perceive_is_refused_with_busy_when_both_slots_are_taken():
+    import subsurface.api.structure as st
+
+    assert st._perceive_slot.acquire(blocking=False) and st._perceive_slot.acquire(blocking=False)
+    try:
+        c = _client()
+        sid = _sid(c)
+        r = c.post(
+            f"/api/structure/{sid}/perceive",
+            json={"n_patches": 8, "size": 32, "patches_b64": _b64(_textured(8)), "threshold": 0.7},
+        )
+        assert r.status_code == 503 and r.json()["detail"]["code"] == "BUSY"
+    finally:
+        st._perceive_slot.release()
+        st._perceive_slot.release()

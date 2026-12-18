@@ -31,6 +31,7 @@ MAX_STRUCTURES = 16
 _lock = threading.Lock()
 _store: OrderedDict[str, dict] = OrderedDict()
 _analysis_slot = threading.BoundedSemaphore(1)  # a full analysis is minutes of LP work at worst: one at a time
+_perceive_slot = threading.BoundedSemaphore(2)  # photo reading: at most two at once
 _slots = threading.BoundedSemaphore(2)  # scene validation runs optimisation problems: at most two at once
 _SID = re.compile(r"^[0-9a-f]{32}$")
 NOTICE = "Decision support only. Scenes here are simulated or entered; nothing is an engineering approval."
@@ -234,8 +235,13 @@ def import_sheet(sid: str, body: SheetImport):
 def perceive_photo(sid: str, req: PerceiveRequest):
     """Suggest feature-sheet values from photo patches. Suggestions only: nothing is written to the sheet here."""
     _get(sid)
-    patches = PS.decode_patches(req.patches_b64, req.n_patches, req.size)
-    out = PS.perceive(_model(), patches, float(req.threshold))
+    if not _perceive_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "server busy, try again"})
+    try:
+        patches = PS.decode_patches(req.patches_b64, req.n_patches, req.size)
+        out = PS.perceive(_model(), patches, float(req.threshold))
+    finally:
+        _perceive_slot.release()
     out["structure_id"] = sid
     return out
 

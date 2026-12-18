@@ -256,9 +256,10 @@ export async function initStructure() {
     if (f.size > MAX_PHOTO_BYTES) throw new api.ApiError("FILE_TOO_LARGE", "photo is larger than 15 MB");
     if (!["image/png", "image/jpeg", "image/webp"].includes(f.type)) throw new api.ApiError("BAD_IMAGE", "use a PNG, JPEG or WebP photo");
     const thr = Number(($("st-photo-thr") as HTMLInputElement).value);
-    if (!Number.isFinite(thr) || thr < 0.55 || thr > 0.99) throw new api.ApiError("BAD_PARAMETER", "confidence needed must be between 0.55 and 0.99");
+    if (!Number.isFinite(thr) || thr < 0.55 || thr > 0.99) throw new api.ApiError("BAD_PARAMETER", "minimum measured precision must be between 0.55 and 0.99");
     let bmp: ImageBitmap;
     try { bmp = await createImageBitmap(f); } catch { throw new api.ApiError("BAD_IMAGE", "that file could not be read as an image"); }
+    if (bmp.width * bmp.height > 100e6) { bmp.close(); throw new api.ApiError("BAD_IMAGE", "that image is too large (over 100 megapixels)"); }
     const { w, h } = scaledSize(bmp.width, bmp.height);
     const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     const g = cv.getContext("2d", { willReadFrequently: true })!; g.drawImage(bmp, 0, 0, w, h); bmp.close();

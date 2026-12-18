@@ -324,8 +324,8 @@ test("commander: a failure mid-run is labelled partial, and a double click does 
 
 async function attachCanvasPhoto(page: Page, kind: "textured" | "dark") {
   await page.evaluate(async (k) => {
-    const cv = document.createElement("canvas"); cv.width = 320; cv.height = 224;
-    const g = cv.getContext("2d")!, im = g.createImageData(320, 224);
+    const cv = document.createElement("canvas"); cv.width = 480; cv.height = 320;
+    const g = cv.getContext("2d")!, im = g.createImageData(480, 320);
     let seed = 12345;
     const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
     for (let i = 0; i < im.data.length; i += 4) {

@@ -163,3 +163,11 @@ Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Med
 | SEC-076 | Low | 013: seed input not clamped client-side | Fixed | truncated and clamped to 0..2^31-1 |
 | SEC-077 | Info | 013: result JSON not signed (hand-edited file would pass the hash table) | Partly fixed | JSON records script, seeds and runs and the report prints them; no signature, accepted for a prototype |
 | SEC-078 | Info | 013: `--out`, `--seeds`, `--runs` of the developer script unbounded | Accepted | Developer CLI, no user input reaches it |
+| SEC-079 | Medium | 010: measured precision reported for photos far outside the measured tile count (4 to 30 tiles) | Fixed | Suggestions only for 75 to 192 tiles; otherwise "ask the soldier" with an explanation; test |
+| SEC-080 | Medium | 010: point precision shown as "confidence" without its interval or prevalence caveat | Fixed | Note shows the 95% interval; DOMAIN_GAP states the prevalence caveat; band stays "medium" at most |
+| SEC-081 | Low | 010: threshold slider compared with a constant, suggesting tuning that does not exist | Fixed | Relabelled "minimum measured precision" |
+| SEC-082 | Low | 010: minor/light chosen from a small area share can under-call local damage | Partly fixed | Note says a small area can hide severe damage, confirm it; 25% cut-off remains an assumption |
+| SEC-083 | Low | 010: /perceive had no concurrency limit | Fixed | At most two at once, else 503 BUSY; test |
+| SEC-084 | Low | 010: browser decodes a huge-dimension image before checking size | Fixed | Rejected above 100 megapixels after decode (client-side only; the decode itself is not avoided) |
+| SEC-085 | Info | 010: `source:"ai"` is client-asserted on PATCH /sheet | Accepted | Local single-user tool; the label is a convention, not integrity |
+| SEC-086 | Info | 010: weights absent on fresh clone (non-commercial data), checksum is corruption check only; explicit allow_pickle in eval script | Fixed / documented | `MODEL_MISSING` typed error; D-025; `allow_pickle=False` explicit |

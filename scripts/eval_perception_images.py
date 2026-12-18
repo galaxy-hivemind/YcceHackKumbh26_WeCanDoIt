@@ -66,7 +66,7 @@ def counts(P, Y, j, k):
 
 def main():
     model = M.load()
-    z = np.load("data/cache/codebrim_patches.npz")
+    z = np.load("data/cache/codebrim_patches.npz", allow_pickle=False)
     out = {"threshold": THR, "min_precision": MIN_PRECISION, "classes": {}}
     ids = {n: sorted(int(i) for i in np.unique(z["image_id"][z["split"] == s])) for s, n in ((1, "tune"), (2, "test"))}
     data = {n: collect(model, ids[n]) for n in ids}

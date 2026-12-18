@@ -31,11 +31,16 @@ MATERIAL_TRUSTED = False
 PRESENCE_MIN_TILES = {"spalling": 5, "exposed_rebar": 5, "corrosion_stain": 1}
 PHOTO_PRECISION = {"spalling": 0.7568, "exposed_rebar": 0.8043, "corrosion_stain": 0.7789}
 REFERENCE_TILES = 150
+# The rule was measured on photos of about 150 tiles. Photos with far fewer or more tiles are outside what was measured.
+MIN_MEASURED_TILES = 75
+MAX_MEASURED_TILES = 192
+PHOTO_PRECISION_CI95 = {"spalling": (0.65, 0.84), "exposed_rebar": (0.67, 0.89), "corrosion_stain": (0.69, 0.85)}
 TILE_THRESHOLD = 0.70
 AREA_SEVERE = 0.25  # share of patches showing spalling / corrosion that is called 'severe' / 'heavy' (assumption)
 DOMAIN_GAP = (
     "Trained on concrete-bridge defect photos and simulated rubble patches; not validated on collapsed buildings. "
-    "Material was learned from simulated patches only."
+    "Material was learned from simulated patches only. The shown precision was measured on bridge photos where about "
+    "half of the photos had each defect, so it will differ in the field."
 )
 NOTICE = "Suggestions only: a person confirms or overrides every value. " + DOMAIN_GAP
 
@@ -113,6 +118,20 @@ def perceive(
     pr = model.predict(patches)
     pd, pm = pr["defects"], pr["material"]
 
+    n_tiles = len(pd)
+    in_range = MIN_MEASURED_TILES <= n_tiles <= MAX_MEASURED_TILES
+    if not in_range:
+        out["message"] = (
+            f"This photo gave {n_tiles} tiles; the rule was only measured for {MIN_MEASURED_TILES} to "
+            f"{MAX_MEASURED_TILES} tiles (a photo of the whole surface at normal distance). Nothing is suggested."
+        )
+
+    def ci_text(name):
+        lo, hi = PHOTO_PRECISION_CI95[name]
+        return (
+            f"measured precision on bridge test photos {PHOTO_PRECISION[name]:.2f} (95% interval {lo:.2f} to {hi:.2f})"
+        )
+
     def ask(field, p, why):
         out["suggestions"].append(
             {
@@ -136,16 +155,25 @@ def perceive(
         ("corrosion_stain", "corrosion", ("light", "heavy")),
     ):
         here, conf, frac = presence(pd, name)
-        if here and conf >= threshold:
+        if in_range and here and conf >= threshold:
             lvl = levels[1] if frac >= AREA_SEVERE else levels[0]
-            note = f"{frac:.0%} of tiles positive; severity from area share (assumed {AREA_SEVERE:.0%} cut-off)"
+            note = (
+                f"{ci_text(name)}. {frac:.0%} of tiles positive; severity from area share (assumed "
+                f"{AREA_SEVERE:.0%} cut-off): a small area can hide severe local damage, confirm it"
+            )
             out["suggestions"].append(_item(field, lvl, conf, threshold, note))
         else:
             ask(field, conf if here else 0.0, unseen)
     here, conf, _ = presence(pd, "exposed_rebar")
-    if here and conf >= threshold:
+    if in_range and here and conf >= threshold:
         out["suggestions"].append(
-            _item("exposed_rebar", True, conf, threshold, "rebar-like structure in several tiles")
+            _item(
+                "exposed_rebar",
+                True,
+                conf,
+                threshold,
+                f"rebar-like structure in several tiles; {ci_text('exposed_rebar')}",
+            )
         )
     else:
         ask("exposed_rebar", conf if here else 0.0, unseen)
@@ -163,5 +191,8 @@ def perceive(
             f"guess: {MATERIALS[j]}, but the material head was trained on simulated patches only and mislabels real "
             "concrete; not filled. Ask the soldier.",
         )
-    out["message"] = "Suggestions are below; anything not detected with enough confidence is left empty for a person."
+    out["message"] = (
+        out.get("message")
+        or "Suggestions are below; anything not detected with enough confidence is left empty for a person."
+    )
     return out
