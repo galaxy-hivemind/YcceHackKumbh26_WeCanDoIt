@@ -1,5 +1,5 @@
 // ITERATION_007: pure helpers for the Part B screen (unit-tested; no DOM here).
-import type { FieldDef, Source, StructElement } from "./api";
+import type { FieldDef, RankedElement, Source, Status, StructElement, WhatIf } from "./api";
 
 type P2 = [number, number];
 
@@ -53,3 +53,28 @@ export function fieldEditPayload(def: FieldDef, raw: string, confidence: number 
 export const MATERIAL_FILL: Record<string, string> = {
   concrete: "#8a94a0", reinforced_concrete: "#6f8aa8", masonry: "#b0795a", steel: "#7ea08a", timber: "#b99a5c", mixed: "#9a8fb0",
 };
+
+// ---- ITERATION_008 helpers ---------------------------------------------------------------------------------------
+export const STATUS_COLOUR: Record<Status, string> = { red: "#ff4d6d", amber: "#e3b341", green: "#3fb950" };
+/** Wording is part of the safety message: the colour is never the only cue, and "safe" is never used. */
+export const STATUS_LABEL: Record<Status, string> = { red: "KEYSTONE: avoid", amber: "WATCH", green: "lower risk" };
+export const statusLabel = (s: Status): string => STATUS_LABEL[s] ?? "unknown";
+export const pct = (p: number): string => `${Math.round(Math.min(Math.max(p, 0), 1) * 100)}%`;
+
+/** Text for a ranking row: rank, id, status word, keystone share and the three numbers that drove the score. */
+export function rankingRow(e: RankedElement) {
+  return {
+    rank: e.rank, id: e.id, status: statusLabel(e.status), share: pct(e.p_keystone),
+    dropped: e.fallen.length ? `${e.fallen.length} element(s), ${Math.round(e.fallen_mass_kg)} kg` : "none",
+    movement: e.fallen.length === 0 ? "-" : e.movement_potential_m === null ? "not bounded (treated as 5 cm or more)" : `${e.movement_potential_m.toFixed(2)} m`,
+    reserve: pct(e.margin_ratio),
+  };
+}
+
+export function whatIfSummary(w: WhatIf): string {
+  const head = `Removing ${w.removed} at friction ${w.mu.toFixed(2)}:`;
+  if (w.already_fallen_at_this_friction.length) return `${head} the intact scene already loses ${w.already_fallen_at_this_friction.join(", ")} at this friction, so this result is not reliable.`;
+  if (!w.fallen.length) return `${head} nothing loses support; load reserve stays at ${pct(w.margin_ratio)} of before.`;
+  const mv = w.movement_potential_m === null ? "movement not bounded (treated as 5 cm or more)" : `free drop up to ${w.movement_potential_m.toFixed(2)} m`;
+  return `${head} ${w.fallen.length} element(s) lose support (${w.fallen.join(", ")}; ${Math.round(w.fallen_mass_kg)} kg); ${mv}.${w.keystone ? " Screening result: keystone." : ""}`;
+}

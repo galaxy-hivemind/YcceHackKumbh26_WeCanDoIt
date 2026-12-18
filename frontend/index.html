@@ -59,6 +59,12 @@
   .src.edited { color:#04121f; background:var(--warn); border-color:var(--warn); } .src.none { color:var(--mut); }
   .confbar { height:6px; background:#243040; border-radius:3px; overflow:hidden; margin-top:2px; } .confbar i { display:block; height:100%; background:var(--acc); }
   #st-actions { display:flex; gap:8px; margin:8px 0; align-items:end; } #st-actions button { width:auto; margin:0; padding:6px 12px; }
+  #st-analysis { margin:6px 0 10px; border:1px solid var(--line); border-radius:4px; padding:8px; }
+  #st-analysis .row { display:flex; gap:8px; align-items:end; flex-wrap:wrap; } #st-analysis button { width:auto; margin:0; padding:6px 12px; }
+  #st-analysis input[type=number] { width:90px; } #st-analysis select { width:auto; }
+  #st-rank { margin-top:8px; font-size:13px; } #st-rank th { position:sticky; top:0; background:var(--panel); }
+  .stat { font-weight:700; padding:1px 6px; border-radius:3px; color:#04121f; } .stat.red { background:#ff4d6d; } .stat.amber { background:#e3b341; } .stat.green { background:#3fb950; }
+  #st-whatif-out, #st-sens, #st-damage { font-size:12px; margin-top:6px; color:var(--mut); }
   #st-notice { font-size:12px; color:var(--warn); margin:6px 0; }
   .legend span { display:inline-block; margin-right:10px; font-size:12px; } .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
 </style>
@@ -131,6 +137,21 @@
         <ul id="st-warnings" data-testid="st-scene-warnings"></ul>
         <div id="st-error" class="err" data-testid="st-error" role="alert"></div>
       </div>
+    </div>
+    <h3>Keystone map and removal ranking</h3>
+    <div id="st-analysis" data-testid="st-analysis">
+      <div class="row">
+        <label style="margin:0">runs <input id="st-runs" type="number" min="10" max="1000" value="100" data-testid="st-runs" /></label>
+        <button id="st-analyze" data-testid="st-analyze" disabled>Analyse (can take up to a minute)</button>
+        <label style="margin:0">what if we remove <select id="st-wi-el" data-testid="st-wi-el" disabled></select></label>
+        <button id="st-wi" class="secondary" data-testid="st-wi" disabled>Show what happens</button>
+      </div>
+      <div id="st-banner" class="warn" data-testid="st-banner">Screening estimate on simulated or entered data. "Lower risk" is a ranking, not a safety statement. Not an engineering approval.</div>
+      <div id="st-status" class="mut" data-testid="st-status" role="status"></div>
+      <div id="st-whatif-out" data-testid="st-whatif-out"></div>
+      <div id="st-rank" data-testid="st-rank"></div>
+      <div id="st-sens" data-testid="st-sens"></div>
+      <div id="st-damage" data-testid="st-damage"></div>
     </div>
     <h3>Feature sheet: what is in front of you</h3>
     <div id="st-notice" data-testid="st-notice">Values marked AI are suggestions. Surface features only: hidden damage cannot be seen. Decision support, not an engineering approval. Scenes here are simulated or loaded from a file; a loaded file is shown as given and is not verified.</div>

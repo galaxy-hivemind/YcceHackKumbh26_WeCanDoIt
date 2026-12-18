@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, StrictBool, StrictFloat, StrictInt, Stric
 
 from .. import errors as E
 from ..structure import features as F
+from ..structure import removal as R
 from ..structure.generator import CASES, generate
 from ..structure.scene import Scene
 
@@ -23,6 +24,7 @@ router = APIRouter(prefix="/api/structure")
 MAX_STRUCTURES = 16
 _lock = threading.Lock()
 _store: OrderedDict[str, dict] = OrderedDict()
+_analysis_slot = threading.BoundedSemaphore(1)  # a full analysis is minutes of LP work at worst: one at a time
 _slots = threading.BoundedSemaphore(2)  # scene validation runs optimisation problems: at most two at once
 _SID = re.compile(r"^[0-9a-f]{32}$")
 NOTICE = "Decision support only. Scenes here are simulated or entered; nothing is an engineering approval."
@@ -47,6 +49,16 @@ class SheetEdit(BaseModel):
     source: Literal["manual", "ai"] = "manual"
     confidence: StrictFloat | StrictInt | None = None
     updated_by: str = Field("operator", max_length=64)
+
+
+class AnalyzeRequest(BaseModel):
+    runs: StrictInt = Field(200, ge=10, le=R.MAX_RUNS)
+    seed: StrictInt = Field(0, ge=0, le=2**31 - 1)
+
+
+class WhatIfRequest(BaseModel):
+    element_id: str = Field(max_length=64)
+    mu: StrictFloat | StrictInt = Field(0.6, ge=0.05, le=1.5)
 
 
 class SheetImport(BaseModel):
@@ -160,3 +172,32 @@ def import_sheet(sid: str, body: SheetImport):
     with _lock:
         item["sheet"].replace_all(new)
         return item["sheet"].view()
+
+
+@router.post("/{sid}/analyze")
+def analyze_structure(sid: str, req: AnalyzeRequest | None = None):
+    """Keystone map and removal ranking (screening estimate on simulated or entered data)."""
+    req = req or AnalyzeRequest()
+    item = _get(sid)
+    if not _analysis_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "an analysis is already running"})
+    try:
+        with _lock:
+            fields = {k: dict(v) for k, v in item["sheet"].fields.items()}
+        result = R.analyze(item["scene"], fields, runs=req.runs, seed=req.seed)
+    finally:
+        _analysis_slot.release()
+    return {"structure_id": sid, **result}
+
+
+@router.post("/{sid}/whatif")
+def whatif_structure(sid: str, req: WhatIfRequest):
+    """Virtually remove one element and list what loses support."""
+    item = _get(sid)
+    if not _analysis_slot.acquire(blocking=False):
+        raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "an analysis is already running"})
+    try:
+        result = R.whatif(item["scene"], req.element_id, float(req.mu))
+    finally:
+        _analysis_slot.release()
+    return {"structure_id": sid, **result}

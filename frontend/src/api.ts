@@ -69,3 +69,24 @@ export const structEdit = (sid: string, p: Record<string, unknown>) => patch<She
 export const structUndo = (sid: string) => post<SheetView>(`/api/structure/${sid}/sheet/undo`, {});
 export const structExport = (sid: string) => fetch(`/api/structure/${sid}/sheet/export`).then((r) => parse<Record<string, unknown>>(r));
 export const structImport = (sid: string, sheet: unknown) => post<SheetView>(`/api/structure/${sid}/sheet/import`, { sheet });
+
+// ---- ITERATION_008: keystone map, removal ranking, what-if ------------------------------------------------------
+export type Status = "red" | "amber" | "green";
+export interface RankedElement {
+  id: string; status: Status; p_keystone: number; rank: number; risk: number; fallen: string[]; fallen_mass_kg: number;
+  movement_potential_m: number | null; movement_unknown: boolean; margin_ratio: number; mass_kg: number; reason: string;
+  low_confidence_inputs: string[]; intact_standing: boolean;
+}
+export interface Analysis {
+  structure_id: string; elements: RankedElement[]; ranking: RankedElement[]; notice: string; elapsed_s: number;
+  intact_stands_share: number; damage_table_status: string; low_confidence_inputs: string[];
+  damage_applied: { field: string; value: string | number | boolean; factor: number; why: string; source: string; confidence: number }[];
+  sensitivity: { variants: number; top3_share: Record<string, number> };
+  settings: { runs: number; seed: number; mu_nominal: number; red_share: number; amber_share: number; displacement_limit_m: number; mu_range_sampled: [number, number] };
+}
+export interface WhatIf {
+  removed: string; mu: number; fallen: string[]; fallen_mass_kg: number; keystone: boolean; movement_potential_m: number | null;
+  movement_unknown: boolean; margin_ratio: number; already_fallen_at_this_friction: string[]; notice: string;
+}
+export const structAnalyze = (sid: string, p: { runs: number; seed: number }) => post<Analysis>(`/api/structure/${sid}/analyze`, p);
+export const structWhatIf = (sid: string, p: { element_id: string; mu: number }) => post<WhatIf>(`/api/structure/${sid}/whatif`, p);

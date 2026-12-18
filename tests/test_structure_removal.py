@@ -217,3 +217,88 @@ def test_whatif_validation():
 
 def test_friction_grid_covers_the_sampled_range():
     assert MU_GRID[0] <= 0.1 and MU_GRID[-1] >= damage.MU_BASE_RANGE[1] and np.all(np.diff(MU_GRID) > 0)
+
+
+# ---- mutation-driven additions (ranking weights, thresholds, damage rows, repair, margin ratio) -------------------------------
+def test_status_thresholds_are_pinned_at_20_and_5_percent():
+    from subsurface.structure import removal as R
+
+    assert (R.RED_SHARE, R.AMBER_SHARE) == (0.20, 0.05)
+    assert [R._status(p) for p in (0.0, 0.049, 0.05, 0.199, 0.20, 1.0)] == [
+        "green",
+        "green",
+        "amber",
+        "amber",
+        "red",
+        "red",
+    ]
+
+
+def test_risk_score_weights_and_dominance():
+    from subsurface.structure import removal as R
+
+    assert R.WEIGHTS == {"p_keystone": 1.0, "fallen_mass": 0.5, "margin_loss": 0.3, "effort": 0.05}
+    base = R._risk(0.0, 0.0, 1.0, 0.0)
+    assert base == 0.0
+    assert R._risk(0.4, 0.0, 1.0, 0.0) == pytest.approx(0.4)
+    assert R._risk(0.0, 0.4, 1.0, 0.0) == pytest.approx(0.2)
+    assert R._risk(0.0, 0.0, 0.5, 0.0) == pytest.approx(0.15)
+    assert R._risk(0.0, 0.0, 1.0, 1.0) == pytest.approx(0.05)
+    # a certain keystone never ranks safer than a certain non-keystone, whatever the other terms are
+    assert R._risk(1.0, 0.0, 1.0, 0.0) > R._risk(0.0, 1.0, 0.0, 1.0)
+
+
+def test_ranking_is_sorted_by_risk_and_ties_resolve_by_stable_order():
+    r = analyze(generate("pancake_stack", 1), {}, runs=30, seed=1)
+    risks = [e["risk"] for e in r["ranking"]]
+    assert risks == sorted(risks)
+    by = {e["id"]: e for e in r["elements"]}
+    # equal status and no collapse: the removal that costs more reserve must not rank earlier
+    greens = [e for e in r["ranking"] if e["status"] == "green" and not e["fallen"]]
+    assert any(e["margin_ratio"] < 1.0 for e in greens)
+    for a, b in zip(greens, greens[1:], strict=False):
+        if a["p_keystone"] == b["p_keystone"] == 0 and a["mass_kg"] == b["mass_kg"]:
+            assert a["margin_ratio"] >= b["margin_ratio"] - 1e-9
+    assert by["sp1_1"]["status"] == "green"
+
+
+def test_margin_ratio_reflects_reserve_lost_when_a_support_is_removed_without_collapse():
+    sc = generate("pancake_stack", 1)
+    an = Analyzer(sc)
+    ids = an.ids
+    o = an.removal(ids.index("sp1_1"), 0.6)
+    assert o.fallen == [] and 0.5 < o.margin_ratio < 1.0
+
+
+def test_damage_row_thresholds():
+    assert damage.field_factor("crack_width_mm", 5.0)[0] == pytest.approx(0.90)
+    assert damage.field_factor("crack_width_mm", 4.99)[0] == pytest.approx(0.95)
+    assert damage.field_factor("crack_width_mm", 2.0)[0] == pytest.approx(0.95)
+    assert damage.field_factor("crack_width_mm", 1.99)[0] == 1.0
+    assert damage.field_factor("exposed_rebar", True)[0] < 1.0 and damage.field_factor("exposed_rebar", False)[0] == 1.0
+    assert damage.field_factor("wetness", "dry")[0] == 1.0 and damage.field_factor("material", "steel")[0] == 1.0
+    assert damage.field_factor("crack_pattern", "diagonal_shear")[0] == pytest.approx(0.90)
+
+
+def test_documented_base_friction_range_is_pinned():
+    assert damage.MU_BASE_RANGE == (0.45, 0.75)  # changing it changes every result: update the docs with it
+
+
+@pytest.mark.parametrize(
+    "case,seed,mu", [("arch_with_keystone", 0, 0.6), ("arch_with_keystone", 0, 0.45), ("pancake_stack", 0, 0.6)]
+)
+def test_standing_set_after_removal_is_admissible_and_maximal(case, seed, mu):
+    """No dropped block (alone) could be added back: the repair step must have restored every block that can stand."""
+    from subsurface.structure.equilibrium import EquilibriumModel
+
+    sc = generate(case, seed)
+    m = EquilibriumModel(sc)
+    s0 = m.standing_set(mu)
+    for x in range(m.nb):
+        s1 = m.standing_set(mu, removed=frozenset([x]), start=s0)
+        assert m.admissible(s1, mu)[0]
+        for b in range(m.nb):
+            if b != x and s0[b] and not s1[b]:
+                t = s1.copy()
+                t[b] = True
+                assert not m.admissible(t, mu)[0], f"{sc.elements[b].id} could stand after removing {sc.elements[x].id}"
