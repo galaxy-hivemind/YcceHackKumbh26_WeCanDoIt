@@ -211,12 +211,14 @@ def build_report(root: Path) -> tuple[str, list[dict]]:
     # ---- 5. timing --------------------------------------------------------------------------------------------------
     t = pb["fast_mode_timing_s"]
     t20 = f.val("partb", ["fast_mode_timing_s", "analyze_20_runs_s"], _num(t["analyze_20_runs_s"]))
-    t100 = f.val("partb", ["fast_mode_timing_s", "analyze_100_runs_s"], _num(t["analyze_100_runs_s"]))
+    t200 = f.val("partb", ["fast_mode_timing_s", "analyze_200_runs_s"], _num(t["analyze_200_runs_s"]))
     w("## 5. Run time (staged cavity scene, this machine)")
     w("")
     w(
-        f"Keystone analysis: {t20} s with 20 runs, {t100} s with 100 runs "
-        "(the solver cost is dominated by the removal solves, not the number of runs)."
+        f"Keystone analysis: {t20} s with 20 runs (Commander preliminary stage), "
+        f"{t200} s with 200 runs (refined stage). "
+        "The solver cost is dominated by the removal solves, not the number of runs, so the staging shows an earlier "
+        "screen, not a cheaper answer."
     )
     w("")
 
@@ -250,6 +252,13 @@ def build_report(root: Path) -> tuple[str, list[dict]]:
 
     # ---- 9. sources --------------------------------------------------------------------------------------------------
     w("## 9. Source files")
+    w("")
+    g = pb["generated_with"]
+    w(
+        f"`eval_partb.json` was written by `{g['script']}` with "
+        f"{f.val('partb', ['generated_with', 'seeds'], str(g['seeds']))} seeds per case and "
+        f"{f.val('partb', ['generated_with', 'runs'], str(g['runs']))} runs."
+    )
     w("")
     w("| File | sha256 |")
     w("|---|---|")

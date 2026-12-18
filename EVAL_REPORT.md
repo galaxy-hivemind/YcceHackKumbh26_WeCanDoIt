@@ -77,7 +77,7 @@ Generated reinforced-concrete elements are already far above 2.0 without props, 
 
 ## 5. Run time (staged cavity scene, this machine)
 
-Keystone analysis: 0.58 s with 20 runs, 0.59 s with 100 runs (the solver cost is dominated by the removal solves, not the number of runs).
+Keystone analysis: 0.59 s with 20 runs (Commander preliminary stage), 0.59 s with 200 runs (refined stage). The solver cost is dominated by the removal solves, not the number of runs, so the staging shows an earlier screen, not a cheaper answer.
 
 ## 6. Targets (not claims)
 
@@ -111,8 +111,10 @@ Keystone analysis: 0.58 s with 20 runs, 0.59 s with 100 runs (the solver cost is
 
 ## 9. Source files
 
+`eval_partb.json` was written by `scripts/eval_part_b.py` with 5 seeds per case and 30 runs.
+
 | File | sha256 |
 |---|---|
 | `docs/quality/eval_iter001_heldout.json` | `7e1a4b6386dd0745e56e94dbfd750f292ad991cd26cd0c02dd5124e3be6a7efe` |
 | `docs/quality/eval_iter002_test.json` | `7ac5e76175cd321e5db8543e337a803aaad9e0f8824dfa3a19baedad57cc3f3a` |
-| `docs/quality/eval_partb.json` | `b049525c79b02b3ddfc886f233b4a1a285efb9833ec6240d4cbcb5c867d023cf` |
+| `docs/quality/eval_partb.json` | `7e6b9a30ab32608d9c5b4b67c8bf82b2f42ab38b33c8dfb458ef91c01be727e6` |

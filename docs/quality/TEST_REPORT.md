@@ -78,3 +78,6 @@ New `tests/test_structure_routes.py` (21 tests: known-answer lengths, diagonal c
 
 ### ITERATION_011 (2026-12-18, branch `feat/shoring-fos`)
 New `tests/test_structure_shoring.py` (33 tests): closed forms at 1e-6 (UDL, point, cantilever, lateral, two-span prop reaction, two-stage superposition), Euler formula, hand calculation of the unshored Factor and of the staged roof strip, dense brute-force scan of the rescuer position, 1 m strip, snug props, uplift, single support refused, transitive load, bearing, NaN guard, wording. QA before the fixes: closed forms PASS; the staged-scene number was wrong (QA-055); 3 of 6 mutations survived (shear divisor, prop knock-down, lines across): pinned afterwards, not re-mutated. Full-suite counts in Project_Status. Nothing here is a safety assessment.
+
+### ITERATION_013 (2026-12-18, branch `feat/tactical-ui-eval-report`)
+`tests/test_eval_report.py` (8): every traced figure re-read from its JSON, report on disk equals the generated text, F1 recomputed from raw counts, one shoring row re-solved, wording grep, missing result file raises, limitations endpoint. Vitest +3 (commander text). Playwright +3: commander screen, mid-run failure and double click, whole demo script (4.9 s automated, offline). QA reviewer did not run lint, the full suites or the sandbox; full counts are in Project_Status.

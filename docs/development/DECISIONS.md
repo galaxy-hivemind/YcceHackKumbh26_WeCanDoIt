@@ -58,3 +58,15 @@ Solving every removal for every run is minutes of LP work. Removals are solved a
 Keystone = some block loses equilibrium and its free drop is unknown or at least 5 cm (the rubric threshold). Sliding or tipping on a surface is not bounded, so it counts as 5 cm or more. This over-flags rather than under-flags. It is labelled as a screening estimate everywhere.
 
 (Numbering note: D-016 and D-017 are in PR #6; D-018 to D-020 are numbered after them so the two branches do not collide.)
+
+## D-021 — EVAL_REPORT.md is generated, never typed (2026-12-18) — Accepted for ITERATION_013
+`src/subsurface/evalreport.py` builds the report from `docs/quality/eval_iter001_heldout.json`, `eval_iter002_test.json` and `eval_partb.json` (made by `scripts/eval_part_b.py`). Every printed figure is recorded with its source path and a test re-reads it; a second test fails if the file on disk differs from the generated text. The report also prints the hash of each source file. Cost: re-run the two scripts when an algorithm changes.
+
+## D-022 — One list of limitations for the screen and the report (2026-12-18) — Accepted for ITERATION_013
+`src/subsurface/limitations.py` is served at `/api/structure/limitations` and printed in EVAL_REPORT.md. The UI and the report cannot drift apart.
+
+## D-023 — "Fast mode" means staged results, not a cheaper solver (2026-12-18) — Accepted for ITERATION_013
+Measured on the staged cavity: the keystone analysis costs about the same with 20 runs as with 100 (the removal solves dominate, not the run count). The Commander screen therefore shows results as they arrive (scene, keystone map at 20 runs labelled PRELIMINARY, routes, Factor of Safety) and then refines with 200 runs, instead of claiming a faster answer. Timings are in EVAL_REPORT.md section 5.
+
+## D-024 — Keystone F1 is reported with its caveat (2026-12-18) — Accepted for ITERATION_013
+The designated truth of the generator shares the solver's rigid-block simplifications, so F1 = 1.0 on 218 elements measures agreement with our own simplified world. The report says so next to the number and lists independent validation under "Not measured".

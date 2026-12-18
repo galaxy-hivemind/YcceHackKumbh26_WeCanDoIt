@@ -307,3 +307,17 @@ test("commander screen: preliminary then refined result, victim, routes, FoS and
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
 });
+
+test("commander: a failure mid-run is labelled partial, and a double click does not start two runs", async ({ page }) => {
+  let analyzeCalls = 0;
+  await page.route("**/api/structure/*/analyze", (route) => {
+    analyzeCalls += 1;
+    return analyzeCalls >= 2 ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "INTERNAL", message: "forced failure" } }) }) : route.continue();
+  });
+  await page.goto("/");
+  await page.getByTestId("tab-cmd").click();
+  await page.getByTestId("cmd-run").dblclick();
+  await expect(page.getByTestId("cmd-stage")).toContainText("FAILED - what is shown below is partial", { timeout: 60000 });
+  await expect(page.getByTestId("cmd-removal-row").first()).toBeVisible();
+  expect(analyzeCalls).toBe(2); // one run: preliminary ok, refine failed
+});

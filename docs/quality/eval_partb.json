@@ -4,6 +4,11 @@
   "machine": "arm64",
   "system": "Darwin"
  },
+ "generated_with": {
+  "script": "scripts/eval_part_b.py",
+  "seeds": 5,
+  "runs": 30
+ },
  "data": "simulated scenes from the repository generator; designated truth shares the solver's simplifications",
  "keystone": {
   "per_case": {
@@ -190,8 +195,8 @@
   }
  ],
  "fast_mode_timing_s": {
-  "analyze_20_runs_s": 0.58,
-  "analyze_100_runs_s": 0.59
+  "analyze_20_runs_s": 0.59,
+  "analyze_200_runs_s": 0.59
  },
  "wall_time_s": 44.2
 }

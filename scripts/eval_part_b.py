@@ -98,7 +98,7 @@ def shoring_table() -> list[dict]:
 def timing() -> dict:
     sc = generate("staged_cavity", 0)
     out = {}
-    for runs in (20, 100):
+    for runs in (20, 200):
         t = time.monotonic()
         R.analyze(sc, {}, runs=runs, seed=0)
         out[f"analyze_{runs}_runs_s"] = round(time.monotonic() - t, 2)
@@ -118,6 +118,7 @@ def main() -> None:
             "machine": platform.machine(),
             "system": platform.system(),
         },
+        "generated_with": {"script": "scripts/eval_part_b.py", "seeds": a.seeds, "runs": a.runs},
         "data": "simulated scenes from the repository generator; designated truth shares the solver's simplifications",
         "keystone": keystone_sweep(a.seeds, a.runs),
         "shoring": shoring_table(),

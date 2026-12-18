@@ -9,10 +9,15 @@ import { esc } from "./text";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 export const FAST_RUNS = 20, REFINED_RUNS = 200;
 let scene: StructPayload | null = null, analysis: Analysis | null = null, routes: Routes | null = null, shoring: Shore | null = null;
-let stage: Stage = "idle", runId = 0;
+let stage: Stage = "idle", runId = 0, shoreMsg = "";
 
 function say(msg: string) { $("cmd-status").textContent = msg; }
-function fail(e: unknown) { const err = e as api.ApiError; $("cmd-error").textContent = err.message ?? String(e); stage = "failed"; badge(0); }
+function fail(e: unknown) {
+  const err = e as api.ApiError; $("cmd-error").textContent = err.message ?? String(e); stage = "failed";
+  const partial = analysis || routes || shoring;
+  $("cmd-stage").textContent = partial ? "FAILED - what is shown below is partial or preliminary, do not read it as final" : "FAILED";
+  $("cmd-stage").dataset.stage = "failed";
+}
 function badge(runs: number) { const b = $("cmd-stage"); b.textContent = stageBadge(stage, runs); b.dataset.stage = stage; }
 
 export function redrawCommander() {
@@ -33,7 +38,7 @@ function render(runs: number) {
     : '<li class="mut">Waiting for the routes.</li>';
   $("cmd-route-msg").textContent = routes ? `${routes.message} ${routes.notice}` : "";
   $("cmd-victim").textContent = victimText(scene?.scene.victim_m ?? null);
-  $("cmd-fos").textContent = shoring ? shoreLine(shoring) : "Waiting for the Factor of Safety.";
+  $("cmd-fos").textContent = shoring ? shoreLine(shoring) : shoreMsg || "Waiting for the Factor of Safety.";
   $("cmd-fos-note").textContent = shoring ? `${shoring.notice} ${shoring.warnings.join(" ")}` : "";
   $("cmd-plan").classList.toggle("hidden", !routes);
   redrawCommander();
@@ -41,12 +46,12 @@ function render(runs: number) {
 
 async function run() {
   const id = ++runId, btn = $("cmd-run") as HTMLButtonElement;
-  btn.disabled = true; $("cmd-error").textContent = ""; analysis = routes = shoring = null; scene = null;
+  btn.disabled = true; $("cmd-error").textContent = ""; analysis = routes = shoring = null; scene = null; shoreMsg = "";
   const live = () => id === runId;
   const t0 = performance.now(), el = () => `${((performance.now() - t0) / 1000).toFixed(1)} s`;
   try {
     stage = "scene"; say("Creating the simulated scene ...");
-    const sc = await api.structScene({ case: ($("cmd-case") as HTMLSelectElement).value, seed: Number(($("cmd-seed") as HTMLInputElement).value) || 0 });
+    const sc = await api.structScene({ case: ($("cmd-case") as HTMLSelectElement).value, seed: Math.min(Math.max(Math.trunc(Number(($("cmd-seed") as HTMLInputElement).value) || 0), 0), 2147483647) });
     if (!live()) return;
     scene = sc; $("cmd-summary").textContent = `${sc.scene.summary.name}: ${sc.scene.summary.n_elements} elements, ${Math.round(sc.scene.summary.total_mass_kg)} kg (simulated)`;
     render(0);
@@ -59,10 +64,13 @@ async function run() {
     if (!live()) return;
     render(FAST_RUNS);
     const beam = sc.scene.elements.find((e) => e.kind === "slab") ?? sc.scene.elements.find((e) => e.kind === "beam");
+    if (!beam) shoreMsg = "No beam or slab in this scene, so no Factor of Safety is computed.";
     if (beam) {
       say(`Preliminary routes after ${el()}. Factor of Safety of ${beam.id} ...`);
-      try { shoring = await api.structShore(sc.structure_id, { element_id: beam.id, rescuer_kg: 200, aftershock_pct: 10, target_fos: 2 }); } catch { shoring = null; $("cmd-fos").textContent = `${beam.id} cannot be modelled as a beam.`; }
+      let got: Shore | null = null, msg = "";
+      try { got = await api.structShore(sc.structure_id, { element_id: beam.id, rescuer_kg: 200, aftershock_pct: 10, target_fos: 2 }); } catch (e) { msg = `Not modelled: ${beam.id} - ${(e as api.ApiError).message ?? "cannot be treated as a beam"}.`; }
       if (!live()) return;
+      shoring = got; shoreMsg = msg;
     }
     render(FAST_RUNS);
     stage = "refining"; render(FAST_RUNS); say(`Preliminary result complete after ${el()}. Refining with ${REFINED_RUNS} runs ...`);

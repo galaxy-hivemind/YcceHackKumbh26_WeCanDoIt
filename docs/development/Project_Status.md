@@ -82,3 +82,9 @@ See [FEATURE_BACKLOG.md](FEATURE_BACKLOG.md) and [ROADMAP.md](ROADMAP.md). No pr
 - Short independent security review (SEC-063..072) and QA pass (QA-055..062) done; the High findings were design errors (wrong span axis, rescuer worst position, props credited with dead load, rescuer spread over the width) and are fixed. **Fixes not independently re-reviewed.**
 - Honest state: the generated cases have strong reinforced elements, so the staged roof needs no props (shear governs, large Factor). Shoring matters only for light long beams; the live test scenario is unknown. Walls, connections and ground are not checked; strengths and prop values are unreviewed. Open: SEC-065 (partly), QA-061.
 - Verified at this commit: 408 pytest, 92 Vitest, 20 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile. pytest not run under the sandbox.
+
+## ITERATION_013 update (2026-12-18, branch `feat/tactical-ui-eval-report`)
+- Status **VERIFYING**: Commander tab (staged PRELIMINARY then REFINED, evidence beside each result, limitations list from one shared source), `EVAL_REPORT.md` generated from result files (`scripts/eval_part_b.py`, `scripts/make_eval_report.py`), `DEMO_SCRIPT.md` with an end-to-end Playwright test.
+- Short security (SEC-073..078) and QA (QA-063..067) passes done; fixes applied, **not re-reviewed**.
+- Honest state: keystone F1 = 1.0 (n = 218 elements, 25 scenes) is agreement with the generator's own truth, not field performance. Fast mode is staged, not faster. Victim position is the scene's, not Part A's estimate. First-viewer readability check not run. CNN (010) and sentinel (012) not built.
+- Verified at this commit: 416 pytest, 95 Vitest, 23 Playwright (4 skipped screenshot specs), ruff and tsc clean; Vitest and Playwright also pass under the outbound-deny sandbox profile (pytest not run under it).
