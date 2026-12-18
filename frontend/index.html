@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SUB-SURFACE — Localization</title>
+<style>
+  :root { --bg:#0f1318; --panel:#171d25; --line:#2a3340; --text:#e6edf3; --mut:#93a1b2; --ok:#3fb950; --warn:#e3b341; --bad:#f85149; --acc:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 system-ui, sans-serif; height:100vh; display:grid;
+         grid-template-rows:auto 1fr auto; grid-template-columns:260px 1fr 340px; grid-template-areas:"top top top" "left main right" "bot bot bot"; }
+  header { grid-area:top; padding:6px 12px; background:#1c2430; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; }
+  header b { letter-spacing:.08em; }
+  #notice { color:var(--warn); font-size:12px; }
+  #offline { margin-left:auto; font-size:12px; color:var(--mut); }
+  aside, section { padding:10px; overflow:auto; background:var(--panel); border-right:1px solid var(--line); }
+  #left { grid-area:left; } #right { grid-area:right; border-right:0; border-left:1px solid var(--line); }
+  #main { grid-area:main; position:relative; padding:0; background:#0b0e12; }
+  #bottom { grid-area:bot; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px; background:var(--panel); border-top:1px solid var(--line); }
+  canvas.plot { width:100%; height:130px; background:#0b0e12; border:1px solid var(--line); }
+  #view { width:100%; height:100%; display:block; }
+  label { display:block; margin:6px 0 2px; color:var(--mut); font-size:12px; }
+  input, select, button { width:100%; padding:6px; background:#0b0e12; color:var(--text); border:1px solid var(--line); border-radius:4px; font:inherit; }
+  button { background:var(--acc); color:#04121f; font-weight:600; cursor:pointer; margin-top:10px; padding:10px; }
+  button.secondary { background:#243040; color:var(--text); }
+  button:disabled { opacity:.5; cursor:wait; }
+  h3 { margin:12px 0 4px; font-size:13px; color:var(--mut); text-transform:uppercase; letter-spacing:.06em; }
+  .badge { display:inline-block; padding:4px 10px; border-radius:4px; font-weight:700; border:2px solid; }
+  .DETECTED { color:var(--ok); border-color:var(--ok); } .NO_DETECTION, .INSUFFICIENT_DATA { color:var(--warn); border-color:var(--warn); }
+  .INVALID_INPUT { color:var(--bad); border-color:var(--bad); }
+  table { border-collapse:collapse; width:100%; font-size:12px; } td, th { padding:2px 4px; border-bottom:1px solid var(--line); text-align:left; }
+  .warn { color:var(--warn); } .err { color:var(--bad); } .mut { color:var(--mut); } code { font-size:12px; }
+  .legend span { display:inline-block; margin-right:10px; font-size:12px; } .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:4px; }
+</style>
+</head>
+<body>
+<header>
+  <b>SUB-SURFACE</b><span>Victim localization</span>
+  <span id="notice" data-testid="notice">Decision-support estimate from a prototype. Not a certified safety assessment.</span>
+  <span id="offline">Local only · no network resources</span>
+</header>
+<aside id="left">
+  <h3>Synthetic source (ground truth)</h3>
+  <label>x (m)</label><input id="x" type="number" value="3" step="0.5" />
+  <label>y (m)</label><input id="y" type="number" value="-2" step="0.5" />
+  <label>depth (m)</label><input id="depth" type="number" value="5" min="0.5" max="30" step="0.5" />
+  <label>SNR (dB, in-band, whole record)</label><input id="snr" type="number" value="-5" step="1" />
+  <label>noise</label><select id="noise"><option>white</option><option>flood</option><option>generator</option></select>
+  <label>seed</label><input id="seed" type="number" value="1" min="0" />
+  <label><input id="noiseonly" type="checkbox" style="width:auto" /> empty rubble (noise only)</label>
+  <h3>Analysis assumptions</h3>
+  <label>assumed velocity mean (m/s)</label><input id="vmean" type="number" value="3000" />
+  <label>velocity std (m/s)</label><input id="vstd" type="number" value="300" />
+  <button id="run" data-testid="run">Generate &amp; analyse</button>
+  <label style="margin-top:14px">…or analyse a recording file (.npz)</label>
+  <input id="file" type="file" accept=".npz" />
+  <button id="runfile" class="secondary">Analyse file</button>
+  <h3>Legend</h3>
+  <div class="legend"><span><i class="dot" style="background:#3fb950"></i>true source</span><span><i class="dot" style="background:#f85149"></i>estimate</span>
+  <span><i class="dot" style="background:#58a6ff"></i>sensor</span><span><i class="dot" style="background:#e3b341"></i>probability cloud</span></div>
+</aside>
+<section id="main"><canvas id="view" data-testid="view"></canvas></section>
+<section id="right">
+  <div id="status" data-testid="status"><span class="mut">Run an analysis.</span></div>
+  <div id="result"></div>
+</section>
+<section id="bottom">
+  <div><label>channel <select id="chan"></select></label><canvas id="wave" class="plot"></canvas></div>
+  <div><label>spectrum (shaded = analysis band)</label><canvas id="spec" class="plot"></canvas></div>
+</section>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
