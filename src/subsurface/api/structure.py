@@ -64,6 +64,10 @@ class PerceiveRequest(BaseModel):
     size: StrictInt = PS.PATCH
     patches_b64: StrictStr = Field(max_length=PS.MAX_PATCHES * PS.PATCH * PS.PATCH * 4 + 64)
     threshold: StrictFloat | StrictInt = PS.DEFAULT_THRESHOLD
+    # ITERATION_014: where the patches came from in the photo's tile grid (all three or none; validated in the service)
+    grid_cols: StrictInt | None = None
+    grid_rows: StrictInt | None = None
+    tile_ids: list[StrictInt] | None = Field(default=None, max_length=PS.MAX_PATCHES)
 
 
 _perceiver = None
@@ -238,8 +242,15 @@ def perceive_photo(sid: str, req: PerceiveRequest):
     if not _perceive_slot.acquire(blocking=False):
         raise HTTPException(status_code=503, detail={"code": E.BUSY, "message": "server busy, try again"})
     try:
+        given = [req.grid_cols is not None, req.grid_rows is not None, req.tile_ids is not None]
+        if any(given) and not all(given):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": E.BAD_PARAMETER, "message": "grid_cols, grid_rows and tile_ids go together"},
+            )
+        grid = PS.validate_grid(req.grid_cols, req.grid_rows, req.tile_ids, req.n_patches) if all(given) else None
         patches = PS.decode_patches(req.patches_b64, req.n_patches, req.size)
-        out = PS.perceive(_model(), patches, float(req.threshold))
+        out = PS.perceive(_model(), patches, float(req.threshold), grid=grid)
     finally:
         _perceive_slot.release()
     out["structure_id"] = sid

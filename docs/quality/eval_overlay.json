@@ -1,0 +1,59 @@
+{
+ "split": "test",
+ "n_photos": 149,
+ "n_photos_in_range": 149,
+ "tile_threshold": 0.7,
+ "rule": "tile shaded if photo usable-by-range, whole-photo rule fired, tile probability >= tile_threshold",
+ "truth": "same-class annotated box covers >= 50% of the tile (strict); any overlap (lenient)",
+ "caveat": "CODEBRIM boxes are coarse; overlap is a rough proxy. Bridge photos only; not collapsed buildings.",
+ "classes": {
+  "spalling": {
+   "n_shaded_tiles": 2023,
+   "n_photos_with_shading": 73,
+   "overlay_precision": 0.7415,
+   "overlay_precision_ci95": [
+    0.617,
+    0.831
+   ],
+   "overlay_precision_lenient": 0.7538,
+   "overlay_recall": 0.3418,
+   "n_annotated_tiles": 4389,
+   "weak_hits": {
+    "n_tiles": 65,
+    "precision": 0.1538
+   }
+  },
+  "exposed_rebar": {
+   "n_shaded_tiles": 1004,
+   "n_photos_with_shading": 45,
+   "overlay_precision": 0.8078,
+   "overlay_precision_ci95": [
+    0.682,
+    0.898
+   ],
+   "overlay_precision_lenient": 0.8157,
+   "overlay_recall": 0.209,
+   "n_annotated_tiles": 3880,
+   "weak_hits": {
+    "n_tiles": 96,
+    "precision": 0.2396
+   }
+  },
+  "corrosion_stain": {
+   "n_shaded_tiles": 1253,
+   "n_photos_with_shading": 95,
+   "overlay_precision": 0.6864,
+   "overlay_precision_ci95": [
+    0.564,
+    0.787
+   ],
+   "overlay_precision_lenient": 0.7231,
+   "overlay_recall": 0.2338,
+   "n_annotated_tiles": 3678,
+   "weak_hits": {
+    "n_tiles": 0,
+    "precision": null
+   }
+  }
+ }
+}

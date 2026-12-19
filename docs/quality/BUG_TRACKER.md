@@ -93,3 +93,7 @@ Not verified by the QA agent: Playwright/Vitest/build (we ran them, see TEST_REP
 | QA-070 | Low | 010: 100-megapixel guard runs after decode | Open | Client-side only; header-size pre-check or resized decode not done |
 | QA-071 | Info | 010: no accuracy measured separately for 75 to 149 or 151 to 192 tile photos; precision only measured near 150 tiles | Open | Documented; rule outside 75 to 192 tiles refuses |
 | QA-072 | Info | 010: retraining determinism not re-run; split-leakage tests added (skip if CODEBRIM patches are absent) | Open | Recorded model checksum matches the evaluation JSON |
+| QA-073 | Medium | 014: a body containing NaN or Infinity gave 500 (FastAPI echoed the input into the 422 answer); pre-existing, inherited by the new fields | Fixed | `RequestValidationError` handler answers location and message only; test |
+| QA-074 | Low | 014: server does not require tile ids to equal the stride rule | Accepted | Ids only choose where to draw; local app |
+| QA-075 | Medium | 014: evaluation script had no once-only guard for the test split | Fixed | See SEC-088 |
+| QA-076 | Low | 014: `ruff format --check` reported a file | Open | Not identified; `ruff check` is clean |

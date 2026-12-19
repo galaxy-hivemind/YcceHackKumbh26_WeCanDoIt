@@ -171,3 +171,7 @@ Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Med
 | SEC-084 | Low | 010: browser decodes a huge-dimension image before checking size | Fixed | Rejected above 100 megapixels after decode (client-side only; the decode itself is not avoided) |
 | SEC-085 | Info | 010: `source:"ai"` is client-asserted on PATCH /sheet | Accepted | Local single-user tool; the label is a convention, not integrity |
 | SEC-086 | Info | 010: weights absent on fresh clone (non-commercial data), checksum is corruption check only; explicit allow_pickle in eval script | Fixed / documented | `MODEL_MISSING` typed error; D-025; `allow_pickle=False` explicit |
+| SEC-087 | Medium | 014: caveat quoted patch-level recall (0.36 to 0.48) while the overlay itself covers only 21% to 34% of annotated tiles | Fixed | Caveat states 21% to 34%; test pins it to `eval_overlay.json` |
+| SEC-088 | Low | 014: evaluation script could overwrite the test result; tune run shared the output path | Fixed | Tune writes to `data/cache`; existing result needs `--force` |
+| SEC-089 | Low | 014: failed second read left the previous photo and suggestions visible | Fixed | Cleared before the request; Playwright test |
+| SEC-090 | Info | 014: comment said the photo stays in the tab although 32 x 32 tiles go to the local server | Fixed | Wording corrected |

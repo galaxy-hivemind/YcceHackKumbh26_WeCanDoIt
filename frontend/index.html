@@ -54,6 +54,8 @@
   #structure { flex:1; min-height:0; overflow:auto; padding:8px 12px; }
   #st-top { display:grid; grid-template-columns:230px 1fr; gap:10px; }
   #st-plan { width:100%; height:260px; border:1px solid var(--line); border-radius:4px; background:#0e141b; margin-top:8px; }
+  #st-ov-list button { width:auto; margin:2px 4px 2px 0; padding:1px 6px; font-size:11px; } #st-ov-list button.on { outline:2px solid #fff; }
+  .ov-sw { display:inline-block; width:22px; height:14px; vertical-align:middle; margin-right:6px; }
   #st-canvas { width:100%; height:230px; border:1px solid var(--line); border-radius:4px; background:#0e141b; }
   #st-summary { font-size:12px; color:var(--mut); margin-bottom:4px; }
   #st-warnings { margin:4px 0; padding-left:18px; font-size:12px; color:var(--warn); }
@@ -209,6 +211,20 @@
       <label style="margin:0">minimum measured precision <input id="st-photo-thr" type="number" min="0.55" max="0.99" step="0.05" value="0.70" data-testid="st-photo-thr" style="width:70px" /></label>
       <button id="st-photo-run" class="secondary" data-testid="st-photo-run" disabled>Read photo (suggestions only)</button>
       <div id="st-photo-msg" class="mut" data-testid="st-photo-msg" role="status"></div>
+      <figure id="st-ov" data-testid="st-ov" hidden style="margin:6px 0">
+        <div id="st-ov-wrap" style="position:relative;display:inline-block;max-width:100%;line-height:0">
+          <canvas id="st-ov-photo" data-testid="st-ov-photo" style="max-width:100%;height:auto;border:1px solid var(--line);border-radius:4px"></canvas>
+          <canvas id="st-ov-layer" data-testid="st-ov-layer" role="img" style="position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair"></canvas>
+        </div>
+        <div id="st-ov-tip" class="mut" data-testid="st-ov-tip" role="status" style="min-height:1.3em"></div>
+        <figcaption>
+          <div id="st-ov-legend" data-testid="st-ov-legend"></div>
+          <div id="st-ov-status" class="mut" data-testid="st-ov-status"></div>
+          <div id="st-ov-caveat" class="warn" data-testid="st-ov-caveat"></div>
+          <div id="st-ov-rel" class="mut" data-testid="st-ov-rel"></div>
+          <div id="st-ov-list" data-testid="st-ov-list"></div>
+        </figcaption>
+      </figure>
       <ul id="st-photo-list" class="nolist" data-testid="st-photo-list"></ul>
       <div id="st-photo-note" class="warn" data-testid="st-photo-note"></div>
     </div>

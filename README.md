@@ -2,7 +2,9 @@
 
 Zero-connectivity under-debris life localization and structural bearing-capacity OS — HackKumbh 2026, YCCE Nagpur. Offline-first rescue **decision-support** prototype (not a certified safety assessment).
 
-**Status:** ITERATION_001 (victim localization on synthetic data) implemented on branch `feat/victim-localization`; not merged. See `docs/development/Project_Status.md`.
+**Start here:** open [`docs/interactive-readme.html`](docs/interactive-readme.html) in any browser (one offline file: pipeline you can click through, the photo-reader numbers, a confidence slider, copy-paste run commands). Every measured figure is in [`EVAL_REPORT.md`](EVAL_REPORT.md), generated from recorded results.
+
+**Status (2026-12-19):** Part A (victim localization, knock detector, decoy rejection) and Part B (scene and feature sheet, keystone ranking, cavity routes, shoring and Factor of Safety, Commander screen, photo reader with on-picture overlay) are implemented. See `docs/development/Project_Status.md` for what is verified and what is not. Everything is a decision-support prototype on simulated data; nothing is a certified safety assessment.
 
 ## For developers
 - Read `CLAUDE.md` (rules for every Claude Code session) and `docs/collaboration/TEAM_WORKFLOW.md`.

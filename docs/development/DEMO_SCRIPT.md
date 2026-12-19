@@ -23,3 +23,10 @@ what is simulated. This is decision support for rescuer judgement; never call a 
 ## What not to claim
 Real-site performance, certified safety, a confirmed survivor, a perception model (ITERATION_010 is not built), or
 that the Factor of Safety covers walls or connections. The limitations list in the Commander tab is the honest summary.
+
+## Photo overlay (ITERATION_014)
+1. Structure tab, make a scene, choose a bridge or wall photo (not a dataset photo from the repository: none is stored), press "Read photo".
+2. Show the shaded tiles and the legend: each class has its own colour, pattern and outline; the legend gives the whole-photo precision with its interval.
+3. Hover a tile: the text says "tile probability" for that one tile. Click a suggestion row: the other classes dim. Escape clears.
+4. Read the line under the picture: "Unshaded does not mean undamaged"; point at the measured overlay reliability.
+5. Upload a dark or blurred photo: the photo is shown with no highlights and the reason.

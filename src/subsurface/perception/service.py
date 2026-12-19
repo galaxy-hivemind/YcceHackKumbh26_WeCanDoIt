@@ -83,6 +83,15 @@ def _item(field, value, conf, thr, note, status=None):
     }
 
 
+def stride_ids(total: int, take: int) -> list[int]:
+    """Grid indices kept when `total` tiles are strided down to `take`: floor(k * total / take), integer arithmetic.
+
+    The browser (`tilePatches` in frontend/src/photo.ts) uses the same rule; a shared fixture test pins both."""
+    if not (1 <= take <= total):
+        raise ValueError("need 1 <= take <= total")
+    return [(k * total) // take for k in range(take)]
+
+
 def presence(pd: np.ndarray, name: str) -> tuple[bool, float, float]:
     """Whole-photo rule: (present, measured photo-level precision, share of tiles positive). pd is (n_tiles, 5)."""
     k = PRESENCE_MIN_TILES.get(name)
@@ -93,8 +102,100 @@ def presence(pd: np.ndarray, name: str) -> tuple[bool, float, float]:
     return n_pos >= max(1, round(k * n / REFERENCE_TILES)), PHOTO_PRECISION[name], n_pos / n
 
 
+MAX_GRID = 15  # 480 px long side / 32
+OVERLAY_CLASSES = (("spalling", "spalling"), ("exposed_rebar", "exposed_rebar"), ("corrosion_stain", "corrosion"))
+OVERLAY_CAVEAT = (
+    "Unshaded does not mean undamaged. On held-out bridge photos the shaded tiles covered only about 21% to 34% of the "
+    "tiles annotated as defects, so most defects were missed, and the model is not validated on collapsed buildings. "
+    "Cracks are not detected from photos."
+)
+# Measured on the held-out CODEBRIM test photos by scripts/eval_overlay_precision.py (docs/quality/eval_overlay.json):
+# share of SHADED tiles that overlap an annotated box of the same class (>= 50% of the tile); interval resamples photos.
+# Pinned to the JSON by a test. Bridge photos only; CODEBRIM boxes are coarse.
+OVERLAY_PRECISION = {
+    "spalling": {"value": 0.7415, "ci95": (0.617, 0.831), "n_tiles": 2023, "n_photos": 73},
+    "exposed_rebar": {"value": 0.8078, "ci95": (0.682, 0.898), "n_tiles": 1004, "n_photos": 45},
+    "corrosion_stain": {"value": 0.6864, "ci95": (0.564, 0.787), "n_tiles": 1253, "n_photos": 95},
+}
+
+
+def validate_grid(cols, rows, ids, n: int) -> tuple[int, int, list[int]]:
+    """Check the browser's tile grid description at the boundary (all strict integers, bounded, sorted, unique)."""
+
+    def strict(v):
+        return isinstance(v, int) and not isinstance(v, bool)
+
+    if not (strict(cols) and strict(rows) and 1 <= cols <= MAX_GRID and 1 <= rows <= MAX_GRID):
+        raise _bad(f"grid_cols and grid_rows must be whole numbers from 1 to {MAX_GRID}", E.BAD_PARAMETER)
+    total = cols * rows
+    if not isinstance(ids, (list, tuple)) or len(ids) > MAX_PATCHES or len(ids) != n:
+        raise _bad("tile_ids must be a list with one entry per patch", E.SHAPE_MISMATCH)
+    if n != min(total, MAX_PATCHES):
+        raise _bad("the number of patches does not match the grid", E.SHAPE_MISMATCH)
+    prev = -1
+    for t in ids:
+        if not strict(t) or not (0 <= t < total) or t <= prev:
+            raise _bad("tile_ids must be whole numbers inside the grid, strictly increasing", E.BAD_PARAMETER)
+        prev = t
+    return cols, rows, list(ids)
+
+
+def build_overlay(pd, grid, shown_reason: dict, tile_threshold: float = TILE_THRESHOLD) -> dict:
+    """Per-tile hits of the classes the whole-photo rule accepted. `shown_reason[class]` is None when shown,
+    otherwise the plain-language reason it is not. `pd` may be None (photo not scored): then nothing is listed."""
+    cols, rows, ids = grid
+    classes = []
+    for cls, field in OVERLAY_CLASSES:
+        j = DEFECTS.index(cls)
+        # array comparison, as `presence` and the evaluation do (float32 against the threshold)
+        hit_idx = [] if pd is None else np.flatnonzero(pd[:, j] >= tile_threshold).tolist()
+        reason = shown_reason[cls]
+        lo, hi = PHOTO_PRECISION_CI95[cls]
+        tiles = (
+            [
+                {"id": ids[i], "row": ids[i] // cols, "col": ids[i] % cols, "p": round(float(pd[i, j]), 3)}
+                for i in hit_idx
+            ]
+            if reason is None
+            else []
+        )
+        op = OVERLAY_PRECISION[cls]
+        classes.append(
+            {
+                "class": cls,
+                "field": field,
+                "shown": reason is None,
+                "reason": reason or "shown: the whole-photo rule fired and the suggestion passed your threshold",
+                "n_hits": len(hit_idx),
+                "photo_precision": PHOTO_PRECISION[cls],
+                "photo_precision_ci95": [lo, hi],
+                "overlay_precision": {
+                    "value": op["value"],
+                    "ci95": list(op["ci95"]),
+                    "n_tiles": op["n_tiles"],
+                    "n_photos": op["n_photos"],
+                },
+                "tiles": tiles,
+            }
+        )
+    return {
+        "tile_px": PATCH,
+        "grid_cols": cols,
+        "grid_rows": rows,
+        "n_examined": len(ids),
+        "n_grid_cells": cols * rows,
+        "tile_threshold": tile_threshold,
+        "caveat": OVERLAY_CAVEAT,
+        "classes": classes,
+    }
+
+
 def perceive(
-    model: Perceiver, patches: np.ndarray, threshold: float = DEFAULT_THRESHOLD, gate: dict | None = None
+    model: Perceiver,
+    patches: np.ndarray,
+    threshold: float = DEFAULT_THRESHOLD,
+    gate: dict | None = None,
+    grid: tuple[int, int, list[int]] | None = None,
 ) -> dict:
     if (
         isinstance(threshold, bool)
@@ -111,8 +212,14 @@ def perceive(
         "notice": NOTICE,
         "n_patches": int(len(patches)),
         "domain_gap": DOMAIN_GAP,
+        "overlay": None,
     }
+    if grid is not None and len(grid[2]) != len(patches):
+        raise _bad("tile_ids must have one entry per patch", E.SHAPE_MISMATCH)
     if not q["usable"]:
+        if grid is not None:
+            why = "the photo is not usable: " + "; ".join(q["reasons"])
+            out["overlay"] = build_overlay(None, grid, {c: why for c, _ in OVERLAY_CLASSES})
         out["message"] = "Photo not usable (" + "; ".join(q["reasons"]) + "). Nothing was filled; take another photo."
         return out
     pr = model.predict(patches)
@@ -195,4 +302,23 @@ def perceive(
         out.get("message")
         or "Suggestions are below; anything not detected with enough confidence is left empty for a person."
     )
+    if grid is not None:
+        status = {s["field"]: s["status"] for s in out["suggestions"]}
+        reasons: dict = {}
+        for cls, field in OVERLAY_CLASSES:
+            here, conf, _ = presence(pd, cls)
+            n_hits = int((pd[:, DEFECTS.index(cls)] >= TILE_THRESHOLD).sum())
+            if not in_range:
+                reasons[cls] = (
+                    f"the photo gave {n_tiles} tiles; the rule was only measured for "
+                    f"{MIN_MEASURED_TILES} to {MAX_MEASURED_TILES}"
+                )
+            elif cls not in PRESENCE_MIN_TILES or not here:
+                need = max(1, round(PRESENCE_MIN_TILES[cls] * n_tiles / REFERENCE_TILES))
+                reasons[cls] = f"{n_hits} tiles reached {TILE_THRESHOLD:.2f} but at least {need} are needed; not shown"
+            elif status.get(field) != "suggested":
+                reasons[cls] = f"the measured precision {conf:.2f} is below the minimum you set ({threshold:.2f})"
+            else:
+                reasons[cls] = None
+        out["overlay"] = build_overlay(pd, grid, reasons)
     return out

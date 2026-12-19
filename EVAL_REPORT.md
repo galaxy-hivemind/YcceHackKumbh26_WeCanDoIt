@@ -113,6 +113,16 @@ Whole-photo rule (what the sheet uses): a defect counts as present when at least
 
 Photo truth = at least one annotated box of that class; annotation may be incomplete, so some false positives may be missed defects.
 
+Photo overlay (ITERATION_014): the app draws the tiles that led to a suggestion on the photo itself. Only tiles at or above 0.70 are drawn, only for classes whose whole-photo rule fired. Reliability of the drawn tiles on the same held-out test photos (a drawn tile is correct when an annotated box of the same class covers at least half of it; intervals resample whole photos):
+
+| Defect | Tiles drawn | Photos | Drawn tiles that overlap an annotated defect (95% interval) | Lenient overlap | Annotated tiles that are drawn |
+|---|---|---|---|---|---|
+| spalling | 2023 | 73 | 0.74 (0.62 to 0.83) | 0.75 | 0.34 |
+| exposed_rebar | 1004 | 45 | 0.81 (0.68 to 0.90) | 0.82 | 0.21 |
+| corrosion_stain | 1253 | 95 | 0.69 (0.56 to 0.79) | 0.72 | 0.23 |
+
+Weak hits (tiles at or above 0.70 in photos where the rule did not fire) are never drawn; their overlap rate is lower: spalling 0.15 (65 tiles), exposed_rebar 0.24 (96 tiles). CODEBRIM boxes are coarse, so overlap is a rough proxy, and most annotated tiles are not drawn: an undrawn tile does not mean undamaged.
+
 Cracks: recall 0.01 on real photos, i.e. no useful crack detection (thin lines are lost in a 32-pixel tile). Crack pattern and width are never filled.
 
 Degraded copies of the same real test patches (blur, dust, low light), accuracy per defect:
@@ -174,3 +184,4 @@ Not validated: collapsed buildings, brick, steel or timber photos, whole-photo (
 | `docs/quality/eval_partb.json` | `7e6b9a30ab32608d9c5b4b67c8bf82b2f42ab38b33c8dfb458ef91c01be727e6` |
 | `docs/quality/eval_perception.json` | `54fd44212fe5528b906253892e54f654b1e85a6a62c66da5b0767196cdc329ed` |
 | `docs/quality/eval_perception_images.json` | `4159f83ddf6c1c1e45cc915950795c44f3bd4a968000d2fbc84078fbd884ffed` |
+| `docs/quality/eval_overlay.json` | `71ca9fa3db3edae6dbae1d6667fd6e64ed0b9068ae7e04d2c451bb22f0e2ebe2` |
