@@ -13,15 +13,19 @@ export function scaledSize(w: number, h: number): { w: number; h: number } {
 }
 
 /** Non-overlapping 32 x 32 tiles of RGBA pixels, evenly strided down to at most `max` tiles. Returns raw RGB bytes. */
-export function tilePatches(rgba: Uint8ClampedArray | Uint8Array, w: number, h: number, max = MAX_PATCHES): { n: number; bytes: Uint8Array } {
+export interface Tiled { n: number; bytes: Uint8Array; cols: number; rows: number; ids: number[] }
+export function tilePatches(rgba: Uint8ClampedArray | Uint8Array, w: number, h: number, max = MAX_PATCHES): Tiled {
   if (rgba.length !== w * h * 4) throw new Error("pixel buffer does not match the image size");
   const cols = Math.floor(w / PATCH), rows = Math.floor(h / PATCH), total = cols * rows;
   if (total < MIN_PATCHES) throw new Error(`the photo is too small: at least ${MIN_PATCHES} patches of ${PATCH} x ${PATCH} pixels are needed`);
-  const take = Math.min(total, max), stride = total / take;
+  const take = Math.min(total, max);
   const out = new Uint8Array(take * PATCH * PATCH * 3);
   let o = 0;
+  const ids: number[] = [];
   for (let k = 0; k < take; k++) {
-    const t = Math.floor(k * stride), tx = (t % cols) * PATCH, ty = Math.floor(t / cols) * PATCH;
+    const t = Math.floor((k * total) / take);
+    ids.push(t);
+    const tx = (t % cols) * PATCH, ty = Math.floor(t / cols) * PATCH;
     for (let y = 0; y < PATCH; y++) {
       for (let x = 0; x < PATCH; x++) {
         const i = ((ty + y) * w + tx + x) * 4;
@@ -29,7 +33,7 @@ export function tilePatches(rgba: Uint8ClampedArray | Uint8Array, w: number, h: 
       }
     }
   }
-  return { n: take, bytes: out };
+  return { n: take, bytes: out, cols, rows, ids };
 }
 
 export function toBase64(bytes: Uint8Array): string {
@@ -39,7 +43,9 @@ export function toBase64(bytes: Uint8Array): string {
 }
 
 export interface Suggestion { field: string; value: string | number | boolean | null; confidence: number; band: string; status: "suggested" | "ask_the_soldier"; note: string }
+import type { Overlay } from "./overlay";
 export interface Perceived {
+  overlay: Overlay | null;
   structure_id: string; quality: { usable: boolean; reasons: string[]; metrics: Record<string, number> }; threshold: number;
   suggestions: Suggestion[]; observations: { field: string; text: string; confidence: number }[]; notice: string; message: string; n_patches: number; domain_gap: string;
 }

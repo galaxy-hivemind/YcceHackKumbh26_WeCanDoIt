@@ -18,6 +18,7 @@ SOURCES = {
     "partb": "docs/quality/eval_partb.json",
     "perc": "docs/quality/eval_perception.json",
     "img": "docs/quality/eval_perception_images.json",
+    "ovl": "docs/quality/eval_overlay.json",
 }
 HEADLINE_CELLS = ("-5.0dB/white", "-7.5dB/white", "-10.0dB/white", "-10.0dB/flood")
 MODES = ("strict", "sensitive", "recall")
@@ -299,6 +300,43 @@ def build_report(root: Path) -> tuple[str, list[dict]]:
     w("")
     w(
         "Photo truth = at least one annotated box of that class; annotation may be incomplete, so some false positives may be missed defects."
+    )
+    w("")
+    ol = data["ovl"]["json"]
+    w(
+        "Photo overlay (ITERATION_014): the app draws the tiles that led to a suggestion on the photo itself. Only tiles at or above 0.70 are drawn, only for classes whose whole-photo rule fired. Reliability of the drawn tiles on the same held-out test photos (a drawn tile is correct when an annotated box of the same class covers at least half of it; intervals resample whole photos):"
+    )
+    w("")
+    w(
+        "| Defect | Tiles drawn | Photos | Drawn tiles that overlap an annotated defect (95% interval) | Lenient overlap | Annotated tiles that are drawn |"
+    )
+    w("|---|---|---|---|---|---|")
+    for name, e in ol["classes"].items():
+        p = ["classes", name]
+        lo, hi = e["overlay_precision_ci95"]
+        w(
+            "| "
+            + " | ".join(
+                [
+                    name,
+                    f.val("ovl", p + ["n_shaded_tiles"], str(e["n_shaded_tiles"])),
+                    f.val("ovl", p + ["n_photos_with_shading"], str(e["n_photos_with_shading"])),
+                    f"{f.val('ovl', p + ['overlay_precision'], _num(e['overlay_precision']))} ({lo:.2f} to {hi:.2f})",
+                    f.val("ovl", p + ["overlay_precision_lenient"], _num(e["overlay_precision_lenient"])),
+                    f.val("ovl", p + ["overlay_recall"], _num(e["overlay_recall"])),
+                ]
+            )
+            + " |"
+        )
+    w("")
+    w(
+        "Weak hits (tiles at or above 0.70 in photos where the rule did not fire) are never drawn; their overlap rate is lower: "
+        + ", ".join(
+            f"{n} {f.val('ovl', ['classes', n, 'weak_hits', 'precision'], _num(e['weak_hits']['precision']))} ({e['weak_hits']['n_tiles']} tiles)"
+            for n, e in ol["classes"].items()
+            if e["weak_hits"]["precision"] is not None
+        )
+        + ". CODEBRIM boxes are coarse, so overlap is a rough proxy, and most annotated tiles are not drawn: an undrawn tile does not mean undamaged."
     )
     w("")
     cr = cb["clean"]["defects"]["crack"]

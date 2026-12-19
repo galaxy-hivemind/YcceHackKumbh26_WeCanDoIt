@@ -4,7 +4,8 @@ import type { Analysis, FieldDef, Routes, Shore, SheetView, StructPayload } from
 import { fitBounds, makeProjector, niceStep } from "./layout";
 import { MATERIAL_FILL, ROUTE_COLOURS, hull2d, routeSummary, shoreSummary, STATUS_COLOUR, confidenceBand, fieldEditPayload, pct, rankingRow, sideOutlines, sourceLabel, whatIfSummary } from "./structure";
 import { esc } from "./text";
-import { MAX_PHOTO_BYTES, scaledSize, suggestionText, tilePatches, toBase64, type Perceived } from "./photo";
+import { MAX_PHOTO_BYTES, scaledSize, suggestionText, tilePatches, toBase64, type Perceived, type Tiled } from "./photo";
+import * as ov from "./overlay";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const MAX_SCENE_FILE = 2 * 1024 * 1024;
@@ -146,6 +147,7 @@ function renderScene(p: StructPayload) {
   $("st-warnings").innerHTML = p.warnings.map((w) => `<li>${esc(w)}</li>`).join("");
   showError("");
   analysis = null; highlight = new Set(); routes = null; shoring = null;
+  clearOverlay();
   $("st-shore-out").textContent = ""; $("st-shore-note").classList.add("hidden");
   $("st-plan").classList.add("hidden"); $("st-routes-out").textContent = ""; $("st-routes-list").innerHTML = "";
   for (const id of ["st-rank", "st-sens", "st-damage", "st-whatif-out", "st-status"]) $(id).innerHTML = "";
@@ -157,9 +159,97 @@ function renderScene(p: StructPayload) {
   renderSheet(p.sheet);
 }
 
+// ---- ITERATION_014: the photo with the tiles that led to each suggestion drawn on it. The photo stays in this tab only. ----
+let ovRun = 0;
+let ovState: { model: ov.Model; w: number; h: number; focusClass: string | null; focusTile: number | null } | null = null;
+
+function clearOverlay() {
+  ovRun++; ovState = null;
+  const fig = $("st-ov"); fig.hidden = true;
+  for (const id of ["st-ov-tip", "st-ov-legend", "st-ov-status", "st-ov-caveat", "st-ov-rel", "st-ov-list"]) $(id).textContent = "";
+  for (const id of ["st-ov-photo", "st-ov-layer"]) { const c = $(id) as HTMLCanvasElement; c.width = 1; c.height = 1; }
+}
+function redrawOverlay() {
+  if (!ovState) return;
+  const cv = $("st-ov-layer") as HTMLCanvasElement, ctx = cv.getContext("2d");
+  if (!ctx) return;
+  ov.draw(ctx, ovState.model, ovState.w, ovState.h, ovState.focusClass, ovState.focusTile);
+  document.querySelectorAll("#st-photo-list li[data-field]").forEach((li) => li.setAttribute("aria-pressed", String(ovState!.focusClass !== null && (li as HTMLElement).dataset.cls === ovState!.focusClass)));
+  document.querySelectorAll("#st-ov-list button").forEach((b) => b.classList.toggle("on", Number((b as HTMLElement).dataset.id) === ovState!.focusTile));
+}
+function showTile(id: number | null) {
+  if (!ovState) return;
+  ovState.focusTile = id;
+  const hits = id === null ? undefined : ovState.model.byId.get(id);
+  $("st-ov-tip").textContent = id !== null && hits ? ov.tileText(id, ovState.model.cols, hits) : "";
+  redrawOverlay();
+}
+function renderOverlay(r: Perceived, photo: HTMLCanvasElement | null) {
+  clearOverlay();
+  const fig = $("st-ov");
+  if (!photo) return;
+  const run = ovRun;
+  fig.hidden = false;
+  const base = $("st-ov-photo") as HTMLCanvasElement, layer = $("st-ov-layer") as HTMLCanvasElement;
+  base.width = layer.width = photo.width; base.height = layer.height = photo.height;
+  try { base.getContext("2d")!.drawImage(photo, 0, 0); } catch { $("st-ov-status").textContent = "The picture overlay is unavailable in this browser; the suggestions below still apply."; return; }
+  const o = r.overlay;
+  if (!o || !Array.isArray(o.classes)) { $("st-ov-status").textContent = "Overlay not available for this answer."; $("st-ov-caveat").textContent = r.notice; return; }
+  const model = ov.buildModel(o);
+  if (run !== ovRun) return;
+  ovState = { model, w: photo.width, h: photo.height, focusClass: null, focusTile: null };
+  layer.setAttribute("aria-label", ov.ariaSummary(model));
+  $("st-ov-caveat").textContent = o.caveat;
+  $("st-ov-rel").textContent = ov.reliabilityText(o);
+  const legend = $("st-ov-legend"); legend.textContent = "";
+  for (const c of o.classes) {
+    const st = ov.styleOf(c.class), line = document.createElement("div");
+    const sw = document.createElement("span"); sw.className = "ov-sw";
+    sw.style.background = st.pattern === "hatch" ? `repeating-linear-gradient(45deg, ${st.color} 0 2px, ${st.color}33 2px 6px)` : st.pattern === "cross" ? `repeating-linear-gradient(45deg, ${st.color} 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(-45deg, ${st.color} 0 1.5px, ${st.color}33 1.5px 6px)` : `radial-gradient(${st.color} 1.5px, ${st.color}33 2px) 0 0/6px 6px`;
+    sw.style.border = `2px ${st.outline} ${st.color}`;
+    line.append(sw, document.createTextNode(ov.legendLabel(c) + (c.shown ? ` - ${c.tiles.length} tiles shaded` : ` - not shown: ${c.reason}`)));
+    legend.append(line);
+  }
+  $("st-ov-status").textContent = model.shown.length ? `Shaded: ${model.list.length} tile hit${model.list.length === 1 ? "" : "s"} on ${model.shown.length} class${model.shown.length === 1 ? "" : "es"} (${o.n_examined} of ${o.n_grid_cells} tiles examined).` : `No highlights: ${r.message}`;
+  const list = $("st-ov-list"); list.textContent = "";
+  for (const t of model.list) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "secondary";
+    b.dataset.id = String(t.id); b.dataset.cls = t.cls; b.setAttribute("data-testid", "ov-tile");
+    b.textContent = `${t.field.replace(/_/g, " ")}: row ${t.row + 1}, column ${t.col + 1}, tile probability ${t.p.toFixed(2)}`;
+    list.append(b);
+  }
+  redrawOverlay();
+}
+function wireOverlay() {
+  const layer = $("st-ov-layer") as HTMLCanvasElement;
+  const at = (ev: MouseEvent): number | null => {
+    if (!ovState) return null;
+    const rc = layer.getBoundingClientRect();
+    if (!(rc.width > 0)) return null;
+    const scale = rc.width / ovState.w;
+    const id = ov.hitTest(ev.clientX - rc.left, ev.clientY - rc.top, ovState.model.cols, ovState.model.rows, scale);
+    return id !== null && ovState.model.byId.has(id) ? id : null;
+  };
+  layer.addEventListener("mousemove", (ev) => showTile(at(ev)));
+  layer.addEventListener("mouseleave", () => showTile(null));
+  layer.addEventListener("click", (ev) => showTile(at(ev)));
+  $("st-ov-list").addEventListener("click", (ev) => { const b = (ev.target as HTMLElement).closest("button[data-id]") as HTMLElement | null; if (b) showTile(Number(b.dataset.id)); });
+  $("st-ov-list").addEventListener("focusin", (ev) => { const b = (ev.target as HTMLElement).closest("button[data-id]") as HTMLElement | null; if (b) showTile(Number(b.dataset.id)); });
+  const toggleClass = (li: HTMLElement) => {
+    if (!ovState) return;
+    const cls = li.dataset.cls ?? null;
+    ovState.focusClass = cls && ovState.focusClass !== cls ? cls : null;
+    redrawOverlay();
+  };
+  $("st-photo-list").addEventListener("click", (ev) => { const t = ev.target as HTMLElement; if (t.closest("button")) return; const li = t.closest("li[data-cls]") as HTMLElement | null; if (li) toggleClass(li); });
+  $("st-photo-list").addEventListener("keydown", (ev) => { const e = ev as KeyboardEvent; const li = (e.target as HTMLElement).closest("li[data-cls]") as HTMLElement | null; if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleClass(li); } });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && ovState) { ovState.focusClass = null; showTile(null); } });
+}
+
 function renderPerceived(sid: string, r: Perceived) {
   $("st-photo-msg").textContent = r.message + (r.quality.usable ? "" : ` (brightness ${r.quality.metrics.mean_luma}, contrast ${r.quality.metrics.contrast_std}, sharpness ${r.quality.metrics.sharpness})`);
-  $("st-photo-list").innerHTML = r.suggestions.map((s) => `<li data-testid="photo-suggestion" data-status="${esc(s.status)}" data-field="${esc(s.field)}">${esc(suggestionText(s))} `
+  const shownCls = new Map((r.overlay?.classes ?? []).filter((c) => c.shown && c.tiles.length).map((c) => [c.field, c.class]));
+  $("st-photo-list").innerHTML = r.suggestions.map((s) => `<li data-testid="photo-suggestion" data-status="${esc(s.status)}" data-field="${esc(s.field)}"${shownCls.has(s.field) ? ` data-cls="${esc(shownCls.get(s.field)!)}" tabindex="0" aria-pressed="false" title="show where on the photo"` : ""}>${esc(suggestionText(s))} `
     + (s.status === "suggested" ? `<button class="secondary" style="width:auto;padding:2px 8px;margin:0" data-testid="photo-accept" data-accept="${esc(s.field)}" data-value="${esc(JSON.stringify(s.value))}" data-conf="${esc(String(s.confidence))}">accept as AI value</button>` : "") + "</li>").join("")
     + r.observations.map((o) => `<li data-testid="photo-observation">${esc(o.text)}</li>`).join("");
   $("st-photo-note").textContent = r.notice;
@@ -249,6 +339,7 @@ export async function initStructure() {
     const sid = current.structure_id, view = await api.structImport(sid, sheet);
     if (current?.structure_id === sid) renderSheet(view);
   }));
+  wireOverlay();
   $("st-photo-run").addEventListener("click", () => guard(async () => {
     if (!current) return;
     const f = ($("st-photo-file") as HTMLInputElement).files?.[0];
@@ -263,13 +354,14 @@ export async function initStructure() {
     const { w, h } = scaledSize(bmp.width, bmp.height);
     const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
     const g = cv.getContext("2d", { willReadFrequently: true })!; g.fillStyle = "#808080"; g.fillRect(0, 0, w, h); /* transparent areas become neutral grey, not black */ g.drawImage(bmp, 0, 0, w, h); bmp.close();
-    let tiles: { n: number; bytes: Uint8Array };
+    let tiles: Tiled;
     try { tiles = tilePatches(g.getImageData(0, 0, w, h).data, w, h); } catch (e) { throw new api.ApiError("BAD_IMAGE", (e as Error).message); }
     const sid = current.structure_id, btn = $("st-photo-run") as HTMLButtonElement;
     btn.disabled = true; $("st-photo-msg").textContent = "Reading the photo ...";
     try {
-      const r = await api.structPerceive(sid, { n_patches: tiles.n, patches_b64: toBase64(tiles.bytes), threshold: thr });
-      if (current?.structure_id === sid) renderPerceived(sid, r);
+      const run = ++ovRun;
+      const r = await api.structPerceive(sid, { n_patches: tiles.n, patches_b64: toBase64(tiles.bytes), threshold: thr, grid_cols: tiles.cols, grid_rows: tiles.rows, tile_ids: tiles.ids });
+      if (current?.structure_id === sid && run === ovRun) { renderPerceived(sid, r); renderOverlay(r, cv); }
     } finally { btn.disabled = false; }
   }));
   $("st-photo-list").addEventListener("click", (ev) => {
