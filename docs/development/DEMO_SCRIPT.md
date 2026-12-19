@@ -18,6 +18,7 @@ what is simulated. This is decision support for rescuer judgement; never call a 
 
 ## If something goes wrong
 - A red error banner is a real message (for example a refused scene); read it out, do not hide it.
+- Step 9 add-on (ITERATION_015): under "Routes to the victim" read the risk and the time of each route, then the sentence under "Risk and time together". Say plainly that the speeds are assumptions and that "safest" means lowest estimated risk, not safe. On the staged cavity every route is short and wide, so all routes may tie on both numbers (an honest result, shown as "tie"); the trade-off itself is demonstrated by the constructed two-passage scene in `tests/fixtures/routes_two_passages.json` and in `docs/quality/ROUTE_TRADEOFF_REPORT.md`.
 - If a step is slow, say so; the Commander view shows PRELIMINARY until the refined run is done.
 
 ## What not to claim

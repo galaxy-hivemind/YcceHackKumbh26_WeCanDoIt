@@ -50,6 +50,7 @@
   #cmd-bar { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin:6px 0; } #cmd-bar button { width:auto; margin:0; padding:6px 12px; } #cmd-bar input[type=number] { width:80px; }
   #cmd-stage { font-weight:700; padding:2px 8px; border:1px solid var(--line); border-radius:3px; } #cmd-stage[data-stage=preliminary], #cmd-stage[data-stage=refining] { color:var(--warn); } #cmd-stage[data-stage=refined] { color:#3fb950; }
   #cmd-grid { display:grid; grid-template-columns:minmax(300px,1.1fr) minmax(280px,1fr); gap:12px; } #cmd-grid h3 { font-size:13px; margin:10px 0 4px; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); }
+  #cmd-tradeoff-chart { width:100%; height:210px; border:1px solid var(--line); border-radius:4px; background:#0e141b; } #cmd-tradeoff-table { width:100%; border-collapse:collapse; font-size:12px; margin-top:6px; } #cmd-tradeoff-table th, #cmd-tradeoff-table td { border-bottom:1px solid var(--line); padding:3px 5px; text-align:left; } #cmd-tradeoff-table caption { text-align:left; color:var(--mut); padding-bottom:2px; } .tb { display:inline-block; margin-left:4px; padding:1px 6px; border:1px solid var(--line); border-radius:4px; font-size:11px; font-weight:700; } .tr-line { font-size:12px; margin-top:2px; }
   #cmd-side, #cmd-plan { width:100%; height:240px; border:1px solid var(--line); border-radius:4px; background:#0e141b; margin-top:6px; } #cmd-text ol, #cmd-text ul { padding-left:20px; font-size:13px; margin:0; } #cmd-text li { margin:4px 0; }
   #structure { flex:1; min-height:0; overflow:auto; padding:8px 12px; }
   #st-top { display:grid; grid-template-columns:230px 1fr; gap:10px; }
@@ -151,6 +152,19 @@
         <h3>Removal order (lowest risk first)</h3><ol id="cmd-removal" data-testid="cmd-removal"></ol>
         <h3>Routes to the victim</h3><ol id="cmd-routes" data-testid="cmd-routes"></ol>
         <div id="cmd-route-msg" class="mut" data-testid="cmd-route-msg"></div>
+        <div id="cmd-tradeoff" hidden>
+          <h3>Risk and time together</h3>
+          <p id="cmd-tradeoff-text" data-testid="cmd-tradeoff-text"></p>
+          <canvas id="cmd-tradeoff-chart" data-testid="cmd-tradeoff-chart" role="img" aria-label=""></canvas>
+          <div id="cmd-tradeoff-legend" class="mut" data-testid="cmd-tradeoff-legend"></div>
+          <table id="cmd-tradeoff-table" data-testid="cmd-tradeoff-table" hidden>
+            <caption>The same numbers as the chart (estimated, assumed speeds)</caption>
+            <thead><tr><th scope="col">Route</th><th scope="col">Risk (0 to 1)</th><th scope="col">Time (min)</th><th scope="col">Time range (min)</th><th scope="col">Risk rank</th><th scope="col">Time rank</th><th scope="col">Label</th><th scope="col">Beaten by</th></tr></thead>
+            <tbody id="cmd-tradeoff-body"></tbody>
+          </table>
+          <p id="cmd-route-note" class="mut" data-testid="cmd-route-note"></p>
+          <details open id="cmd-time-assumptions" data-testid="cmd-time-assumptions"><summary id="cmd-time-title"></summary><ul id="cmd-time-list"></ul></details>
+        </div>
         <div id="cmd-victim" data-testid="cmd-victim"></div>
         <h3>Factor of Safety (beam only)</h3>
         <div id="cmd-fos" data-testid="cmd-fos"></div><div id="cmd-fos-note" class="warn" data-testid="cmd-fos-note"></div>

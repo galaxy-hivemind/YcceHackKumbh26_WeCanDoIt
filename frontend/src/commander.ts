@@ -5,6 +5,7 @@ import type { Analysis, Routes, Shore, StructPayload } from "./api";
 import { drawPlan, drawStructScene } from "./structureui";
 import { removalRows, routeRows, shoreLine, stageBadge, victimText, STATUS_COLOUR, type Stage } from "./structure";
 import { esc } from "./text";
+import { chartModel, drawChart, tableRows, type ChartModel } from "./tradeoff";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 export const FAST_RUNS = 20, REFINED_RUNS = 200;
@@ -20,7 +21,40 @@ function fail(e: unknown) {
 }
 function badge(runs: number) { const b = $("cmd-stage"); b.textContent = stageBadge(stage, runs); b.dataset.stage = stage; }
 
+let chart: ChartModel | null = null;
+function renderTradeoff() {
+  const box = $("cmd-tradeoff"), tb = routes?.tradeoff ?? null, rs = routes?.routes ?? [];
+  box.hidden = !routes;
+  const have = !!tb && rs.length > 0;
+  $("cmd-tradeoff-text").textContent = !routes ? "" : have ? tb!.text : rs.length ? "Estimate not available for these routes." : "No routes to compare.";
+  const note = tb ? `${tb.ranking_note} ${tb.time_note}${stage === "preliminary" || stage === "refining" ? " Preliminary: labels may change after refinement." : ""}` : "";
+  $("cmd-route-note").textContent = note;
+  const tm = routes?.settings.time_model;
+  $("cmd-time-list").innerHTML = tm
+    ? [`speeds (m/s): upright ${tm.speeds_m_s.upright}, crawl ${tm.speeds_m_s.crawl}, squeeze ${tm.speeds_m_s.squeeze}`,
+       `upright needs at least ${tm.upright_head_m} m headroom and ${tm.upright_width_m} m width; within ${tm.squeeze_margin_m} m of the clearance limits counts as a squeeze`,
+       `fixed entry allowance ${tm.entry_setup_s} s; range = all speeds changed by ${Math.round(tm.range_factor * 100)}% (a model sensitivity, not a statistical interval); rounded to ${tm.round_min} min`,
+       `included: ${tm.includes}`, `not included: ${tm.excludes}`].map((t) => `<li>${esc(t)}</li>`).join("")
+    : "";
+  $("cmd-time-assumptions").hidden = !tm;
+  $("cmd-time-title").textContent = tm ? `Time model: ${tm.status}` : "";
+  $("cmd-tradeoff-table").hidden = !have;
+  $("cmd-tradeoff-body").innerHTML = have ? tableRows(rs).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") : "";
+  $("cmd-tradeoff-legend").textContent = have ? "Diamond = not beaten by another route found; circle = beaten. R = route, S = lowest estimated risk, F = lowest estimated time. Bars show the model range of time." : "";
+  drawTradeoff();
+}
+function drawTradeoff() {
+  const cv = $("cmd-tradeoff-chart") as HTMLCanvasElement, rs = routes?.routes ?? [];
+  const w = Math.max(cv.clientWidth, 200), h = Math.max(cv.clientHeight, 140);
+  chart = routes?.tradeoff ? chartModel(rs, w, h) : null;
+  cv.hidden = !chart;
+  if (chart) { cv.setAttribute("aria-label", chart.aria); cv.dataset.points = String(chart.points.length); cv.dataset.front = chart.dataFront; }
+  else { cv.removeAttribute("aria-label"); cv.dataset.points = "0"; cv.dataset.front = ""; }
+  drawChart(cv, chart, w, h);
+}
+
 export function redrawCommander() {
+  if (routes) drawTradeoff();
   if (!scene) return;
   drawStructScene($("cmd-side") as HTMLCanvasElement, scene, false, analysis, new Set(), shoring);
   if (routes) drawPlan($("cmd-plan") as HTMLCanvasElement, scene, routes);
@@ -33,7 +67,10 @@ function render(runs: number) {
       + `<b>${esc(r.id)}</b> <span class="mut">(removal order ${esc(String(r.rank))}; ${esc(r.evidence)})</span></li>`).join("")
     : '<li class="mut">Waiting for the analysis.</li>';
   $("cmd-routes").innerHTML = routes
-    ? (routes.routes.length ? routeRows(routes).map((r) => `<li data-testid="cmd-route-row"><span style="color:${esc(r.colour)}">&#9632;</span> ${esc(r.text)} <span class="mut">(${esc(r.evidence)})</span></li>`).join("")
+    ? (routes.routes.length ? routeRows(routes, routes.routes.length).map((r) => `<li data-testid="cmd-route-row"><span style="color:${esc(r.colour)}">&#9632;</span> ${esc(r.text)} <span class="mut">(${esc(r.evidence)})</span>`
+      + r.badges.map((b) => ` <span class="tb" data-testid="cmd-badge" data-kind="${esc(b.kind)}">${esc(b.text)}</span>`).join("")
+      + `<div class="mut tr-line" data-testid="cmd-route-risk">${esc(r.risk)}</div><div class="mut tr-line" data-testid="cmd-route-time">${esc(r.time)}${r.regime ? `; ${esc(r.regime)}` : ""}</div>`
+      + (r.caveat ? `<div class="warn tr-line" data-testid="cmd-route-caveat">Lowest estimated risk of the routes found, but it ${esc(r.caveat)}.</div>` : "") + `</li>`).join("")
       : `<li data-testid="cmd-no-route">No route found. ${esc(routes.message)}</li>`)
     : '<li class="mut">Waiting for the routes.</li>';
   $("cmd-route-msg").textContent = routes ? `${routes.message} ${routes.notice}` : "";
@@ -41,6 +78,7 @@ function render(runs: number) {
   $("cmd-fos").textContent = shoring ? shoreLine(shoring) : shoreMsg || "Waiting for the Factor of Safety.";
   $("cmd-fos-note").textContent = shoring ? `${shoring.notice} ${shoring.warnings.join(" ")}` : "";
   $("cmd-plan").classList.toggle("hidden", !routes);
+  renderTradeoff();
   redrawCommander();
 }
 

@@ -39,6 +39,40 @@ LOW_CONFIDENCE_EXPOSURE_FACTOR = 1.25  # conservative: unsure inputs raise expos
 TIME_BUDGET_S = 20.0
 MAX_ROUTES = 10
 
+# ITERATION_015 time model. Every value below is an ASSUMPTION: not from a protocol, not measured.
+SPEED_UPRIGHT_M_S = 0.6  # walking upright in open void
+SPEED_CRAWL_M_S = 0.3  # crawling where headroom or width is limited
+SPEED_SQUEEZE_M_S = 0.1  # squeezing through a section close to the clearance limits
+UPRIGHT_HEAD_M = 1.5  # headroom needed to walk upright
+UPRIGHT_WIDTH_M = 0.8  # width needed to walk upright
+SQUEEZE_MARGIN_M = 0.15  # within this margin of the clearance limits a section counts as a squeeze
+ENTRY_SETUP_S = 30.0  # fixed allowance at the entry (equipment, a quick look)
+TIME_RANGE_FACTOR = 0.30  # model sensitivity: all speeds x 1.30 (low) and x 0.70 (high); NOT a statistical interval
+TIME_ROUND_MIN = 0.5  # minutes; differences below this are ties
+RISK_ROUND = 0.01
+SPEED_BOUNDS = (0.02, 2.0)
+TIME_STATUS = "assumption, not from a protocol or measurement"
+TIME_INCLUDES = "walking or crawling from the cavity entry to the victim zone edge, plus a fixed entry allowance"
+TIME_EXCLUDES = (
+    "digging, shoring, victim assessment and extraction, backing out, rest, slopes, floor clutter, darkness, dust, "
+    "aftershock stops"
+)
+RANKING_NOTE = (
+    "'Safest' only means the lowest estimated risk among the routes found; it does not mean safe. 'Fastest' means the "
+    "lowest estimated time under assumed speeds. 'Not beaten' means no other route found is at least as good on both "
+    "and better on one. The search minimises exposure-weighted length, so a route with less risk or less time may "
+    "exist that was not found. 'Beaten' compares nominal values; the time ranges of two routes can overlap."
+)
+
+
+def make_time_note(speeds: dict[str, float]) -> str:
+    return (
+        f"Times use assumed speeds (upright {speeds['upright']:g}, crawl {speeds['crawl']:g}, squeeze "
+        f"{speeds['squeeze']:g} m/s) and a {ENTRY_SETUP_S:g} s entry allowance, rounded to {TIME_ROUND_MIN:g} min; "
+        f"the range varies all speeds by {TIME_RANGE_FACTOR * 100:.0f}%. They are not measured and not a prediction "
+        "for real rescuers."
+    )
+
 
 def _bad(msg: str, code: str = E.BAD_PARAMETER) -> E.InputValidationError:
     return E.InputValidationError(msg, code=code)
@@ -293,6 +327,9 @@ def _path_stats(grid, f, path, expo, width, height, retreat_width):
     # retreat: backing out (reverse order) must also clear the wider extraction width and be walkable at every cell
     retreat_ok = min(crosses) >= retreat_width - 1e-9 and all(h >= height - 1e-9 for h in heads)
     return {
+        "step_lengths": lengths,
+        "step_crosses": [float(c) for c in crosses] if steps else [],
+        "step_heads": [float(f.head[b]) for _, b in steps],
         "length_m": sum(lengths),
         "exposure_m": e_len,
         "max_exposure": float(expo[worst_e]),
@@ -312,6 +349,194 @@ def _score(st, weights, width):
         "retreat": 0.0 if st["retreat_ok"] else 1.0,
     }
     return sum(weights[k] * terms[k] for k in terms), terms
+
+
+TIME_NOTE_DEFAULT = make_time_note(
+    {"upright": SPEED_UPRIGHT_M_S, "crawl": SPEED_CRAWL_M_S, "squeeze": SPEED_SQUEEZE_M_S}
+)
+
+
+def _round_half_up(x: float, step: float) -> float:
+    """Round to a multiple of ``step``, halves up, with a guard against float noise."""
+    return math.floor(x / step + 0.5 + 1e-9) * step
+
+
+def risk_from_terms(terms: dict, weights: dict) -> tuple[float, bool]:
+    """Risk index 0..1: the score without its length term, weights renormalised over the three remaining terms.
+
+    Returns (unrounded risk, used_default_weights). If the request put all weight on length the default weights are
+    used for these three terms."""
+    keys = ("exposure", "clearance", "retreat")
+    tot = sum(weights[k] for k in keys)
+    used_default = tot <= 1e-12
+    w = {k: DEFAULT_WEIGHTS[k] for k in keys} if used_default else {k: weights[k] for k in keys}
+    tot = sum(w.values())
+    return sum(w[k] * terms[k] for k in keys) / tot, used_default
+
+
+def step_regime(cross_m: float, head_m: float, width: float, height: float) -> str:
+    """squeeze (near the clearance limits), upright (tall and wide) or crawl; first match wins."""
+    if cross_m < width + SQUEEZE_MARGIN_M - 1e-9 or head_m < height + SQUEEZE_MARGIN_M - 1e-9:
+        return "squeeze"
+    if head_m >= UPRIGHT_HEAD_M - 1e-9 and cross_m >= UPRIGHT_WIDTH_M - 1e-9:
+        return "upright"
+    return "crawl"
+
+
+def merge_speeds(speeds: dict | None) -> dict[str, float]:
+    """Defaults overridden by ``speeds`` (whitelisted keys, finite numbers in bounds, squeeze <= crawl <= upright)."""
+    out = {"upright": SPEED_UPRIGHT_M_S, "crawl": SPEED_CRAWL_M_S, "squeeze": SPEED_SQUEEZE_M_S}
+    if speeds is not None:
+        if not isinstance(speeds, dict) or len(speeds) > len(out):
+            raise _bad("speeds_m_s must be an object with at most the keys upright, crawl, squeeze")
+        for key, x in speeds.items():
+            if key not in out:
+                raise _bad("speeds_m_s has an unknown key; the allowed keys are upright, crawl, squeeze")
+            lo, hi = SPEED_BOUNDS
+            if isinstance(x, bool) or not isinstance(x, (int, float)) or not math.isfinite(x) or not (lo <= x <= hi):
+                raise _bad(f"speed '{key}' must be a number from {lo} to {hi} m/s")
+            out[key] = float(x)
+    if not (out["squeeze"] <= out["crawl"] <= out["upright"]):
+        raise _bad("speeds must satisfy squeeze <= crawl <= upright")
+    return out
+
+
+def estimate_time(lengths, crosses, heads, width: float, height: float, speeds: dict[str, float]) -> dict:
+    """Time to the edge of the victim zone from per-step length, cross width and headroom (all in metres)."""
+    regime_m = {"upright": 0.0, "crawl": 0.0, "squeeze": 0.0}
+    travel = 0.0
+    for ln, c, h in zip(lengths, crosses, heads, strict=True):
+        g = step_regime(c, h, width, height)
+        regime_m[g] += ln
+        travel += ln / speeds[g]
+    nominal = ENTRY_SETUP_S + travel
+    low = ENTRY_SETUP_S + travel / (1.0 + TIME_RANGE_FACTOR)
+    high = ENTRY_SETUP_S + travel / (1.0 - TIME_RANGE_FACTOR)
+    mins = {
+        k: _round_half_up(v / 60.0, TIME_ROUND_MIN) for k, v in (("low", low), ("nominal", nominal), ("high", high))
+    }
+    return {
+        "time_min": mins,
+        "travel_s": round(travel, 1),
+        "regime_m": {k: round(v, 2) for k, v in regime_m.items()},
+    }
+
+
+def _fmt_t(t: float) -> str:
+    return f"about {t:.1f} min"
+
+
+def annotate_tradeoff(routes: list[dict], note: str | None = None) -> dict | None:
+    """Add ranks, labels and Pareto dominance to ``routes`` (in place) and return the top-level trade-off block.
+
+    Needs per route: rank, risk, time_min.nominal, max_exposure, retreat_ok, worst_point.nearest_element. Only the
+    reported values are compared (risk to 2 decimals, time to 0.5 min), so differences below that are ties."""
+    if not routes:
+        return None
+    n = len(routes)
+    risk = {r["rank"]: r["risk"] for r in routes}
+    tmin = {r["rank"]: r["time_min"]["nominal"] for r in routes}
+    for r in routes:
+        i = r["rank"]
+        r["safety_rank"] = 1 + sum(1 for j in risk if risk[j] < risk[i] - 1e-9)
+        r["time_rank"] = 1 + sum(1 for j in tmin if tmin[j] < tmin[i] - 1e-9)
+        beat = sorted(
+            j
+            for j in risk
+            if j != i
+            and risk[j] <= risk[i] + 1e-9
+            and tmin[j] <= tmin[i] + 1e-9
+            and (risk[j] < risk[i] - 1e-9 or tmin[j] < tmin[i] - 1e-9)
+        )
+        r["dominated"] = bool(beat)
+        r["dominated_by"] = beat
+        exposed = r.get("_exposed", r["max_exposure"] > 0)  # unrounded test: a tiny exposure is still exposure
+        r["lower_risk"] = bool(not exposed and r["retreat_ok"])
+        r["labels"] = []
+    risk_tie = len(set(risk.values())) == 1
+    time_tie = len(set(tmin.values())) == 1
+    by_rank = {r["rank"]: r for r in routes}
+    safest = None if risk_tie or n == 1 else min(routes, key=lambda r: (r["risk"], tmin[r["rank"]], r["rank"]))
+    fastest = None if time_tie or n == 1 else min(routes, key=lambda r: (tmin[r["rank"]], r["risk"], r["rank"]))
+    if safest:
+        safest["labels"].append("safest")
+    if fastest:
+        fastest["labels"].append("fastest")
+    for r in routes:
+        r["labels"].sort()
+    front = sorted(r["rank"] for r in routes if not r["dominated"])
+    sr, fr = (safest["rank"] if safest else None), (fastest["rank"] if fastest else None)
+
+    def caveat(r) -> list[str]:
+        bits = []
+        if r.get("_exposed", r["max_exposure"] > 0):
+            near = (r.get("worst_point") or {}).get("nearest_element") or "an element"
+            bits.append(f"it passes within {EXPOSURE_MARGIN_M:g} m of a possible keystone ({near})")
+        if not r["retreat_ok"]:
+            bits.append("it cannot be backed out with a casualty")
+        return bits
+
+    if n == 1:
+        r = routes[0]
+        text = (
+            f"Only one route was found (Route {r['rank']}: {_fmt_t(r['time_min']['nominal'])}, estimated risk "
+            f"{r['risk']:.2f}), so there is nothing to compare."
+        )
+        if caveat(r):
+            text += f" Route {r['rank']} " + " and ".join(caveat(r)) + "."
+    elif risk_tie and time_tie:
+        text = (
+            f"All {n} routes tie on estimated risk ({routes[0]['risk']:.2f}) and on estimated time (within "
+            f"{TIME_ROUND_MIN:g} min, the resolution of this model)."
+        )
+    elif risk_tie:
+        text = (
+            f"All {n} routes tie on estimated risk ({routes[0]['risk']:.2f}). Route {fr} has the lowest estimated time "
+            f"({_fmt_t(tmin[fr])})."
+        )
+    elif time_tie:
+        text = (
+            f"All {n} routes tie on estimated time (within {TIME_ROUND_MIN:g} min, the resolution of this model). "
+            f"Route {sr} has the lowest estimated risk ({risk[sr]:.2f})."
+        )
+        if caveat(by_rank[sr]):
+            text += (
+                f" Route {sr} still "
+                + " and ".join(caveat(by_rank[sr])).replace("it passes", "passes", 1).replace("it cannot", "cannot", 1)
+                + "."
+            )
+    elif sr == fr:
+        text = (
+            f"Route {sr} has both the lowest estimated risk ({risk[sr]:.2f}) and the lowest estimated time "
+            f"({_fmt_t(tmin[sr])})."
+        )
+        if caveat(by_rank[sr]):
+            text += (
+                f" Route {sr} still "
+                + " and ".join(caveat(by_rank[sr])).replace("it passes", "passes", 1).replace("it cannot", "cannot", 1)
+                + "."
+            )
+    else:
+        f_, s_ = by_rank[fr], by_rank[sr]
+        text = (
+            f"Route {fr} is about {tmin[sr] - tmin[fr]:.1f} min faster than Route {sr} ({_fmt_t(tmin[fr])} against "
+            f"{tmin[sr]:.1f} min) but its estimated risk is higher ({risk[fr]:.2f} against {risk[sr]:.2f})"
+        )
+        if caveat(f_):
+            text += "; " + " and ".join(caveat(f_))
+        text += f". Route {sr} has the lowest estimated risk"
+        if caveat(s_):
+            text += ", but " + " and ".join(caveat(s_))
+        text += "."
+    text += f" Compared among the {n} routes found only."
+    return {
+        "text": text,
+        "safest_rank": sr,
+        "fastest_rank": fr,
+        "not_beaten_ranks": front,
+        "ranking_note": RANKING_NOTE,
+        "time_note": note if note is not None else TIME_NOTE_DEFAULT,
+    }
 
 
 def _normalise_weights(weights: dict | None) -> dict:
@@ -356,6 +581,7 @@ def find_routes(
     height: float = DEFAULT_HEIGHT_M,
     retreat_width: float = DEFAULT_RETREAT_WIDTH_M,
     weights: dict | None = None,
+    speeds: dict | None = None,
 ) -> dict:
     t0 = time.monotonic()
     deadline = t0 + TIME_BUDGET_S
@@ -370,6 +596,7 @@ def find_routes(
     if isinstance(k, bool) or not isinstance(k, int) or not (1 <= k <= MAX_ROUTES):
         raise _bad(f"k must be an integer between 1 and {MAX_ROUTES}")
     w = _normalise_weights(weights)
+    spd = merge_speeds(speeds)
     vic = victim or scene.victim_m
     if vic is None or len(vic) != 3 or not all(isinstance(c, (int, float)) and math.isfinite(c) for c in vic):
         raise _bad("no victim position: give one or set it in the scene")
@@ -390,9 +617,29 @@ def find_routes(
             "grid_cells": int(np.prod(grid.shape)),
             "walkable_cells": int(ok.sum()),
             "assumptions": "clearance limits, exposure margin and score weights are developer assumptions",
+            "time_model": {
+                "speeds_m_s": spd,
+                "upright_head_m": UPRIGHT_HEAD_M,
+                "upright_width_m": UPRIGHT_WIDTH_M,
+                "squeeze_margin_m": SQUEEZE_MARGIN_M,
+                "entry_setup_s": ENTRY_SETUP_S,
+                "range_factor": TIME_RANGE_FACTOR,
+                "round_min": TIME_ROUND_MIN,
+                "risk_round": RISK_ROUND,
+                "includes": TIME_INCLUDES,
+                "excludes": TIME_EXCLUDES,
+                "status": TIME_STATUS,
+            },
+            "risk_weights": {k: round(w[k], 6) for k in ("exposure", "clearance", "retreat")},
+            "risk_weights_source": (
+                "default weights (the request put all weight on length)"
+                if sum(w[k] for k in ("exposure", "clearance", "retreat")) <= 1e-12
+                else "request or default weights"
+            ),
         },
         "victim_m": [float(c) for c in vic],
         "notice": NOTICE,
+        "tradeoff": None,
     }
     # goal zone: walkable cells within the radius of the victim
     ii = np.indices(grid.shape).reshape(3, -1).T
@@ -464,11 +711,15 @@ def find_routes(
     for path in found:
         st = _path_stats(grid, f, path, expo, width, height, retreat_width)
         score, terms = _score(st, w, width)
+        risk_raw, _ = risk_from_terms(terms, w)
+        tm = estimate_time(st["step_lengths"], st["step_crosses"], st["step_heads"], width, height, spd)
         wc = grid.centre(st["worst_exposure_cell"])
         nearest = _nearest_risky(scene, risk, wc)
         routes.append(
             {
                 "score": round(score, 4),
+                "risk": round(_round_half_up(risk_raw, RISK_ROUND), 2),
+                **tm,
                 "terms": {a: round(b, 4) for a, b in terms.items()},
                 "length_m": round(st["length_m"], 3),
                 "exposure_m": round(st["exposure_m"], 4),
@@ -484,6 +735,7 @@ def find_routes(
                 "points": [[round(float(c), 3) for c in grid.centre(c)] for c in _thin(path)],
                 "_path": path,
                 "_st": st,
+                "_exposed": bool(st["max_exposure"] > 0),
             }
         )
     routes.sort(key=lambda r: (r["score"], r["length_m"]))
@@ -491,6 +743,9 @@ def find_routes(
         r["rank"] = i + 1
         r["reason"] = _reason(i, r, r.pop("_st"), r["terms"], r["worst_point"]["nearest_element"] or "none")
         r.pop("_path")
+    tradeoff = annotate_tradeoff(routes, make_time_note(spd))
+    for r in routes:
+        r.pop("_exposed", None)
     verdict = "no_route"
     msg = "No route from an open entry to the victim zone exists at these clearance limits."
     if routes:
@@ -511,7 +766,14 @@ def find_routes(
                 )
                 + ". Decide with a qualified engineer."
             )
-    return {**base, "routes": routes, "verdict": verdict, "message": msg, "elapsed_s": round(time.monotonic() - t0, 3)}
+    return {
+        **base,
+        "routes": routes,
+        "tradeoff": tradeoff,
+        "verdict": verdict,
+        "message": msg,
+        "elapsed_s": round(time.monotonic() - t0, 3),
+    }
 
 
 def _line_of_sight(grid: Grid, vic: np.ndarray) -> np.ndarray:

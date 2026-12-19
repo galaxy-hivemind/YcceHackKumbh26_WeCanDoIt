@@ -35,7 +35,7 @@ export function drawPlan(cv: HTMLCanvasElement, p: StructPayload, rt: Routes | n
     [...rt.routes].reverse().forEach((r) => {
       g.strokeStyle = ROUTE_COLOURS[(r.rank - 1) % ROUTE_COLOURS.length]; g.lineWidth = r.rank === 1 ? 4 : 2; g.globalAlpha = r.rank === 1 ? 1 : 0.8;
       g.beginPath(); r.points.forEach((q, i) => { const [px, py] = pr.toPx(q[0], q[1]); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.globalAlpha = 1;
-      const e = r.points[0]; const [ex, ey] = pr.toPx(e[0], e[1]); g.fillStyle = g.strokeStyle; g.fillText(`${r.rank}`, ex + 4, ey);
+      const e = r.points[0]; const [ex, ey] = pr.toPx(e[0], e[1]); g.fillStyle = g.strokeStyle; g.fillText(`${r.rank}${r.labels?.includes("safest") ? " lowest risk" : ""}${r.labels?.includes("fastest") ? " fastest" : ""}`, ex + 4, ey);
     });
     const v = rt.victim_m; const [vx, vy] = pr.toPx(v[0], v[1]);
     g.strokeStyle = "#ff4d6d"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(vx - 7, vy - 7); g.lineTo(vx + 7, vy + 7); g.moveTo(vx + 7, vy - 7); g.lineTo(vx - 7, vy + 7); g.stroke();

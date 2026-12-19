@@ -175,3 +175,13 @@ Static review by `security-auditor` of commit 101622b (0 Critical, 0 High, 2 Med
 | SEC-088 | Low | 014: evaluation script could overwrite the test result; tune run shared the output path | Fixed | Tune writes to `data/cache`; existing result needs `--force` |
 | SEC-089 | Low | 014: failed second read left the previous photo and suggestions visible | Fixed | Cleared before the request; Playwright test |
 | SEC-090 | Info | 014: comment said the photo stays in the tab although 32 x 32 tiles go to the local server | Fixed | Wording corrected |
+| SEC-091 | Low | 015: a huge integer in `speeds_m_s` gave 500 after the analysis | Fixed | Values bounded in the request model; test |
+| SEC-092 | Medium | 015: green "good" quadrant on the risk-time chart read as acceptable | Fixed | Tint removed |
+| SEC-093 | Low | 015: `time_note` hard-coded the default speeds | Fixed | Built from the speeds used; test |
+| SEC-094 | Low | 015: BEATEN compares nominal times, ranges can overlap | Mitigated | Stated in `ranking_note`; no robust-dominance flag yet |
+| SEC-095 | Low | 015: a tie for lowest risk or time gets one label by tie-break | Accepted | Table shows equal ranks |
+| SEC-096 | Low | 015: `lower_risk` used the rounded exposure | Fixed | Unrounded flag carried; test. The ITERATION_009 verdict has the same pattern (open) |
+| SEC-097 | Low | 015: caveat missing in some sentence branches; plan label said "safest" | Fixed | Caveat in all branches; plan label "lowest risk"; test |
+| SEC-098 | Info | 015: 422 `loc` can echo a hostile dict key | Open | Bounded by body cap |
+| SEC-099 | Low | 015: route list shows 3 but labels cover up to 10 | Fixed | Commander shows all returned routes |
+| SEC-100 | Info | 015: time measured to the zone edge, which differs by route for a large zone radius | Open | Disclosed; the UI uses 0.5 m |

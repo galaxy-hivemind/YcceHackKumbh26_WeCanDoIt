@@ -1,0 +1,1489 @@
+{
+ "staged_0": {
+  "message": "The top route keeps clear of likely keystones and allows backing out. This is a screening estimate.",
+  "routes": [
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.7,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.15,
+      -1.95,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.65,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.35,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.05,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.75,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.45,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.25,
+      -3.95
+     ]
+    ],
+    "rank": 1,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0128,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.085,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.15,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.15,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.7,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.15,
+      1.95,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.65,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.35,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.05,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.75,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.45,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.25,
+      -3.95
+     ]
+    ],
+    "rank": 2,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0128,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.085,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.15,
+      1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.15,
+      1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.741,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      0.25,
+      -1.95,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.65,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.35,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.05,
+      -3.95
+     ],
+     [
+      0.25,
+      -0.75,
+      -3.95
+     ],
+     [
+      0.25,
+      -0.45,
+      -3.95
+     ],
+     [
+      0.15,
+      -0.25,
+      -3.95
+     ]
+    ],
+    "rank": 3,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0131,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.0871,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.25,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      0.25,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_R_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.741,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      0.25,
+      1.95,
+      -3.95
+     ],
+     [
+      0.25,
+      1.65,
+      -3.95
+     ],
+     [
+      0.25,
+      1.35,
+      -3.95
+     ],
+     [
+      0.25,
+      1.05,
+      -3.95
+     ],
+     [
+      0.25,
+      0.75,
+      -3.95
+     ],
+     [
+      0.25,
+      0.45,
+      -3.95
+     ],
+     [
+      0.15,
+      0.25,
+      -3.95
+     ]
+    ],
+    "rank": 4,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0131,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.0871,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.25,
+      1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      0.25,
+      1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_R_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 2.041,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.55,
+      -1.95,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.65,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.35,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.05,
+      -3.95
+     ],
+     [
+      -0.55,
+      -0.75,
+      -3.95
+     ],
+     [
+      -0.55,
+      -0.45,
+      -3.95
+     ],
+     [
+      -0.45,
+      -0.15,
+      -3.95
+     ],
+     [
+      -0.25,
+      -0.15,
+      -3.95
+     ]
+    ],
+    "rank": 5,
+    "reason": "2.0 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0153,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.1021,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.55,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.55,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   }
+  ],
+  "verdict": "lower_risk_route"
+ },
+ "staged_1": {
+  "message": "The top route keeps clear of likely keystones and allows backing out. This is a screening estimate.",
+  "routes": [
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.7,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.15,
+      -1.95,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.65,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.35,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.05,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.75,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.45,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.25,
+      -3.95
+     ]
+    ],
+    "rank": 1,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0128,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.085,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.15,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.15,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.7,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.15,
+      1.95,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.65,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.35,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.05,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.75,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.45,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.25,
+      -3.95
+     ]
+    ],
+    "rank": 2,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0128,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.085,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.15,
+      1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.15,
+      1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.741,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      0.25,
+      -1.95,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.65,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.35,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.05,
+      -3.95
+     ],
+     [
+      0.25,
+      -0.75,
+      -3.95
+     ],
+     [
+      0.25,
+      -0.45,
+      -3.95
+     ],
+     [
+      0.15,
+      -0.25,
+      -3.95
+     ]
+    ],
+    "rank": 3,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0131,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.0871,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.25,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      0.25,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_R_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.741,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      0.25,
+      1.95,
+      -3.95
+     ],
+     [
+      0.25,
+      1.65,
+      -3.95
+     ],
+     [
+      0.25,
+      1.35,
+      -3.95
+     ],
+     [
+      0.25,
+      1.05,
+      -3.95
+     ],
+     [
+      0.25,
+      0.75,
+      -3.95
+     ],
+     [
+      0.25,
+      0.45,
+      -3.95
+     ],
+     [
+      0.15,
+      0.25,
+      -3.95
+     ]
+    ],
+    "rank": 4,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0131,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.0871,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.25,
+      1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      0.25,
+      1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_R_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 2.041,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.55,
+      -1.95,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.65,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.35,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.05,
+      -3.95
+     ],
+     [
+      -0.55,
+      -0.75,
+      -3.95
+     ],
+     [
+      -0.55,
+      -0.45,
+      -3.95
+     ],
+     [
+      -0.45,
+      -0.15,
+      -3.95
+     ],
+     [
+      -0.25,
+      -0.15,
+      -3.95
+     ]
+    ],
+    "rank": 5,
+    "reason": "2.0 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0153,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.1021,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.55,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.55,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   }
+  ],
+  "verdict": "lower_risk_route"
+ },
+ "staged_2": {
+  "message": "The top route keeps clear of likely keystones and allows backing out. This is a screening estimate.",
+  "routes": [
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.7,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.15,
+      -1.95,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.65,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.35,
+      -3.95
+     ],
+     [
+      -0.15,
+      -1.05,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.75,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.45,
+      -3.95
+     ],
+     [
+      -0.15,
+      -0.25,
+      -3.95
+     ]
+    ],
+    "rank": 1,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0128,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.085,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.15,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.15,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.7,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.15,
+      1.95,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.65,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.35,
+      -3.95
+     ],
+     [
+      -0.15,
+      1.05,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.75,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.45,
+      -3.95
+     ],
+     [
+      -0.15,
+      0.25,
+      -3.95
+     ]
+    ],
+    "rank": 2,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0128,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.085,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.15,
+      1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.15,
+      1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.741,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      0.25,
+      -1.95,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.65,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.35,
+      -3.95
+     ],
+     [
+      0.25,
+      -1.05,
+      -3.95
+     ],
+     [
+      0.25,
+      -0.75,
+      -3.95
+     ],
+     [
+      0.25,
+      -0.45,
+      -3.95
+     ],
+     [
+      0.15,
+      -0.25,
+      -3.95
+     ]
+    ],
+    "rank": 3,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0131,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.0871,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.25,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      0.25,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_R_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.741,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      0.25,
+      1.95,
+      -3.95
+     ],
+     [
+      0.25,
+      1.65,
+      -3.95
+     ],
+     [
+      0.25,
+      1.35,
+      -3.95
+     ],
+     [
+      0.25,
+      1.05,
+      -3.95
+     ],
+     [
+      0.25,
+      0.75,
+      -3.95
+     ],
+     [
+      0.25,
+      0.45,
+      -3.95
+     ],
+     [
+      0.15,
+      0.25,
+      -3.95
+     ]
+    ],
+    "rank": 4,
+    "reason": "1.7 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0131,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.0871,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.25,
+      1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      0.25,
+      1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_R_low"
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 2.041,
+    "max_exposure": 0.0,
+    "min_height_m": 2.0,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.55,
+      -1.95,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.65,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.35,
+      -3.95
+     ],
+     [
+      -0.55,
+      -1.05,
+      -3.95
+     ],
+     [
+      -0.55,
+      -0.75,
+      -3.95
+     ],
+     [
+      -0.55,
+      -0.45,
+      -3.95
+     ],
+     [
+      -0.45,
+      -0.15,
+      -3.95
+     ],
+     [
+      -0.25,
+      -0.15,
+      -3.95
+     ]
+    ],
+    "rank": 5,
+    "reason": "2.0 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0153,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.1021,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.55,
+      -1.95,
+      -3.95
+     ],
+     "narrowest_m": [
+      -0.55,
+      -1.85,
+      -3.95
+     ],
+     "nearest_element": "wall_L_low"
+    }
+   }
+  ],
+  "verdict": "lower_risk_route"
+ },
+ "tunnel_default": {
+  "message": "The top route keeps clear of likely keystones and allows backing out. This is a screening estimate.",
+  "routes": [
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.9,
+    "max_exposure": 0.0,
+    "min_height_m": 1.5,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.05,
+      -1.95,
+      0.05
+     ],
+     [
+      -0.05,
+      -1.65,
+      0.05
+     ],
+     [
+      -0.05,
+      -1.35,
+      0.05
+     ],
+     [
+      -0.05,
+      -1.05,
+      0.05
+     ],
+     [
+      -0.05,
+      -0.75,
+      0.05
+     ],
+     [
+      -0.05,
+      -0.45,
+      0.05
+     ],
+     [
+      -0.05,
+      -0.15,
+      0.05
+     ],
+     [
+      -0.05,
+      -0.05,
+      0.05
+     ]
+    ],
+    "rank": 1,
+    "reason": "1.9 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0142,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.095,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.05,
+      -1.95,
+      0.05
+     ],
+     "narrowest_m": [
+      -0.05,
+      -1.85,
+      0.05
+     ],
+     "nearest_element": null
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.9,
+    "max_exposure": 0.0,
+    "min_height_m": 1.5,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      -0.05,
+      1.95,
+      0.05
+     ],
+     [
+      -0.05,
+      1.65,
+      0.05
+     ],
+     [
+      -0.05,
+      1.35,
+      0.05
+     ],
+     [
+      -0.05,
+      1.05,
+      0.05
+     ],
+     [
+      -0.05,
+      0.75,
+      0.05
+     ],
+     [
+      -0.05,
+      0.45,
+      0.05
+     ],
+     [
+      -0.05,
+      0.15,
+      0.05
+     ],
+     [
+      -0.05,
+      0.05,
+      0.05
+     ]
+    ],
+    "rank": 2,
+    "reason": "1.9 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0142,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.095,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.05,
+      1.95,
+      0.05
+     ],
+     "narrowest_m": [
+      -0.05,
+      1.85,
+      0.05
+     ],
+     "nearest_element": null
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 2.141,
+    "max_exposure": 0.0,
+    "min_height_m": 1.5,
+    "min_width_m": 2.0,
+    "points": [
+     [
+      0.35,
+      -1.95,
+      0.05
+     ],
+     [
+      0.35,
+      -1.65,
+      0.05
+     ],
+     [
+      0.35,
+      -1.35,
+      0.05
+     ],
+     [
+      0.35,
+      -1.05,
+      0.05
+     ],
+     [
+      0.35,
+      -0.75,
+      0.05
+     ],
+     [
+      0.35,
+      -0.45,
+      0.05
+     ],
+     [
+      0.35,
+      -0.15,
+      0.05
+     ],
+     [
+      0.05,
+      -0.05,
+      0.05
+     ]
+    ],
+    "rank": 3,
+    "reason": "2.1 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 2.00 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0161,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.1071,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.35,
+      -1.95,
+      0.05
+     ],
+     "narrowest_m": [
+      0.35,
+      -1.85,
+      0.05
+     ],
+     "nearest_element": null
+    }
+   }
+  ],
+  "verdict": "lower_risk_route"
+ },
+ "tunnel_narrow": {
+  "message": "The top route keeps clear of likely keystones and allows backing out. This is a screening estimate.",
+  "routes": [
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.9,
+    "max_exposure": 0.0,
+    "min_height_m": 1.2,
+    "min_width_m": 0.9,
+    "points": [
+     [
+      0.0,
+      -1.95,
+      0.05
+     ],
+     [
+      0.0,
+      -1.65,
+      0.05
+     ],
+     [
+      0.0,
+      -1.35,
+      0.05
+     ],
+     [
+      0.0,
+      -1.05,
+      0.05
+     ],
+     [
+      0.0,
+      -0.75,
+      0.05
+     ],
+     [
+      0.0,
+      -0.45,
+      0.05
+     ],
+     [
+      0.0,
+      -0.15,
+      0.05
+     ],
+     [
+      0.0,
+      -0.05,
+      0.05
+     ]
+    ],
+    "rank": 1,
+    "reason": "1.9 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 0.90 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0142,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.095,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.0,
+      -1.95,
+      0.05
+     ],
+     "narrowest_m": [
+      0.0,
+      -1.85,
+      0.05
+     ],
+     "nearest_element": null
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 1.9,
+    "max_exposure": 0.0,
+    "min_height_m": 1.2,
+    "min_width_m": 0.9,
+    "points": [
+     [
+      0.0,
+      1.95,
+      0.05
+     ],
+     [
+      0.0,
+      1.65,
+      0.05
+     ],
+     [
+      0.0,
+      1.35,
+      0.05
+     ],
+     [
+      0.0,
+      1.05,
+      0.05
+     ],
+     [
+      0.0,
+      0.75,
+      0.05
+     ],
+     [
+      0.0,
+      0.45,
+      0.05
+     ],
+     [
+      0.0,
+      0.15,
+      0.05
+     ],
+     [
+      0.0,
+      0.05,
+      0.05
+     ]
+    ],
+    "rank": 2,
+    "reason": "1.9 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 0.90 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0142,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.095,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      0.0,
+      1.95,
+      0.05
+     ],
+     "narrowest_m": [
+      0.0,
+      1.85,
+      0.05
+     ],
+     "nearest_element": null
+    }
+   },
+   {
+    "exposure_m": 0.0,
+    "length_m": 2.241,
+    "max_exposure": 0.0,
+    "min_height_m": 1.2,
+    "min_width_m": 0.9,
+    "points": [
+     [
+      -0.4,
+      -1.95,
+      0.05
+     ],
+     [
+      -0.4,
+      -1.65,
+      0.05
+     ],
+     [
+      -0.4,
+      -1.35,
+      0.05
+     ],
+     [
+      -0.4,
+      -1.05,
+      0.05
+     ],
+     [
+      -0.4,
+      -0.75,
+      0.05
+     ],
+     [
+      -0.4,
+      -0.45,
+      0.05
+     ],
+     [
+      -0.4,
+      -0.15,
+      0.05
+     ],
+     [
+      -0.1,
+      -0.05,
+      0.05
+     ],
+     [
+      0.0,
+      -0.05,
+      0.05
+     ]
+    ],
+    "rank": 3,
+    "reason": "2.2 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 0.90 m; a rescuer can back out.",
+    "retreat_ok": true,
+    "score": 0.0168,
+    "terms": {
+     "clearance": 0.0,
+     "exposure": 0.0,
+     "length": 0.1121,
+     "retreat": 0.0
+    },
+    "worst_point": {
+     "exposure_m": [
+      -0.4,
+      -1.95,
+      0.05
+     ],
+     "narrowest_m": [
+      -0.4,
+      -1.85,
+      0.05
+     ],
+     "nearest_element": null
+    }
+   }
+  ],
+  "verdict": "lower_risk_route"
+ }
+}

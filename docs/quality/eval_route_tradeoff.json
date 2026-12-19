@@ -1,0 +1,3950 @@
+{
+ "aggregate": {
+  "by_kind": {
+   "constructed": {
+    "all_tie_risk": 20,
+    "all_tie_time": 19,
+    "mean_regime_share": {
+     "crawl": 0.6263556636455991,
+     "squeeze": 0.02749049020055475,
+     "upright": 0.34615384615384615
+    },
+    "multi_route": 26,
+    "safest_ne_fastest": 6,
+    "with_routes": 26
+   },
+   "generator": {
+    "all_tie_risk": 19,
+    "all_tie_time": 15,
+    "mean_regime_share": {
+     "crawl": 0.0,
+     "squeeze": 0.2,
+     "upright": 0.6
+    },
+    "multi_route": 20,
+    "safest_ne_fastest": 0,
+    "with_routes": 25
+   }
+  },
+  "grid_too_large": 0,
+  "invariants": {
+   "I1": {
+    "fails": 0,
+    "holds": 51
+   },
+   "I2": {
+    "fails": 0,
+    "holds": 51
+   },
+   "I3": {
+    "fails": 0,
+    "holds": 51
+   },
+   "I4": {
+    "fails": 0,
+    "holds": 51
+   },
+   "I5": {
+    "fails": 0,
+    "holds": 51
+   },
+   "I6": {
+    "fails": 0,
+    "holds": 51
+   },
+   "I7": {
+    "fails": 0,
+    "holds": 51
+   }
+  },
+  "no_route": 5,
+  "scenes": 56,
+  "sensitivity": {
+   "all x0.7": {
+    "fastest_changed": 8,
+    "front_changed": 10,
+    "scenes_compared": 51
+   },
+   "all x1.3": {
+    "fastest_changed": 12,
+    "front_changed": 11,
+    "scenes_compared": 51
+   },
+   "crawl x0.7": {
+    "fastest_changed": 3,
+    "front_changed": 3,
+    "scenes_compared": 51
+   },
+   "crawl x1.3": {
+    "fastest_changed": 7,
+    "front_changed": 7,
+    "scenes_compared": 51
+   },
+   "squeeze x0.7": {
+    "fastest_changed": 5,
+    "front_changed": 7,
+    "scenes_compared": 51
+   },
+   "squeeze x1.3": {
+    "fastest_changed": 5,
+    "front_changed": 4,
+    "scenes_compared": 51
+   },
+   "upright x0.7": {
+    "fastest_changed": 0,
+    "front_changed": 0,
+    "scenes_compared": 51
+   },
+   "upright x1.3": {
+    "fastest_changed": 0,
+    "front_changed": 0,
+    "scenes_compared": 51
+   }
+  },
+  "with_routes": 51
+ },
+ "constants": {
+  "ENTRY_SETUP_S": 30.0,
+  "SPEED_CRAWL_M_S": 0.3,
+  "SPEED_SQUEEZE_M_S": 0.1,
+  "SPEED_UPRIGHT_M_S": 0.6,
+  "SQUEEZE_MARGIN_M": 0.15,
+  "TIME_RANGE_FACTOR": 0.3,
+  "TIME_ROUND_MIN": 0.5,
+  "UPRIGHT_HEAD_M": 1.5,
+  "UPRIGHT_WIDTH_M": 0.8
+ },
+ "k": 5,
+ "scenes": [
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "arch_with_keystone/0",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "arch_with_keystone/1",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "arch_with_keystone/2",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "arch_with_keystone/3",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "arch_with_keystone/4",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1
+   ],
+   "kind": "generator",
+   "n_routes": 1,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lintel_on_two_columns/0",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1
+   ],
+   "kind": "generator",
+   "n_routes": 1,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lintel_on_two_columns/1",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1
+   ],
+   "kind": "generator",
+   "n_routes": 1,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lintel_on_two_columns/2",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1
+   ],
+   "kind": "generator",
+   "n_routes": 1,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lintel_on_two_columns/3",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1
+   ],
+   "kind": "generator",
+   "n_routes": 1,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lintel_on_two_columns/4",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lean_to_slab/0",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lean_to_slab/1",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lean_to_slab/2",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lean_to_slab/3",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "lean_to_slab/4",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 1,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 1.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "pancake_stack/0",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 1,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 1.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "pancake_stack/1",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": true,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": true,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 1,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 1.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "pancake_stack/2",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 1,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 1.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "pancake_stack/3",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 1,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 1.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "pancake_stack/4",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "kind": "generator",
+   "outcome": "no_route",
+   "scene": "random_pile/0",
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "kind": "generator",
+   "outcome": "no_route",
+   "scene": "random_pile/1",
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "kind": "generator",
+   "outcome": "no_route",
+   "scene": "random_pile/2",
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "kind": "generator",
+   "outcome": "no_route",
+   "scene": "random_pile/3",
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "kind": "generator",
+   "outcome": "no_route",
+   "scene": "random_pile/4",
+   "victim": "footprint centre",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "staged_cavity/0",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "staged_cavity/1",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "staged_cavity/2",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "staged_cavity/3",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "generator",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "staged_cavity/4",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 3,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.8029891304347827,
+    "squeeze": 0.19701086956521738,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": true,
+   "scene": "two_passages h=1.0 flagged=False",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 5,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.9587599544937428,
+    "squeeze": 0.0412400455062571,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": true,
+   "scene": "two_passages h=1.0 flagged=True",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 3,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.8029891304347827,
+    "squeeze": 0.19701086956521738,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": true,
+   "scene": "two_passages h=1.2 flagged=False",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 5,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.9587599544937428,
+    "squeeze": 0.0412400455062571,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": true,
+   "scene": "two_passages h=1.2 flagged=True",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 3,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.8029891304347827,
+    "squeeze": 0.19701086956521738,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": true,
+   "scene": "two_passages h=1.4 flagged=False",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": false,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 5,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.9587599544937428,
+    "squeeze": 0.0412400455062571,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": true,
+   "scene": "two_passages h=1.4 flagged=True",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/0",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/1",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "constructed",
+   "n_routes": 4,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/2",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/3",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": false,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": 1,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/4",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/5",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/6",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/7",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "constructed",
+   "n_routes": 4,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/8",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/9",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/10",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "constructed",
+   "n_routes": 4,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/11",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "kind": "constructed",
+   "n_routes": 4,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/12",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/13",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/14",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/15",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/16",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 1.0,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/17",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": true,
+     "front_changed": true,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/18",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  },
+  {
+   "all_tie_risk": true,
+   "all_tie_time": true,
+   "checks": {
+    "I1": true,
+    "I2": true,
+    "I3": true,
+    "I4": true,
+    "I5": true,
+    "I6": true,
+    "I7": true
+   },
+   "fastest": null,
+   "front": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "kind": "constructed",
+   "n_routes": 5,
+   "outcome": "routes",
+   "regime_share": {
+    "crawl": 0.0,
+    "squeeze": 0.0,
+    "upright": 1.0
+   },
+   "safest_ne_fastest": false,
+   "scene": "corridor/19",
+   "sensitivity": {
+    "all x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "all x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "crawl x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "squeeze x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x0.7": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    },
+    "upright x1.3": {
+     "fastest_changed": false,
+     "front_changed": false,
+     "same_routes": true
+    }
+   },
+   "victim": "designed",
+   "voxel_m": 0.1
+  }
+ ]
+}

@@ -93,11 +93,19 @@ export interface RouteOut {
   rank: number; score: number; terms: Record<string, number>; length_m: number; exposure_m: number; max_exposure: number;
   min_width_m: number; min_height_m: number; retreat_ok: boolean; reason: string; points: number[][];
   worst_point: { exposure_m: number[]; narrowest_m: number[]; nearest_element: string | null };
+  // ITERATION_015 (optional: older answers do not carry them)
+  risk?: number; time_min?: { low: number; nominal: number; high: number }; travel_s?: number; regime_m?: { upright: number; crawl: number; squeeze: number };
+  safety_rank?: number; time_rank?: number; labels?: string[]; dominated?: boolean; dominated_by?: number[]; lower_risk?: boolean;
 }
 export interface Routes {
   structure_id: string; routes: RouteOut[]; verdict: "lower_risk_route" | "no_lower_risk_route" | "no_route"; message: string;
   notice: string; victim_m: number[]; damage_table_status: string; elapsed_s: number;
-  settings: { width_m: number; height_m: number; retreat_width_m: number; zone_radius_m: number; weights: Record<string, number>; exposure_margin_m: number; assumptions: string };
+  settings: { width_m: number; height_m: number; retreat_width_m: number; zone_radius_m: number; weights: Record<string, number>; exposure_margin_m: number; assumptions: string; time_model?: TimeModel };
+  tradeoff?: { text: string; safest_rank: number | null; fastest_rank: number | null; not_beaten_ranks: number[]; ranking_note: string; time_note: string } | null;
+}
+export interface TimeModel {
+  speeds_m_s: { upright: number; crawl: number; squeeze: number }; upright_head_m: number; upright_width_m: number; squeeze_margin_m: number;
+  entry_setup_s: number; range_factor: number; round_min: number; includes: string; excludes: string; status: string;
 }
 export const structRoutes = (sid: string, p: { runs: number; seed: number; k: number }) => post<Routes>(`/api/structure/${sid}/routes`, p);
 export interface ShoreCheckSet { fos: number; governing: string; checks: Record<string, number | null>; max_deflection_m: number; rescuer_at_m: number; range: { low: number; high: number } }

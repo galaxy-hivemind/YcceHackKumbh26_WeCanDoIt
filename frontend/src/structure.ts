@@ -1,4 +1,5 @@
 // ITERATION_007: pure helpers for the Part B screen (unit-tested; no DOM here).
+import { badgesFor, caveatFor, regimeText, riskText, ROUTE_COLOURS, timeText, type Badge } from "./tradeoff";
 import type { Analysis, FieldDef, RankedElement, Routes, Shore, Source, Status, StructElement, WhatIf } from "./api";
 
 type P2 = [number, number];
@@ -71,7 +72,7 @@ export function rankingRow(e: RankedElement) {
   };
 }
 
-export const ROUTE_COLOURS = ["#2dd4bf", "#60a5fa", "#c084fc", "#f472b6", "#fbbf24"];
+export { ROUTE_COLOURS };
 
 export function shoreSummary(s: { before: { fos: number; governing: string; range: { low: number; high: number }; max_deflection_m: number }; after: { fos: number; governing: string; range: { low: number; high: number }; max_deflection_m: number }; props: unknown[]; target: number; reached_target: boolean }): string {
   const f = (x: { fos: number; governing: string; range: { low: number; high: number }; max_deflection_m: number }) =>
@@ -105,12 +106,13 @@ export function removalRows(a: Analysis, n = 5): CmdRemovalRow[] {
   }));
 }
 
-export interface CmdRouteRow { rank: number; text: string; evidence: string; colour: string }
+export interface CmdRouteRow { rank: number; text: string; evidence: string; colour: string; risk: string; time: string; regime: string; badges: Badge[]; caveat: string }
 export function routeRows(r: Routes, n = 3): CmdRouteRow[] {
   return r.routes.slice(0, n).map((x) => ({
     rank: x.rank, colour: ROUTE_COLOURS[(x.rank - 1) % ROUTE_COLOURS.length],
     text: `Route ${x.rank}: ${x.length_m.toFixed(1)} m, narrowest ${x.min_width_m.toFixed(2)} m, ${x.retreat_ok ? "can back out" : "cannot back out with a casualty"}`,
     evidence: `worst keystone exposure ${pct(x.max_exposure)} of runs; clearance and margin are assumed, not from a protocol`,
+    risk: riskText(x, r.routes.length), time: timeText(x, r.routes.length), regime: regimeText(x), badges: badgesFor(x, r.routes.length), caveat: caveatFor(x),
   }));
 }
 

@@ -10,7 +10,7 @@ import re
 import threading
 import uuid
 from collections import OrderedDict
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictFloat, StrictInt, StrictStr, model_validator
@@ -106,6 +106,9 @@ class RoutesRequest(BaseModel):
     zone_radius_m: StrictFloat | StrictInt = Field(0.5, ge=0.1, le=5.0)
     victim_m: list[StrictFloat | StrictInt] | None = Field(None, min_length=3, max_length=3)
     weights: dict[str, StrictFloat | StrictInt] | None = Field(None, max_length=8)
+    speeds_m_s: (
+        dict[str, Annotated[StrictFloat | StrictInt, Field(ge=RT.SPEED_BOUNDS[0], le=RT.SPEED_BOUNDS[1])]] | None
+    ) = Field(None, max_length=3)
 
 
 class ShoreRequest(BaseModel):
@@ -322,6 +325,7 @@ def route_structure(sid: str, req: RoutesRequest | None = None):
             height=float(req.height_m),
             retreat_width=float(req.retreat_width_m),
             weights={a: float(b) for a, b in req.weights.items()} if req.weights else None,
+            speeds={a: float(b) for a, b in req.speeds_m_s.items()} if req.speeds_m_s else None,
         )
     finally:
         _analysis_slot.release()

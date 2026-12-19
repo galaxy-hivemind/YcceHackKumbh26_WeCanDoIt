@@ -1,0 +1,848 @@
+{
+ "damage_table_status": "not applied",
+ "elapsed_s": 0.0,
+ "keystone_notice": "constructed scene",
+ "message": "The top route keeps clear of likely keystones and allows backing out. This is a screening estimate.",
+ "notice": "Routes are a screening estimate from a simulated or entered scene: lower risk, not safe. Not an engineering approval. The void map comes from the scene model, not from photographs.",
+ "routes": [
+  {
+   "dominated": false,
+   "dominated_by": [],
+   "exposure_m": 0.0,
+   "labels": [
+    "safest"
+   ],
+   "length_m": 16.5,
+   "lower_risk": true,
+   "max_exposure": 0.0,
+   "min_height_m": 1.2,
+   "min_width_m": 1.6,
+   "points": [
+    [
+     -0.15,
+     -16.95,
+     0.05
+    ],
+    [
+     -0.15,
+     -16.65,
+     0.05
+    ],
+    [
+     -0.15,
+     -16.35,
+     0.05
+    ],
+    [
+     -0.15,
+     -16.05,
+     0.05
+    ],
+    [
+     -0.15,
+     -15.75,
+     0.05
+    ],
+    [
+     -0.15,
+     -15.45,
+     0.05
+    ],
+    [
+     -0.15,
+     -15.15,
+     0.05
+    ],
+    [
+     -0.15,
+     -14.85,
+     0.05
+    ],
+    [
+     -0.15,
+     -14.55,
+     0.05
+    ],
+    [
+     -0.15,
+     -14.25,
+     0.05
+    ],
+    [
+     -0.15,
+     -13.95,
+     0.05
+    ],
+    [
+     -0.15,
+     -13.65,
+     0.05
+    ],
+    [
+     -0.15,
+     -13.35,
+     0.05
+    ],
+    [
+     -0.15,
+     -13.05,
+     0.05
+    ],
+    [
+     -0.15,
+     -12.75,
+     0.05
+    ],
+    [
+     -0.15,
+     -12.45,
+     0.05
+    ],
+    [
+     -0.15,
+     -12.15,
+     0.05
+    ],
+    [
+     -0.15,
+     -11.85,
+     0.05
+    ],
+    [
+     -0.15,
+     -11.55,
+     0.05
+    ],
+    [
+     -0.15,
+     -11.25,
+     0.05
+    ],
+    [
+     -0.15,
+     -10.95,
+     0.05
+    ],
+    [
+     -0.15,
+     -10.65,
+     0.05
+    ],
+    [
+     -0.15,
+     -10.35,
+     0.05
+    ],
+    [
+     -0.15,
+     -10.05,
+     0.05
+    ],
+    [
+     -0.15,
+     -9.75,
+     0.05
+    ],
+    [
+     -0.15,
+     -9.45,
+     0.05
+    ],
+    [
+     -0.15,
+     -9.15,
+     0.05
+    ],
+    [
+     -0.15,
+     -8.85,
+     0.05
+    ],
+    [
+     -0.15,
+     -8.55,
+     0.05
+    ],
+    [
+     -0.15,
+     -8.25,
+     0.05
+    ],
+    [
+     -0.15,
+     -7.95,
+     0.05
+    ],
+    [
+     -0.15,
+     -7.65,
+     0.05
+    ],
+    [
+     -0.15,
+     -7.35,
+     0.05
+    ],
+    [
+     -0.15,
+     -7.05,
+     0.05
+    ],
+    [
+     -0.15,
+     -6.75,
+     0.05
+    ],
+    [
+     -0.15,
+     -6.45,
+     0.05
+    ],
+    [
+     -0.15,
+     -6.15,
+     0.05
+    ],
+    [
+     -0.15,
+     -5.85,
+     0.05
+    ],
+    [
+     -0.15,
+     -5.55,
+     0.05
+    ],
+    [
+     -0.15,
+     -5.25,
+     0.05
+    ],
+    [
+     -0.15,
+     -4.95,
+     0.05
+    ],
+    [
+     -0.15,
+     -4.65,
+     0.05
+    ],
+    [
+     -0.15,
+     -4.35,
+     0.05
+    ],
+    [
+     -0.15,
+     -4.05,
+     0.05
+    ],
+    [
+     -0.15,
+     -3.75,
+     0.05
+    ],
+    [
+     -0.15,
+     -3.45,
+     0.05
+    ],
+    [
+     -0.15,
+     -3.15,
+     0.05
+    ],
+    [
+     -0.15,
+     -2.85,
+     0.05
+    ],
+    [
+     -0.15,
+     -2.55,
+     0.05
+    ],
+    [
+     -0.15,
+     -2.25,
+     0.05
+    ],
+    [
+     -0.15,
+     -1.95,
+     0.05
+    ],
+    [
+     -0.15,
+     -1.65,
+     0.05
+    ],
+    [
+     -0.15,
+     -1.35,
+     0.05
+    ],
+    [
+     -0.15,
+     -1.05,
+     0.05
+    ],
+    [
+     -0.15,
+     -0.75,
+     0.05
+    ],
+    [
+     -0.15,
+     -0.45,
+     0.05
+    ]
+   ],
+   "rank": 1,
+   "reason": "16.5 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 1.60 m; a rescuer can back out.",
+   "regime_m": {
+    "crawl": 16.5,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "retreat_ok": true,
+   "risk": 0.0,
+   "safety_rank": 1,
+   "score": 0.1237,
+   "terms": {
+    "clearance": 0.0,
+    "exposure": 0.0,
+    "length": 0.825,
+    "retreat": 0.0
+   },
+   "time_min": {
+    "high": 2.0,
+    "low": 1.0,
+    "nominal": 1.5
+   },
+   "time_rank": 2,
+   "travel_s": 55.0,
+   "worst_point": {
+    "exposure_m": [
+     -0.15,
+     -16.95,
+     0.05
+    ],
+    "narrowest_m": [
+     -0.15,
+     -16.85,
+     0.05
+    ],
+    "nearest_element": "segNL"
+   }
+  },
+  {
+   "dominated": false,
+   "dominated_by": [],
+   "exposure_m": 0.0,
+   "labels": [],
+   "length_m": 16.541,
+   "lower_risk": true,
+   "max_exposure": 0.0,
+   "min_height_m": 1.2,
+   "min_width_m": 1.6,
+   "points": [
+    [
+     0.25,
+     -16.95,
+     0.05
+    ],
+    [
+     0.25,
+     -16.65,
+     0.05
+    ],
+    [
+     0.25,
+     -16.35,
+     0.05
+    ],
+    [
+     0.25,
+     -16.05,
+     0.05
+    ],
+    [
+     0.25,
+     -15.75,
+     0.05
+    ],
+    [
+     0.25,
+     -15.45,
+     0.05
+    ],
+    [
+     0.25,
+     -15.15,
+     0.05
+    ],
+    [
+     0.25,
+     -14.85,
+     0.05
+    ],
+    [
+     0.25,
+     -14.55,
+     0.05
+    ],
+    [
+     0.25,
+     -14.25,
+     0.05
+    ],
+    [
+     0.25,
+     -13.95,
+     0.05
+    ],
+    [
+     0.25,
+     -13.65,
+     0.05
+    ],
+    [
+     0.25,
+     -13.35,
+     0.05
+    ],
+    [
+     0.25,
+     -13.05,
+     0.05
+    ],
+    [
+     0.25,
+     -12.75,
+     0.05
+    ],
+    [
+     0.25,
+     -12.45,
+     0.05
+    ],
+    [
+     0.25,
+     -12.15,
+     0.05
+    ],
+    [
+     0.25,
+     -11.85,
+     0.05
+    ],
+    [
+     0.25,
+     -11.55,
+     0.05
+    ],
+    [
+     0.25,
+     -11.25,
+     0.05
+    ],
+    [
+     0.25,
+     -10.95,
+     0.05
+    ],
+    [
+     0.25,
+     -10.65,
+     0.05
+    ],
+    [
+     0.25,
+     -10.35,
+     0.05
+    ],
+    [
+     0.25,
+     -10.05,
+     0.05
+    ],
+    [
+     0.25,
+     -9.75,
+     0.05
+    ],
+    [
+     0.25,
+     -9.45,
+     0.05
+    ],
+    [
+     0.25,
+     -9.15,
+     0.05
+    ],
+    [
+     0.25,
+     -8.85,
+     0.05
+    ],
+    [
+     0.25,
+     -8.55,
+     0.05
+    ],
+    [
+     0.25,
+     -8.25,
+     0.05
+    ],
+    [
+     0.25,
+     -7.95,
+     0.05
+    ],
+    [
+     0.25,
+     -7.65,
+     0.05
+    ],
+    [
+     0.25,
+     -7.35,
+     0.05
+    ],
+    [
+     0.25,
+     -7.05,
+     0.05
+    ],
+    [
+     0.25,
+     -6.75,
+     0.05
+    ],
+    [
+     0.25,
+     -6.45,
+     0.05
+    ],
+    [
+     0.25,
+     -6.15,
+     0.05
+    ],
+    [
+     0.25,
+     -5.85,
+     0.05
+    ],
+    [
+     0.25,
+     -5.55,
+     0.05
+    ],
+    [
+     0.25,
+     -5.25,
+     0.05
+    ],
+    [
+     0.25,
+     -4.95,
+     0.05
+    ],
+    [
+     0.25,
+     -4.65,
+     0.05
+    ],
+    [
+     0.25,
+     -4.35,
+     0.05
+    ],
+    [
+     0.25,
+     -4.05,
+     0.05
+    ],
+    [
+     0.25,
+     -3.75,
+     0.05
+    ],
+    [
+     0.25,
+     -3.45,
+     0.05
+    ],
+    [
+     0.25,
+     -3.15,
+     0.05
+    ],
+    [
+     0.25,
+     -2.85,
+     0.05
+    ],
+    [
+     0.25,
+     -2.55,
+     0.05
+    ],
+    [
+     0.25,
+     -2.25,
+     0.05
+    ],
+    [
+     0.25,
+     -1.95,
+     0.05
+    ],
+    [
+     0.25,
+     -1.65,
+     0.05
+    ],
+    [
+     0.25,
+     -1.35,
+     0.05
+    ],
+    [
+     0.25,
+     -1.05,
+     0.05
+    ],
+    [
+     0.25,
+     -0.75,
+     0.05
+    ],
+    [
+     0.15,
+     -0.45,
+     0.05
+    ]
+   ],
+   "rank": 2,
+   "reason": "16.5 m; keeps at least 0.4 m (assumed margin) from elements flagged as possible keystones; narrowest 1.60 m; a rescuer can back out.",
+   "regime_m": {
+    "crawl": 16.54,
+    "squeeze": 0.0,
+    "upright": 0.0
+   },
+   "retreat_ok": true,
+   "risk": 0.0,
+   "safety_rank": 1,
+   "score": 0.1241,
+   "terms": {
+    "clearance": 0.0,
+    "exposure": 0.0,
+    "length": 0.8271,
+    "retreat": 0.0
+   },
+   "time_min": {
+    "high": 2.0,
+    "low": 1.0,
+    "nominal": 1.5
+   },
+   "time_rank": 2,
+   "travel_s": 55.1,
+   "worst_point": {
+    "exposure_m": [
+     0.25,
+     -16.95,
+     0.05
+    ],
+    "narrowest_m": [
+     0.25,
+     -16.85,
+     0.05
+    ],
+    "nearest_element": "segNL"
+   }
+  },
+  {
+   "dominated": false,
+   "dominated_by": [],
+   "exposure_m": 1.2125,
+   "labels": [
+    "fastest"
+   ],
+   "length_m": 3.5,
+   "lower_risk": false,
+   "max_exposure": 0.375,
+   "min_height_m": 1.2,
+   "min_width_m": 0.6,
+   "points": [
+    [
+     -0.05,
+     3.95,
+     0.05
+    ],
+    [
+     -0.05,
+     3.65,
+     0.05
+    ],
+    [
+     -0.05,
+     3.35,
+     0.05
+    ],
+    [
+     -0.05,
+     3.05,
+     0.05
+    ],
+    [
+     -0.05,
+     2.75,
+     0.05
+    ],
+    [
+     -0.05,
+     2.45,
+     0.05
+    ],
+    [
+     -0.05,
+     2.15,
+     0.05
+    ],
+    [
+     -0.05,
+     1.85,
+     0.05
+    ],
+    [
+     -0.05,
+     1.55,
+     0.05
+    ],
+    [
+     -0.05,
+     1.25,
+     0.05
+    ],
+    [
+     -0.05,
+     0.95,
+     0.05
+    ],
+    [
+     -0.05,
+     0.65,
+     0.05
+    ],
+    [
+     -0.05,
+     0.45,
+     0.05
+    ]
+   ],
+   "rank": 3,
+   "reason": "3.5 m; passes within 0.4 m of a likely keystone (segNL) at its worst point; narrowest 0.60 m; backing out with a casualty is NOT possible (narrow point).",
+   "regime_m": {
+    "crawl": 0.6,
+    "squeeze": 2.9,
+    "upright": 0.0
+   },
+   "retreat_ok": false,
+   "risk": 1.0,
+   "safety_rank": 3,
+   "score": 0.8762,
+   "terms": {
+    "clearance": 1.0,
+    "exposure": 1.0,
+    "length": 0.175,
+    "retreat": 1.0
+   },
+   "time_min": {
+    "high": 1.0,
+    "low": 1.0,
+    "nominal": 1.0
+   },
+   "time_rank": 1,
+   "travel_s": 31.0,
+   "worst_point": {
+    "exposure_m": [
+     -0.05,
+     3.95,
+     0.05
+    ],
+    "narrowest_m": [
+     -0.05,
+     3.85,
+     0.05
+    ],
+    "nearest_element": "segNL"
+   }
+  }
+ ],
+ "settings": {
+  "assumptions": "clearance limits, exposure margin and score weights are developer assumptions",
+  "exposure_margin_m": 0.4,
+  "grid_cells": 50400,
+  "height_m": 0.5,
+  "k": 3,
+  "retreat_width_m": 0.8,
+  "risk_weights": {
+   "clearance": 0.2,
+   "exposure": 0.5,
+   "retreat": 0.15
+  },
+  "risk_weights_source": "request or default weights",
+  "time_model": {
+   "entry_setup_s": 30.0,
+   "excludes": "digging, shoring, victim assessment and extraction, backing out, rest, slopes, floor clutter, darkness, dust, aftershock stops",
+   "includes": "walking or crawling from the cavity entry to the victim zone edge, plus a fixed entry allowance",
+   "range_factor": 0.3,
+   "risk_round": 0.01,
+   "round_min": 0.5,
+   "speeds_m_s": {
+    "crawl": 0.3,
+    "squeeze": 0.1,
+    "upright": 0.6
+   },
+   "squeeze_margin_m": 0.15,
+   "status": "assumption, not from a protocol or measurement",
+   "upright_head_m": 1.5,
+   "upright_width_m": 0.8
+  },
+  "voxel_m": 0.1,
+  "walkable_cells": 3140,
+  "weights": {
+   "clearance": 0.2,
+   "exposure": 0.5,
+   "length": 0.15,
+   "retreat": 0.15
+  },
+  "width_m": 0.6,
+  "zone_radius_m": 0.5
+ },
+ "structure_id": "00000000000000000000000000000000",
+ "tradeoff": {
+  "fastest_rank": 3,
+  "not_beaten_ranks": [
+   1,
+   2,
+   3
+  ],
+  "ranking_note": "'Safest' only means the lowest estimated risk among the routes found; it does not mean safe. 'Fastest' means the lowest estimated time under assumed speeds. 'Not beaten' means no other route found is at least as good on both and better on one. The search minimises exposure-weighted length, so a route with less risk or less time may exist that was not found. 'Beaten' compares nominal values; the time ranges of two routes can overlap.",
+  "safest_rank": 1,
+  "text": "Route 3 is about 0.5 min faster than Route 1 (about 1.0 min against 1.5 min) but its estimated risk is higher (1.00 against 0.00); it passes within 0.4 m of a possible keystone (segNL) and it cannot be backed out with a casualty. Route 1 has the lowest estimated risk. Compared among the 3 routes found only.",
+  "time_note": "Times use assumed speeds (upright 0.6, crawl 0.3, squeeze 0.1 m/s) and a 30 s entry allowance, rounded to 0.5 min; the range varies all speeds by 30%. They are not measured and not a prediction for real rescuers."
+ },
+ "verdict": "lower_risk_route",
+ "victim_m": [
+  0.0,
+  0.0,
+  0.05
+ ]
+}
