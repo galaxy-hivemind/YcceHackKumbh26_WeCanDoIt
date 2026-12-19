@@ -159,7 +159,8 @@ function renderScene(p: StructPayload) {
   renderSheet(p.sheet);
 }
 
-// ---- ITERATION_014: the photo with the tiles that led to each suggestion drawn on it. The photo stays in this tab only. ----
+// ---- ITERATION_014: the photo with the tiles that led to each suggestion drawn on it. The picture itself is never uploaded or
+// stored; 32 x 32 tiles of it are sent to the local server for analysis. ----
 let ovRun = 0;
 let ovState: { model: ov.Model; w: number; h: number; focusClass: string | null; focusTile: number | null } | null = null;
 
@@ -359,7 +360,9 @@ export async function initStructure() {
     const sid = current.structure_id, btn = $("st-photo-run") as HTMLButtonElement;
     btn.disabled = true; $("st-photo-msg").textContent = "Reading the photo ...";
     try {
-      const run = ++ovRun;
+      clearOverlay(); // a failed or slow request must not leave the previous photo and its suggestions next to a new message
+      $("st-photo-list").textContent = ""; $("st-photo-note").textContent = "";
+      const run = ovRun;
       const r = await api.structPerceive(sid, { n_patches: tiles.n, patches_b64: toBase64(tiles.bytes), threshold: thr, grid_cols: tiles.cols, grid_rows: tiles.rows, tile_ids: tiles.ids });
       if (current?.structure_id === sid && run === ovRun) { renderPerceived(sid, r); renderOverlay(r, cv); }
     } finally { btn.disabled = false; }

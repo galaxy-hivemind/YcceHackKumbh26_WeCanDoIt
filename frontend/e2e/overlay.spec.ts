@@ -44,7 +44,7 @@ const cls = (c: string, field: string, p: number, ci: number[], tiles: { id: num
   class: c, field, shown, reason, n_hits: tiles.length, photo_precision: p, photo_precision_ci95: ci,
   overlay_precision: { value: 0.74, ci95: [0.62, 0.83], n_tiles: 2023, n_photos: 73 }, tiles: shown ? tiles : [],
 });
-const caveat = "Unshaded does not mean undamaged. On held-out bridge photos the model missed most defects (tile recall 0.36 to 0.48), and it is not validated on collapsed buildings. Cracks are not detected from photos.";
+const caveat = "Unshaded does not mean undamaged. On held-out bridge photos the shaded tiles covered only about 21% to 34% of the tiles annotated as defects, so most defects were missed, and the model is not validated on collapsed buildings. Cracks are not detected from photos.";
 function answer(body: { grid_cols: number; grid_rows: number; tile_ids: number[] }, extra: Record<string, unknown> = {}, classes?: unknown[]) {
   return {
     structure_id: "x", quality: { usable: true, reasons: [], metrics: { mean_luma: 140, contrast_std: 30, sharpness: 80 } }, threshold: 0.7, observations: [],
@@ -205,4 +205,20 @@ test("a new structure drops the photo and the overlay", async ({ page }) => {
   await expect(page.getByTestId("st-ov")).toBeVisible();
   await page.getByTestId("st-make").click();
   await expect(page.getByTestId("st-ov")).toBeHidden();
+});
+
+test("(mocked) a failed second read removes the previous photo, overlay and suggestions", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/structure/*/perceive", async (route) => {
+    calls++;
+    if (calls === 1) return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(answer(route.request().postDataJSON())) });
+    return route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ detail: { code: "BUSY", message: "server busy, try again" } }) });
+  });
+  await ready(page);
+  await attach(page, "textured");
+  await page.getByTestId("st-photo-run").click();
+  await expect(page.getByTestId("st-ov")).toBeVisible();
+  await page.getByTestId("st-photo-run").click();
+  await expect(page.getByTestId("st-ov")).toBeHidden();
+  await expect(page.getByTestId("photo-suggestion")).toHaveCount(0);
 });

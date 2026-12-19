@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 
 import numpy as np
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -140,6 +141,17 @@ async def security(request: Request, call_next):
 @app.exception_handler(E.SubSurfaceError)
 async def _typed(_: Request, exc: E.SubSurfaceError):
     return JSONResponse({"code": exc.code, "message": exc.message}, status_code=422)
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid(_: Request, exc: RequestValidationError):
+    """FastAPI's default answer echoes the offending input, which cannot be serialised for NaN or Infinity (a 500).
+    Answer with the location and message only: no input is echoed."""
+    detail = [
+        {"loc": list(e.get("loc", ())), "msg": str(e.get("msg", "invalid")), "type": str(e.get("type", ""))}
+        for e in exc.errors()
+    ]
+    return JSONResponse({"detail": detail}, status_code=422)
 
 
 @app.exception_handler(Exception)

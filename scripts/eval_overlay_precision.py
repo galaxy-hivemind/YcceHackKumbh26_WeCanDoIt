@@ -76,15 +76,27 @@ def ratio_ci(num: np.ndarray, den: np.ndarray, seed: int = 0, b: int = 2000):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=("tune", "test"), default="test")
-    ap.add_argument("--out", default="docs/quality/eval_overlay.json")
+    ap.add_argument(
+        "--out",
+        default=None,
+        help="default: docs/quality/eval_overlay.json (test) or data/cache/eval_overlay_tune.json",
+    )
+    ap.add_argument("--force", action="store_true", help="overwrite an existing result file")
     a = ap.parse_args()
+    if a.out is None:
+        a.out = "docs/quality/eval_overlay.json" if a.split == "test" else "data/cache/eval_overlay_tune.json"
+    if Path(a.out).exists() and not a.force:
+        sys.exit(f"{a.out} exists: the test split is scored once. Use --force only to deliberately replace a result.")
     want = {"tune": 1, "test": 2}[a.split]
     z = np.load("data/cache/codebrim_patches.npz", allow_pickle=False)
     ids = sorted(int(i) for i in np.unique(z["image_id"][z["split"] == want]))
     assert all(X.split_of(i) == want for i in ids)
     model = M.load()
     d = {n: M.DEFECTS.index(n) for n in CLASSES}
-    rec = {n: {"shaded": [], "ok": [], "ok_len": [], "weak": [], "weak_ok": [], "truth": [], "truth_shaded": []} for n in CLASSES}
+    rec = {
+        n: {"shaded": [], "ok": [], "ok_len": [], "weak": [], "weak_ok": [], "truth": [], "truth_shaded": []}
+        for n in CLASSES
+    }
     n_range = 0
     for iid in ids:
         tiles, total, strict, lenient = photo(iid)

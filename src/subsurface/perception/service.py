@@ -105,8 +105,9 @@ def presence(pd: np.ndarray, name: str) -> tuple[bool, float, float]:
 MAX_GRID = 15  # 480 px long side / 32
 OVERLAY_CLASSES = (("spalling", "spalling"), ("exposed_rebar", "exposed_rebar"), ("corrosion_stain", "corrosion"))
 OVERLAY_CAVEAT = (
-    "Unshaded does not mean undamaged. On held-out bridge photos the model missed most defects (tile recall 0.36 to "
-    "0.48), and it is not validated on collapsed buildings. Cracks are not detected from photos."
+    "Unshaded does not mean undamaged. On held-out bridge photos the shaded tiles covered only about 21% to 34% of the "
+    "tiles annotated as defects, so most defects were missed, and the model is not validated on collapsed buildings. "
+    "Cracks are not detected from photos."
 )
 # Measured on the held-out CODEBRIM test photos by scripts/eval_overlay_precision.py (docs/quality/eval_overlay.json):
 # share of SHADED tiles that overlap an annotated box of the same class (>= 50% of the tile); interval resamples photos.

@@ -209,10 +209,10 @@ def test_pinned_overlay_precision_equals_the_recorded_test_split_evaluation():
     assert d["tile_threshold"] == S.TILE_THRESHOLD
 
 
-def test_the_caveat_carries_the_measured_recall_range_and_the_no_crack_statement():
-    d = json.loads((ROOT / "docs/quality/eval_perception.json").read_text())["test"]["codebrim"]["clean"]["defects"]
-    rec = [d[c]["recall"] for c in ("spalling", "exposed_rebar", "corrosion_stain")]
-    assert f"{min(rec):.2f} to {max(rec):.2f}" in S.OVERLAY_CAVEAT
+def test_the_caveat_states_the_overlay_recall_range_from_the_recorded_evaluation_and_the_no_crack_statement():
+    d = json.loads((ROOT / "docs/quality/eval_overlay.json").read_text())["classes"]
+    rec = [d[c]["overlay_recall"] for c in CLS]
+    assert f"about {min(rec) * 100:.0f}% to {max(rec) * 100:.0f}%" in S.OVERLAY_CAVEAT
     assert "Cracks are not detected" in S.OVERLAY_CAVEAT and "Unshaded does not mean undamaged" in S.OVERLAY_CAVEAT
 
 
@@ -291,3 +291,18 @@ def test_api_grid_must_match_the_patch_count(fixed_model):
     sid = _sid(c)
     r = c.post(f"/api/structure/{sid}/perceive", json=_body(n=100, cols=15, rows=10))  # 150 cells need 150 patches
     assert r.status_code in (400, 422)
+
+
+def test_non_finite_numbers_in_the_body_are_refused_with_422_not_500(fixed_model):
+    c = _client()
+    sid = _sid(c)
+    ok = json.dumps(_body())
+    for raw in (
+        ok.replace('"tile_ids": [0,', '"tile_ids": [NaN,'),
+        ok.replace('"grid_cols": 15', '"grid_cols": Infinity'),
+        ok.replace('"n_patches": 150', '"n_patches": NaN'),
+    ):
+        assert raw != ok
+        r = c.post(f"/api/structure/{sid}/perceive", content=raw, headers={"content-type": "application/json"})
+        assert r.status_code == 422, raw[:60]
+        assert "NaN" not in r.text and "Infinity" not in r.text  # the offending input is not echoed
